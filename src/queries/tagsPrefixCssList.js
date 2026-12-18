@@ -1,3 +1,6 @@
+/**
+ * A list of CSS classes for tag prefixes.
+ */
 const tagsPrefixCssList = [
   // Roles
   { prefix: 'artist:', className: 'artist' },

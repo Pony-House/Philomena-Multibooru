@@ -33,6 +33,9 @@ const getWorkerPath = () => {
   return new Worker(new URL('jsstore/dist/jsstore.worker.js', import.meta.url));
 };
 
+/**
+ * The database connection instance.
+ */
 export const dbConnection = new Connection(getWorkerPath());
 
 /**

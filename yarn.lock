@@ -2696,10 +2696,10 @@ timers-browserify@^2.0.4:
   dependencies:
     setimmediate "^1.0.4"
 
-tiny-essentials@^1.29.10:
-  version "1.29.10"
-  resolved "https://registry.yarnpkg.com/tiny-essentials/-/tiny-essentials-1.29.10.tgz#05fa6857f41765f776f491d81ff4befcccd5af56"
-  integrity sha512-r+kPR/lL/1p4OlkZNX0raSKwaPDzg+GP9wW9xJTyYF9QHV7SIGUvCTHiJlBpLvnd10xrk5Cadw/e5uvD/q8p9g==
+tiny-essentials@^1.30.15:
+  version "1.30.15"
+  resolved "https://registry.yarnpkg.com/tiny-essentials/-/tiny-essentials-1.30.15.tgz#d69fe0f512d28210ef801724486c3aad741506e8"
+  integrity sha512-+rcuQZEAe+I3ows8fIbcLRE4XK2f01SL6Gab+aJfMtqwfv8Nu96d0wl5qUzaUcstMFy9xuSodKbwBL0ulW9f+Q==
 
 tinyglobby@^0.2.15:
   version "0.2.17"

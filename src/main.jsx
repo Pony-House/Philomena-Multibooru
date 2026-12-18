@@ -40,6 +40,9 @@ BootstrapDialogs.titleConfig = {
   styles: { ...titleConfig.styles, color: '#fff' },
 };
 
+/**
+ * The main application root element.
+ */
 const root = document.getElementById('root');
 if (!root) throw new Error('Root container not found!');
 

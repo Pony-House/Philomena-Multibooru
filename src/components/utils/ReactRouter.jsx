@@ -6,6 +6,9 @@ import { getDbConnStatus } from '../../db/connection.js';
 import { importantTasks } from '../../tools/utils.js';
 import { swManager } from '../../sw/browser/sw.mjs';
 
+/**
+ * The readyPage utility for React Router.
+ */
 const readyPage = new TinyDomReadyManager();
 readyPage.onReady(
   async () => {

@@ -1,3 +1,6 @@
+/**
+ * A loading component.
+ */
 export const Loading = () => {
   return (
     <div

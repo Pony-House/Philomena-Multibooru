@@ -1,5 +1,8 @@
 import { useState, useEffect } from 'react';
 
+/**
+ * The Recommendations settings component.
+ */
 export const RecommendationsSettings = () => {
   /** @type {UseStateTemplate<boolean>} */
   const [enableRecs, setEnableRecs] = useState(() => {

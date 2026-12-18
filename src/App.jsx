@@ -38,7 +38,11 @@ import { WatchedImages } from './components/home/WatchedImages.jsx';
 import { updateEmbedMetadata } from './tools/utils.js';
 import { swManager } from './sw/browser/sw.mjs';
 
-/** @typedef {import('./services/api/Images.jsx').ImageResult} ImageResult */
+/**
+ * Representation of an image result.
+ *
+ * @typedef {import('./services/api/Images.jsx').ImageResult} ImageResult
+ */
 /** @typedef {import('./services/api/Images.jsx').ImageObj} ImageObj */
 /** @typedef {import('./services/api/System.jsx').Account} Account */
 /** @typedef {import('react').MouseEvent} MouseEvent */
@@ -47,16 +51,30 @@ import { swManager } from './sw/browser/sw.mjs';
  * @typedef {(e: MouseEvent, query: string, sf: string, sd: string) => void} HandleQuickLinkClick
  */
 
-/** @type {TinyMapCache<ImageResult>} */
+/**
+ * Cache for images.
+ *
+ * @type {TinyMapCache<ImageResult>}
+ */
 const imageCache = new TinyMapCache();
 
-/** @type {TinyMapCache<{ booruUrl: string; username: string; id: number; }>} */
+/**
+ * Cache for profiles.
+ *
+ * @type {TinyMapCache<{ booruUrl: string; username: string; id: number; }>}
+ */
 const profileCache = new TinyMapCache();
 
 // @ts-ignore
 if (import.meta.env.DEV) window.TinyMapCache = TinyMapCache;
+/**
+ * Scrolls to the top of the window.
+ */
 const scrollUp = () => window.scrollTo({ top: 0, behavior: 'smooth' });
 
+/**
+ * The main application component.
+ */
 const App = () => {
   /** @type {UseStateTemplate<boolean>} */
   const [isReady, setIsReady] = useState(false);
@@ -1259,6 +1277,8 @@ const App = () => {
   };
 
   /**
+   * Submits the search query.
+   *
    * @param {string} newQuery
    * @param {string} newMode
    */

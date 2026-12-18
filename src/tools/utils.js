@@ -6,6 +6,9 @@ import { fetchProfile } from '../services/api/Profile.js';
 import { fetchSingleImage } from '../services/api/Images.js';
 import { getAccountBooruApi } from '../services/api/System.js';
 
+/**
+ * A list of important tasks to be enqueued.
+ */
 export const importantTasks = new TinyPromiseQueue();
 
 /**

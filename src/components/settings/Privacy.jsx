@@ -1,3 +1,6 @@
+/**
+ * The Privacy settings component.
+ */
 export const Privacy = () => (
   <div className="fade-in pt-3">
     <div className="card no-anim">

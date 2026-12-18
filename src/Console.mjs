@@ -1,5 +1,8 @@
 import TinyDebugger from 'tiny-essentials/libs/tools/TinyDebugger';
 
+/**
+ * A debug instance.
+ */
 const debug = new TinyDebugger({
   logger: console,
   id: '[_main_class_Web_reset_]',
@@ -8,4 +11,7 @@ const debug = new TinyDebugger({
   useLogColors: true,
 });
 
+/**
+ * A logger instance.
+ */
 export const logger = debug.toConsole();

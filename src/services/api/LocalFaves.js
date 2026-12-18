@@ -5,7 +5,9 @@ import { fixImageObj } from './Images.js';
 /** @typedef {import('./Images.js').ImageResult} ImageResult */
 
 /**
- * @param {ImageObj|ImageResult} img
+ * Formats the local fave data object.
+ *
+ * @param {ImageObj|ImageResult} img The image object to format.
  * @returns {ImageObj}
  */
 const formatLocalFaveData = (img) => {

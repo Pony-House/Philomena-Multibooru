@@ -1,6 +1,9 @@
 import TinyServiceWorker from 'tiny-essentials/libs/sw/browser/TinyServiceWorker';
 
 // Single instance to manage Service Worker
+/**
+ * The service worker manager instance.
+ */
 export const swManager = new TinyServiceWorker({
   id: 'web-manager',
   swUrl: '/sw.js',
@@ -9,6 +12,9 @@ export const swManager = new TinyServiceWorker({
   useLogColors: true,
 });
 
+/**
+ * The console instance for the service worker context.
+ */
 const console = swManager.toConsole();
 
 swManager.pushEvents.on('push', ({ data, notificationShown, showNotification }) => {

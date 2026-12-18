@@ -1,5 +1,8 @@
 import './404.css';
 
+/**
+ * A component that displays a 404 error page.
+ */
 export const Error404 = () => {
   return (
     <div className="error-container text-center fade-in">

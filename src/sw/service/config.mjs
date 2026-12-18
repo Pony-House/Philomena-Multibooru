@@ -9,11 +9,17 @@ export const sw = self;
 
 /** @type {Partial<import('tiny-essentials/libs/sw/service/TinyServiceWorkerEngine').PartialServiceWorkerSettings>} */
 const MY_CONFIG = { fetch: { router: { enabled: true } } };
+/**
+ * A TinyServiceWorker instance.
+ */
 export const tinySw = new TinyServiceWorkerEngine(MY_CONFIG, {
   debugMode: import.meta.env.DEV,
   useLogColors: true,
 });
 
+/**
+ * A logger for the service worker context.
+ */
 export const logger = tinySw.toConsole();
 
 // Worker files

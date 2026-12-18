@@ -10,6 +10,9 @@ import { logger } from '../Console.mjs';
 export const videoTags = ['video'];
 
 // Global expression
+/**
+ * The global tag expression used for filtering.
+ */
 let globalExpression = ['*'];
 
 // Video mode
@@ -18,6 +21,9 @@ if (localStorage.getItem('app_recVideoMode') === 'true') {
   globalExpression = globalExpression.filter((v) => v !== '*');
 }
 
+/**
+ * A string representing the joined global tags.
+ */
 const geString = globalExpression.join(', ');
 
 // Welcome warning
