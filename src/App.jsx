@@ -1461,8 +1461,11 @@ const App = () => {
             href="/"
             onClick={(e) => {
               e.preventDefault();
-              if (is404) return open('/', '_self');
-              goToHome();
+              if (is404) {
+                window.location.href = '/';
+              } else {
+                goToHome();
+              }
             }}
             className="navbar-brand mb-0 fw-bold d-flex align-items-center text-decoration-none"
             style={{ color: 'var(--app-navbar-text)' }}
