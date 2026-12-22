@@ -14,6 +14,10 @@ Welcome to **Philomena Multi-Booru**! This is an advanced and highly customizabl
 
 If you regularly browse different boorus and want a seamless way to aggregate your searches, manage your favorite artists, and view high-quality artwork without juggling multiple browser tabs, this project is for you!
 
+## Documentation for agents
+
+Use [AGENTS.md](AGENTS.md) to navigate the codebase. For project research, start with [llms.txt](public/llms.txt) and the [product guide](public/project.md). Vite publishes both at the site root as `/llms.txt` and `/project.md`.
+
 ## ✨ Key Features
 
 * **Multi-Instance Support:** Connect and seamlessly switch between multiple Derpibooru-style instances.

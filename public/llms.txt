@@ -1,0 +1,13 @@
+# Philomena Multi-Booru
+
+> A browser-based gallery viewer that searches multiple Philomena-compatible image boards in one interface. The boards supply the media and API data.
+
+## Project documentation
+
+- [Product guide](/project.md): Features, search flow, routes, privacy and limitations. Read this without running the app.
+- [Web app manifest](/manifest.json): Installable app identity, icons and display settings.
+
+## Source and development
+
+- [Repository](https://github.com/JasminDreasond/Philomena-Multibooru): Source, README, license and release history.
+- [Contributor guide](https://github.com/JasminDreasond/Philomena-Multibooru/blob/HEAD/AGENTS.md): Code map, development commands and verification steps.
