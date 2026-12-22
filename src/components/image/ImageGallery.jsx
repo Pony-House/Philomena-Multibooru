@@ -56,7 +56,7 @@ const ContextMenuGroup = ({ id, icon, label, url, openLeft, onActionRecord, onCl
 
       {isOpen && (
         <div
-          className="dropdown-menu show shadow position-absolute border p-1"
+          className="dropdown-menu context-menu show shadow position-absolute border p-1"
           style={{
             top: '-5px',
             ...(openLeft
@@ -241,7 +241,7 @@ const ContextMenu = ({ x, y, img, onClose, onOpenImage, hostname }) => {
         }}
       />
       <div
-        className="dropdown-menu show shadow p-1"
+        className="dropdown-menu context-menu show shadow p-1"
         style={{
           position: 'fixed',
           top: Math.max(0, safeY),

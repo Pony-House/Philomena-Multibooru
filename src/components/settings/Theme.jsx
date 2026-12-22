@@ -252,13 +252,13 @@ export const ThemeSettings = ({ isDark }) => {
               onChange={handleImportTheme}
             />
             <button
-              className={`btn btn-sm btn-outline-${isDark ? 'light' : 'dark'} me-2`}
+              className="btn btn-sm btn-outline-light me-2"
               onClick={() => fileInputRef.current?.click()}
             >
               Import Theme
             </button>
             <button
-              className={`btn btn-sm btn-outline-${isDark ? 'light' : 'dark'}`}
+              className="btn btn-sm btn-outline-light"
               onClick={handleExportTheme}
             >
               Export Theme
@@ -269,20 +269,15 @@ export const ThemeSettings = ({ isDark }) => {
           <div className="mb-4">
             <label className="form-label fw-semibold">Appearance Mode</label>
             <select
-              className="form-select bg-transparent"
-              style={{ borderColor: 'var(--app-border)', color: 'var(--app-text)' }}
+              className="form-select"
+              data-bs-theme={isDark ? 'dark' : 'light'}
+              style={{ colorScheme: isDark ? 'dark' : 'light' }}
               value={themeMode}
               onChange={(e) => handleThemeModeChange(e.target.value)}
             >
-              <option value="system" style={{ color: '#000' }}>
-                System Default
-              </option>
-              <option value="light" style={{ color: '#000' }}>
-                Light Mode
-              </option>
-              <option value="dark" style={{ color: '#000' }}>
-                Dark Mode
-              </option>
+              <option value="system">System Default</option>
+              <option value="light">Light Mode</option>
+              <option value="dark">Dark Mode</option>
             </select>
           </div>
 

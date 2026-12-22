@@ -24,7 +24,7 @@ a {
   }
 }
 
-.dropdown-item {
+.custom-navbar .dropdown-item {
   color: #ffffff;
   a {
     color: #ffffff !important;
@@ -46,4 +46,13 @@ a {
   &:active a {
     color: #ffffff !important;
   }
+}
+
+.context-menu {
+  --bs-dropdown-link-color: var(--app-text);
+  --bs-dropdown-link-hover-color: var(--app-text);
+  --bs-dropdown-link-hover-bg: var(--app-border);
+  --bs-dropdown-link-active-color: var(--app-text);
+  --bs-dropdown-link-active-bg: var(--app-border);
+  --bs-dropdown-border-color: var(--app-border);
 }
