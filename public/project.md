@@ -15,6 +15,8 @@ The deployment serves a static web app. Live results depend on the selected boar
 
 The app uses IndexedDB through JsStore and localStorage for browser-side data such as caches and preferences. Requests to external boards can include search terms and configured API keys. Media loads can also contact external hosts. Treat browser data and account exports as sensitive.
 
+In Settings → Accounts, you can request persistent storage manually or when saving an API key. Declining still saves the account. Automatic cache cleanup is a separate app setting.
+
 ## Navigation
 
 | Application path | Purpose |

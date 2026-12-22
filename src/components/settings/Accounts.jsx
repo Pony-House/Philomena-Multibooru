@@ -9,6 +9,7 @@ import {
   getAllAccounts,
   getSystemSettings,
 } from '../../services/api/System.js';
+import { checkPersistentStorage, requestPersistentStorage } from './persistentStorage.js';
 import { fixBooruUrl } from '../../services/api/utils.js';
 
 /**
@@ -40,6 +41,25 @@ export const Accounts = ({
 
   /** @type {UseStateTemplate<boolean>} */
   const [warnRisk, setWarnRisk] = useState(false);
+
+  /** @type {UseStateTemplate<boolean | null>} */
+  const [storageGranted, setStorageGranted] = useState(null);
+  const [isRequestingStorage, setIsRequestingStorage] = useState(false);
+
+  const refreshStorageStatus = async () => {
+    const granted = await checkPersistentStorage();
+    setStorageGranted(granted);
+    return granted;
+  };
+
+  const enableStorage = async () => {
+    setIsRequestingStorage(true);
+    try {
+      setStorageGranted(await requestPersistentStorage());
+    } finally {
+      setIsRequestingStorage(false);
+    }
+  };
 
   /** @type {string} */
   const cleanHost = urlInput.trim().replace(/\/$/, '');
@@ -73,7 +93,7 @@ export const Accounts = ({
     event.preventDefault();
     setErrorMessage('');
 
-    if (cleanHost) {
+    if (cleanHost && !isLoading && !isRequestingStorage) {
       /** @type {string} */
       const normalizedUrl = fixBooruUrl(targetUrl);
 
@@ -91,15 +111,26 @@ export const Accounts = ({
       }
 
       setIsLoading(true);
-      await addAccount(normalizedUrl, keyInput.trim());
+      try {
+        const apiKey = keyInput.trim();
+        if (apiKey && !(await refreshStorageStatus())) {
+          const activate = await confirm(
+            'Enable persistent storage to help keep your local data? Your account will be saved either way.',
+          );
+          if (activate) await enableStorage();
+        }
 
-      setUrlInput('');
-      setKeyInput('');
-      setAcceptRisk(false);
-      setErrorMessage('');
+        await addAccount(normalizedUrl, apiKey);
+        setUrlInput('');
+        setKeyInput('');
+        setAcceptRisk(false);
+        setErrorMessage('');
 
-      await loadAccounts();
-      await loadData();
+        await loadAccounts();
+        await loadData();
+      } finally {
+        setIsLoading(false);
+      }
     }
   };
 
@@ -151,7 +182,14 @@ export const Accounts = ({
 
   useEffect(() => {
     loadData();
+    refreshStorageStatus();
   }, []);
+
+  useEffect(() => {
+    if (isRequestingStorage) return;
+    window.addEventListener('focus', refreshStorageStatus);
+    return () => window.removeEventListener('focus', refreshStorageStatus);
+  }, [isRequestingStorage]);
 
   return (
     <div className="fade-in">
@@ -264,10 +302,28 @@ export const Accounts = ({
                     </label>
                   </div>
                 )}
-                <button type="submit" className="btn btn-primary w-100" disabled={isLoading}>
+                <button
+                  type="submit"
+                  className="btn btn-primary w-100"
+                  disabled={isLoading || isRequestingStorage}
+                >
                   Save Account
                 </button>
               </form>
+              <button
+                type="button"
+                className="btn btn-outline-secondary w-100 mt-2"
+                disabled={isLoading || isRequestingStorage || storageGranted === true}
+                onClick={enableStorage}
+              >
+                {isRequestingStorage
+                  ? 'Requesting persistent storage…'
+                  : storageGranted
+                    ? 'Persistent storage enabled'
+                    : storageGranted === false
+                      ? 'Persistent storage off — Enable'
+                      : 'Persistent storage status unknown — Request permission'}
+              </button>
             </div>
           </div>
         </div>

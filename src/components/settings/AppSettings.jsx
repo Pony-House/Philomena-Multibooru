@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { alert, confirm } from 'tiny-essentials/webTemplates/bootstrap/5.3/html/BootstrapDialogs';
 
+import { checkPersistentStorage, requestPersistentStorage } from './persistentStorage.js';
 import { logger } from '../../Console.mjs';
 import { getActiveAccounts, updateSystemSettings } from '../../services/api/System.js';
 import {
@@ -63,8 +64,14 @@ export const AppSettings = ({
   const fileInputRef = useRef(null);
 
   /** @type {UseStateTemplate<boolean>} */
+  const [isRequestingStorage, setIsRequestingStorage] = useState(false);
+
+  /** @type {UseStateTemplate<boolean>} */
   const [isProcessingFaves, setIsProcessingFaves] = useState(false);
 
+   /**
+    * It handles exporting the favorites list to a JSON file.
+    */
   useEffect(() => {
     /**
      * @returns {Promise<void>}
@@ -122,20 +129,16 @@ export const AppSettings = ({
   const handleSettingsChange = async (event) => {
     /** @type {boolean} */
     const isChecked = event.target.checked;
-    setIsPersistent(isChecked);
-
-    if (isChecked && navigator.storage && navigator.storage.persist) {
-      /** @type {boolean} */
-      const granted = await navigator.storage.persist();
-      if (!granted) {
-        alert('The browser denied persistent storage permission.');
-        setIsPersistent(false);
-        await updateSystemSettings(maxItemsLimit, 0);
+    setIsRequestingStorage(true);
+    try {
+      if (isChecked && !(await checkPersistentStorage()) && !(await requestPersistentStorage())) {
         return;
       }
+      await updateSystemSettings(maxItemsLimit, isChecked ? 1 : 0);
+      setIsPersistent(isChecked);
+    } finally {
+      setIsRequestingStorage(false);
     }
-
-    await updateSystemSettings(maxItemsLimit, isChecked ? 1 : 0);
   };
 
   /**
@@ -259,10 +262,10 @@ export const AppSettings = ({
               className="form-control"
               value={maxItemsLimit}
               onChange={handleLimitChange}
-              disabled={isLoading || isPersistent}
+              disabled={isLoading || isRequestingStorage || isPersistent}
               step="1000"
             />
-            <small className="text-muted">Will be ignored if Persistent Storage is enabled.</small>
+            <small className="text-muted">Ignored when automatic cache cleanup is disabled.</small>
           </div>
           <div className="form-check form-switch mb-2">
             <input
@@ -272,10 +275,10 @@ export const AppSettings = ({
               id="persistSwitch"
               checked={isPersistent}
               onChange={handleSettingsChange}
-              disabled={isLoading}
+              disabled={isLoading || isRequestingStorage}
             />
             <label className="form-check-label" htmlFor="persistSwitch">
-              Enable Persistent Storage (Requires Browser Permission)
+              Skip automatic cache cleanup (requires persistent storage)
             </label>
           </div>
           <div
