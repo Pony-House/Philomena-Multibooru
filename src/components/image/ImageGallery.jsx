@@ -434,6 +434,12 @@ export const Image = ({ img, className, onOpenImage }) => {
   const targetUrl = `${img.booruUrl}/images/${img.id}`;
   /** @type {boolean} */
   const isVideo = img.mimeType && img.mimeType.startsWith('video/') ? true : false;
+  const thumbnail = isVideo
+    ? img.representations.thumb || img.representations.thumb_small || img.representations.thumb_tiny
+    : img.representations.thumb || img.sourceUrl;
+  const thumbnailUrl = isVideo
+    ? thumbnail?.replace(/\.(?:webm|mp4)(?=[?#]|$)/i, '.gif')
+    : thumbnail;
   /** @type {number} */
   const score = img.upvotes - img.downvotes;
   /** @type {boolean} */
@@ -508,27 +514,28 @@ export const Image = ({ img, className, onOpenImage }) => {
                 height: '100%',
               }}
             >
-              {isVideo ? (
-                <video
-                  title={title}
-                  src={img.representations.full || img.sourceUrl}
-                  className="w-100 h-100"
-                  style={{ objectFit: 'contain' }}
-                  muted
-                  loop
-                  autoPlay
-                  controls={false}
-                />
-              ) : (
+              {thumbnailUrl && (
                 <img
                   title={title}
-                  src={img.representations.thumb || img.sourceUrl}
+                  key={thumbnailUrl}
+                  src={thumbnailUrl}
+                  loading={isVideo ? 'lazy' : undefined}
+                  onError={(event) => {
+                    if (isVideo) event.currentTarget.hidden = true;
+                  }}
                   className="w-100 h-100"
                   alt={img.tags?.join(', ') || ''}
-                  style={{ objectFit: 'cover' }}
+                  style={{ objectFit: isVideo ? 'contain' : 'cover' }}
                 />
               )}
             </div>
+
+            {isVideo && (
+              <span className="badge position-absolute bottom-0 end-0 m-2 bg-black bg-opacity-75 text-white pe-none">
+                <i className="fa-solid fa-play me-1" aria-hidden="true"></i>
+                Video
+              </span>
+            )}
 
             <div
               className="position-absolute top-0 w-100 text-white d-flex justify-content-between align-items-end"

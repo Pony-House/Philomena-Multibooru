@@ -1,6 +1,6 @@
 # Philomena Multi-Booru
 
-> A browser-based gallery viewer that searches multiple Philomena-compatible image boards in one interface. The boards supply the media and API data.
+> A browser-based gallery viewer that searches multiple Philomena-compatible image boards in one interface. The boards supply the media and API data. Gallery cards show GIF previews of videos with a play icon and a Video label. Playback is available in the viewer.
 
 ## Project documentation
 

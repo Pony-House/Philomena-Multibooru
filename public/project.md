@@ -1,6 +1,6 @@
 # Philomena Multi-Booru
 
-Philomena Multi-Booru is a React web app for browsing several Philomena-based image boards, such as Derpibooru, from one gallery. Users can search by tags, page through results, open images and videos, read comments, view profiles, manage local favorites and customize themes and playback.
+Philomena Multi-Booru is a React web app for browsing several Philomena-based image boards, such as Derpibooru, from one gallery. Users can search by tags, page through results, open images and videos, read comments, view profiles, manage local favorites and customize themes and playback. Gallery cards show GIF previews of videos with a play icon and a Video label. Playback is available in the viewer.
 
 ## How a search works
 
