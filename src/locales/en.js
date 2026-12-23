@@ -1,4 +1,13 @@
 export default {
+  offlineTitle: 'Offline library',
+  offlineSave: 'Save offline',
+  offlineAuto: 'Save originals automatically when opened (requires persistent storage)',
+  offlineUnlimited: 'No app limit',
+  offlineHelp:
+    'In manual mode, save individual files from the viewer. The automatic limit removes the oldest copies first, including manual saves.',
+  offlineTrim: 'Remove the oldest copies to fit the new limit?',
+  offlineSearch: 'Tags, board, ID, uploader',
+  offlineError: 'OPFS failed. Check storage and media access.',
   downloadShort: '⬇ DS',
   bbCode: 'BBCode',
   apiSource: 'API',

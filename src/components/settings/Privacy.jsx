@@ -16,6 +16,9 @@ export const Privacy = () => (
             <strong>{t('localOnly')}</strong> {t('localDetails')}
           </li>
           <li className="mb-2">
+            <strong>{t('offlineTitle')}</strong> · OPFS
+          </li>
+          <li className="mb-2">
             <strong>{t('keyResponsibility')}</strong> {t('keySafety')}
           </li>
         </ul>

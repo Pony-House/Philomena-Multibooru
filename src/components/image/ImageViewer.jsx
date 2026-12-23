@@ -1,3 +1,4 @@
+import { OfflineButton } from '../settings/Offline.jsx';
 import { t, timeSince, playerTranslations } from '../../i18n.js';
 import { ManagedImage } from '../utils/ManagedImage.jsx';
 import { useState, useEffect, useRef } from 'react';
@@ -967,6 +968,7 @@ export const ImageViewer = ({
         </div>
 
         <div className="me-auto d-flex flex-wrap gap-1">
+          <OfflineButton key={image.booruUrl + image.id} image={image} />
           <a
             href={`${image.booruUrl}/${image.id}`}
             target="_blank"

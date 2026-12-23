@@ -1,4 +1,12 @@
 export default {
+  offlineTitle: 'مكتبة دون اتصال',
+  offlineSave: 'حفظ دون اتصال',
+  offlineAuto: 'حفظ تلقائي عند الفتح (يتطلب تخزينًا دائمًا)',
+  offlineUnlimited: 'بلا حد للتطبيق',
+  offlineHelp: 'احفظ يدويًا من العارض. يحذف الحد التلقائي النسخ الأقدم أولًا بما فيها اليدوية.',
+  offlineTrim: 'حذف أقدم النسخ للالتزام بالحد؟',
+  offlineSearch: 'وسوم، خادم، معرّف، رافع الملف',
+  offlineError: 'فشل OPFS. تحقق من المساحة والوصول للملف.',
   downloadShort: '⬇ بلا وسوم',
   bbCode: 'BBCode',
   apiSource: 'API',

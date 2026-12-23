@@ -1,3 +1,4 @@
+import { resetOffline } from '../offline.js';
 import { logger } from '../../Console.mjs';
 import { dbConnection } from '../../db/connection.js';
 
@@ -304,5 +305,6 @@ export const deleteAllAccounts = async () => {
  * @returns {Promise<void>} - Resolves after database reset processing.
  */
 export const factoryResetDatabase = async () => {
+  await resetOffline();
   await dbConnection.dropDb();
 };

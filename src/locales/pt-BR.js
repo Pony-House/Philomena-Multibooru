@@ -1,4 +1,13 @@
 export default {
+  offlineTitle: 'Biblioteca offline',
+  offlineSave: 'Salvar offline',
+  offlineAuto: 'Salvar originais ao abrir (requer armazenamento persistente)',
+  offlineUnlimited: 'Sem limite do aplicativo',
+  offlineHelp:
+    'No modo manual, salve cada arquivo no visualizador. O limite automático remove primeiro as cópias mais antigas, inclusive as manuais.',
+  offlineTrim: 'Remover as cópias mais antigas para respeitar o novo limite?',
+  offlineSearch: 'Tags, servidor, ID, autor do envio',
+  offlineError: 'Falha no OPFS. Verifique o espaço e o acesso à mídia.',
   downloadShort: '⬇ Sem tags',
   bbCode: 'BBCode',
   apiSource: 'API',

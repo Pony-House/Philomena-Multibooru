@@ -1,4 +1,13 @@
 export default {
+  offlineTitle: 'オフラインライブラリ',
+  offlineSave: 'オフライン保存',
+  offlineAuto: '開いた原本を自動保存（永続ストレージが必要）',
+  offlineUnlimited: 'アプリの上限なし',
+  offlineHelp:
+    '手動保存はビューアで行います。自動保存の上限を超えると手動保存分を含め古い順に削除します。',
+  offlineTrim: '上限に合わせて古いコピーを削除しますか？',
+  offlineSearch: 'タグ、サーバー、ID、投稿者',
+  offlineError: 'OPFS エラー。空き容量とアクセス権を確認してください。',
   downloadShort: '⬇ タグなし',
   bbCode: 'BBCode',
   apiSource: 'API',

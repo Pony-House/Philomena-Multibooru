@@ -1,4 +1,12 @@
 export default {
+  offlineTitle: 'ספרייה לא מקוונת',
+  offlineSave: 'שמירה לא מקוונת',
+  offlineAuto: 'שמירה בפתיחה (נדרש אחסון מתמיד)',
+  offlineUnlimited: 'ללא מגבלה ביישום',
+  offlineHelp: 'שמירה ידנית דרך המציג. המגבלה האוטומטית מוחקת קודם עותקים ישנים, כולל ידניים.',
+  offlineTrim: 'למחוק עותקים ישנים כדי לעמוד במגבלה?',
+  offlineSearch: 'תגיות, שרת, מזהה, מעלה',
+  offlineError: 'שגיאת OPFS. יש לבדוק מקום וגישה לקובץ.',
   downloadShort: '⬇ ללא תגיות',
   bbCode: 'BBCode',
   apiSource: 'API',

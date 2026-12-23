@@ -35,6 +35,7 @@ Uygulama tamamen Philomena’nın herkese açık API’lerine bağlıdır. Yaln�
 Aramalar doğrudan seçilen sitelere gönderilir. İstek adresleri arama terimlerinizi ve API anahtarlarınızı içerebilir. Görseller ve videolar harici sunuculardan gelebilir. Günlükleri veya ekran görüntülerini paylaşmadan önce kimlik bilgilerinizi gizleyin.
 
 - Tarayıcı arama kayıtlarını ve tercihleri IndexedDB (JsStore) ve localStorage içinde saklar. Sekme başına görsel önbelleğini **Ayarlar → Uygulama ve depolama** bölümünden ayarlayın. Varsayılan sınırlar 48 görsel ve 32 MiB’dir. [Depolama ve gizlilik](../public/project.md#storage-and-privacy)
+- **[Çevrimdışı arşiv · OPFS](../public/project.md#offline-library-opfs)** — Çevrimdışı kaydet · Açıldığında kaydet (kalıcı depolama gerekir) · 100 MB / Uygulama sınırı yok.
 - Anahtarlar tarayıcınızda saklanır ve güvenlikleri sizin sorumluluğunuzdadır. Tarayıcınızı ve cihazınızı koruyun. Anahtar içeren dışa aktarılmış verileri asla paylaşmayın.
 
 ## 🚀 Başlarken

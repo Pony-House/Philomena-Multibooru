@@ -1,4 +1,12 @@
 export default {
+  offlineTitle: '離線圖庫',
+  offlineSave: '離線儲存',
+  offlineAuto: '開啟時自動儲存原圖（需要永久儲存空間）',
+  offlineUnlimited: '不限制應用程式容量',
+  offlineHelp: '在檢視器中手動儲存。達到自動上限時會先刪除最早的副本，包括手動儲存的檔案。',
+  offlineTrim: '刪除最早的副本以符合新上限？',
+  offlineSearch: '標籤、伺服器、ID、上傳者',
+  offlineError: 'OPFS 失敗。請檢查空間和媒體存取權限。',
   downloadShort: '⬇ 無標籤',
   bbCode: 'BBCode',
   apiSource: 'API',

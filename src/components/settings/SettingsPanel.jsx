@@ -1,3 +1,4 @@
+import { Offline } from './Offline.jsx';
 import { useLanguage } from '../../i18n.js';
 import { useState } from 'react';
 import { getActiveAccounts } from '../../services/api/System.js';
@@ -97,6 +98,7 @@ export const SettingsPanel = ({ isDark }) => {
               { name: t('filters'), value: 'filters' },
               { name: t('recommendations'), value: 'recs' },
               { name: t('appStorage'), value: 'app' },
+              { name: 'OPFS (BETA)', value: 'opfs' },
               { name: t('theme'), value: 'theme' },
               { name: t('aboutFAQ'), value: 'about' },
               { name: t('privacyTerms'), value: 'privacy' },
@@ -138,6 +140,7 @@ export const SettingsPanel = ({ isDark }) => {
         {/* RECOMMENDATIONS TAB */}
         {activeTab === 'recs' && <RecommendationsSettings />}
 
+        {activeTab === 'opfs' && <Offline />}
         {/* APP TAB */}
         {activeTab === 'app' && (
           <AppSettings

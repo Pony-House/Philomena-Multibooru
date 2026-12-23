@@ -1,4 +1,13 @@
 export default {
+  offlineTitle: '오프라인 보관함',
+  offlineSave: '오프라인 저장',
+  offlineAuto: '열 때 원본 자동 저장 (영구 저장소 필요)',
+  offlineUnlimited: '앱 제한 없음',
+  offlineHelp:
+    '뷰어에서 수동 저장하세요. 자동 한도를 넘으면 수동 저장본을 포함해 오래된 순으로 삭제합니다.',
+  offlineTrim: '한도에 맞춰 오래된 사본을 삭제할까요?',
+  offlineSearch: '태그, 서버, ID, 업로더',
+  offlineError: 'OPFS 오류. 공간과 파일 접근 권한을 확인하세요.',
   downloadShort: '⬇ 태그 제외',
   bbCode: 'BBCode',
   apiSource: 'API',

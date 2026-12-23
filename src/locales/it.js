@@ -1,4 +1,13 @@
 export default {
+  offlineTitle: 'Raccolta offline',
+  offlineSave: 'Salva offline',
+  offlineAuto: 'Salva gli originali all’apertura (richiede memoria persistente)',
+  offlineUnlimited: 'Nessun limite dell’app',
+  offlineHelp:
+    'Salva manualmente dal visualizzatore. Il limite automatico elimina prima le copie più vecchie, anche manuali.',
+  offlineTrim: 'Eliminare le copie più vecchie per rispettare il limite?',
+  offlineSearch: 'Tag, server, ID, utente',
+  offlineError: 'Errore OPFS. Verifica spazio e accesso al file.',
   downloadShort: '⬇ Senza tag',
   bbCode: 'BBCode',
   apiSource: 'API',

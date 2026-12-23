@@ -1,4 +1,13 @@
 export default {
+  offlineTitle: 'Çevrimdışı arşiv',
+  offlineSave: 'Çevrimdışı kaydet',
+  offlineAuto: 'Açıldığında kaydet (kalıcı depolama gerekir)',
+  offlineUnlimited: 'Uygulama sınırı yok',
+  offlineHelp:
+    'Görüntüleyicide elle kaydedin. Otomatik sınır, elle kaydedilenler dahil önce en eski kopyaları siler.',
+  offlineTrim: 'Sınır için en eski kopyalar silinsin mi?',
+  offlineSearch: 'Etiket, sunucu, ID, yükleyen',
+  offlineError: 'OPFS hatası. Alanı ve dosya erişimini kontrol edin.',
   downloadShort: '⬇ Etiketsiz',
   bbCode: 'BBCode',
   apiSource: 'API',

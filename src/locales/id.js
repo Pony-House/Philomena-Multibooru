@@ -1,4 +1,13 @@
 export default {
+  offlineTitle: 'Koleksi luring',
+  offlineSave: 'Simpan luring',
+  offlineAuto: 'Simpan saat dibuka (perlu penyimpanan persisten)',
+  offlineUnlimited: 'Tanpa batas aplikasi',
+  offlineHelp:
+    'Simpan manual dari penampil. Batas otomatis menghapus salinan terlama dahulu, termasuk salinan manual.',
+  offlineTrim: 'Hapus salinan terlama agar sesuai batas?',
+  offlineSearch: 'Tag, server, ID, pengunggah',
+  offlineError: 'OPFS gagal. Periksa ruang dan akses media.',
   downloadShort: '⬇ Tanpa tag',
   bbCode: 'BBCode',
   apiSource: 'API',

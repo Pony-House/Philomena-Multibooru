@@ -1,4 +1,13 @@
 export default {
+  offlineTitle: 'Biblioteca sin conexión',
+  offlineSave: 'Guardar sin conexión',
+  offlineAuto: 'Guardar originales al abrir (requiere almacenamiento persistente)',
+  offlineUnlimited: 'Sin límite de la aplicación',
+  offlineHelp:
+    'Guarda archivos manualmente desde el visor. El límite automático elimina primero las copias más antiguas, incluidas las manuales.',
+  offlineTrim: '¿Eliminar las copias más antiguas para cumplir el límite?',
+  offlineSearch: 'Etiquetas, servidor, ID, usuario',
+  offlineError: 'Error de OPFS. Comprueba el espacio y el acceso al archivo.',
   downloadShort: '⬇ Sin etiquetas',
   bbCode: 'BBCode',
   apiSource: 'API',

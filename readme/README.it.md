@@ -35,6 +35,7 @@ L'app dipende dalle API pubbliche di Philomena. Posso integrare solo le funzioni
 Le ricerche arrivano direttamente ai booru selezionati. Gli URL delle richieste possono includere termini di ricerca e chiavi API. Immagini e video possono provenire da server esterni. Oscurate le credenziali prima di condividere registri o schermate.
 
 - Il browser salva ricerche e preferenze in IndexedDB (JsStore) e localStorage. Regolate la cache delle immagini per ogni scheda in **Impostazioni → App e archiviazione**. I limiti predefiniti sono 48 immagini e 32 MiB. [Archiviazione e privacy](../public/project.md#storage-and-privacy)
+- **[Raccolta offline · OPFS](../public/project.md#offline-library-opfs)** — Salva offline · Salva gli originali all’apertura (richiede memoria persistente) · 100 MB / Nessun limite dell’app.
 - Le chiavi sono nel browser e la loro sicurezza è tua responsabilità. Proteggi browser e dispositivo e non condividere mai esportazioni contenenti chiavi.
 
 ## 🚀 Primi passi

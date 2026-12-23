@@ -1,4 +1,13 @@
 export default {
+  offlineTitle: 'Biblioteka offline',
+  offlineSave: 'Zapisz offline',
+  offlineAuto: 'Zapisuj przy otwieraniu (wymaga trwałej pamięci)',
+  offlineUnlimited: 'Bez limitu aplikacji',
+  offlineHelp:
+    'Zapisuj ręcznie w podglądzie. Limit automatyczny usuwa najpierw najstarsze kopie, również ręczne.',
+  offlineTrim: 'Usunąć najstarsze kopie, aby zachować limit?',
+  offlineSearch: 'Tagi, serwer, ID, użytkownik',
+  offlineError: 'Błąd OPFS. Sprawdź miejsce i dostęp do pliku.',
   downloadShort: '⬇ Bez tagów',
   bbCode: 'BBCode',
   apiSource: 'API',

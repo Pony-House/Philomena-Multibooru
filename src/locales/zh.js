@@ -1,4 +1,12 @@
 export default {
+  offlineTitle: '离线图库',
+  offlineSave: '离线保存',
+  offlineAuto: '打开时自动保存原图（需要持久存储）',
+  offlineUnlimited: '不限应用容量',
+  offlineHelp: '在查看器中手动保存。达到自动上限时会先删除最早的副本，包括手动保存的文件。',
+  offlineTrim: '删除最早的副本以符合新上限？',
+  offlineSearch: '标签、服务器、ID、上传者',
+  offlineError: 'OPFS 失败。请检查空间和媒体访问权限。',
   downloadShort: '⬇ 无标签',
   bbCode: 'BBCode',
   apiSource: 'API',

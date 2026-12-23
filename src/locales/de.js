@@ -1,4 +1,13 @@
 export default {
+  offlineTitle: 'Offline-Bibliothek',
+  offlineSave: 'Offline speichern',
+  offlineAuto: 'Originale beim Öffnen speichern (dauerhafter Speicher erforderlich)',
+  offlineUnlimited: 'Kein App-Limit',
+  offlineHelp:
+    'Manuell im Bildbetrachter speichern. Das automatische Limit löscht die ältesten Kopien zuerst, auch manuelle.',
+  offlineTrim: 'Älteste Kopien für das neue Limit löschen?',
+  offlineSearch: 'Tags, Server, ID, Benutzer',
+  offlineError: 'OPFS-Fehler. Speicher und Medienzugriff prüfen.',
   downloadShort: '⬇ Ohne Tags',
   bbCode: 'BBCode',
   apiSource: 'API',

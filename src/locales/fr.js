@@ -1,4 +1,13 @@
 export default {
+  offlineTitle: 'Bibliothèque hors ligne',
+  offlineSave: 'Enregistrer hors ligne',
+  offlineAuto: 'Enregistrer à l’ouverture (stockage persistant requis)',
+  offlineUnlimited: 'Sans limite applicative',
+  offlineHelp:
+    'En mode manuel, utilisez la visionneuse. La limite automatique supprime les copies les plus anciennes, même manuelles.',
+  offlineTrim: 'Supprimer les copies les plus anciennes pour respecter la limite ?',
+  offlineSearch: 'Tags, serveur, ID, utilisateur',
+  offlineError: 'Échec OPFS. Vérifiez l’espace et l’accès au média.',
   downloadShort: '⬇ Sans tags',
   bbCode: 'BBCode',
   apiSource: 'API',

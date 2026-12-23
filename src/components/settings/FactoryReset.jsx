@@ -1,5 +1,5 @@
 import { t } from '../../i18n.js';
-import { confirm } from '../../dialogs.js';
+import { alert, confirm } from '../../dialogs.js';
 import { factoryResetDatabase } from '../../services/api/System.js';
 
 /**
@@ -26,7 +26,12 @@ export const FactoryReset = ({ isLoading }) => {
      */
     const secondWarning = await confirm(t('resetFinal'));
     if (secondWarning) {
-      await factoryResetDatabase();
+      try {
+        await factoryResetDatabase();
+      } catch {
+        await alert(t('offlineError'));
+        return;
+      }
       location.reload();
     }
   };
@@ -34,7 +39,7 @@ export const FactoryReset = ({ isLoading }) => {
   return (
     <div className="alert alert-danger d-flex flex-column flex-md-row justify-content-between align-items-center mb-0 mt-2 shadow-sm">
       <div className="mb-2 mb-md-0">
-        <strong>{t('dangerZone')}</strong> {t('resetInfo')}
+        <strong>{t('dangerZone')}</strong> {t('resetInfo')} + OPFS ({t('offlineTitle')})
       </div>
       <button className="btn btn-danger fw-bold" onClick={handleFactoryReset} disabled={isLoading}>
         {t('factoryReset')}

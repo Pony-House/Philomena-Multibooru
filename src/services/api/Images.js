@@ -1,3 +1,4 @@
+import { refreshOffline } from '../offline.js';
 import { t } from '../../i18n.js';
 import TinySimpleDice from 'tiny-essentials/libs/math/TinySimpleDice';
 import { logger } from '../../Console.mjs';
@@ -501,6 +502,7 @@ const syncGalleryPage = async (
      * @type {ImageObj[]} - Image rows prepared from the API response.
      */
     const formattedImages = data.images.map((img) => parseImageData(booruUrl, img));
+    void refreshOffline(formattedImages).catch(() => {});
     const formattedInteractions = getInteractions(booruUrl, data);
 
     await dbConnection.insert({ into: 'Images', values: formattedImages, upsert: true });
@@ -882,6 +884,7 @@ export const fetchSingleImage = async (booruUrl, apiKey, imageId) => {
      * @type {ImageObj} - Board media converted to the app schema.
      */
     const formattedImage = parseImageData(booruUrl, result.image);
+    void refreshOffline([formattedImage]).catch(() => {});
     const formattedInteractions = getInteractions(booruUrl, result);
 
     /**
