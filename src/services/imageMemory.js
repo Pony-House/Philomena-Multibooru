@@ -9,6 +9,7 @@ export const imageLimits = {
   size: { min: 4, max: 64, default: 32 },
 };
 const key = 'app_imageMemory';
+const blockPrefix = 'app_corsBlocked:';
 
 /**
  * Constrains a memory setting.
@@ -22,11 +23,12 @@ function bounded(field, value) {
 
 /**
  * Normalizes image memory settings.
- * @param {{enabled?: boolean, count?: number, size?: number}} options - Optional enablement, entry count and size in MiB.
+ * @param {{enabled?: boolean, corsDisabled?: boolean, count?: number, size?: number}} options - Optional enablement, automatic CORS shutdown flag, entry count and size in MiB.
  */
 function normalize(options) {
   return {
     enabled: options?.enabled !== false,
+    corsDisabled: options?.enabled === false && options.corsDisabled === true,
     count: bounded('count', options?.count ?? imageLimits.count.default),
     size: bounded('size', options?.size ?? imageLimits.size.default),
   };
@@ -44,8 +46,98 @@ let limits = getImageMemory();
 const cache = new TinyMediaCache();
 const changes = new EventTarget();
 
-export function isImageMemoryEnabled() {
-  return limits.enabled;
+/** Boards currently enabled in Accounts. @type {Set<string>} - Unique board URLs. */
+let activeBoards = new Set();
+let blockedBoards = readBlockedBoards();
+
+/**
+ * Keeps only the board origin, excluding credentials, paths and query parameters.
+ * @param {string} board - Board URL from metadata or storage.
+ * @returns {string} HTTP(S) origin or an empty string for invalid inputs.
+ */
+function boardOrigin(board) {
+  try {
+    const url = new URL(board);
+    return ['https:', 'http:'].includes(url.protocol) ? url.origin : '';
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Reads independent entries so concurrent failures on different boards cannot overwrite one another.
+ * @returns {Set<string>} Blocked origins shared by image memory and offline downloads.
+ */
+function readBlockedBoards() {
+  /** Stored failures. @type {Set<string>} - Valid board origins. */
+  const boards = new Set();
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const name = localStorage.key(i);
+      if (!name?.startsWith(blockPrefix)) continue;
+      const origin = name.slice(blockPrefix.length);
+      if (origin && boardOrigin(origin) === origin && localStorage.getItem(name) === '1')
+        boards.add(origin);
+    }
+  } catch {
+    // Storage can be unavailable in restricted browser contexts.
+  }
+  return boards;
+}
+
+/**
+ * Provides a stable snapshot for the settings manager.
+ * @returns {ReadonlySet<string>} Blocked origins until the next list change.
+ */
+export function getBlockedBoards() {
+  return blockedBoards;
+}
+
+/**
+ * Allows the next media request and restores memory only after an automatic shutdown.
+ * @param {string} [origin] - Blocked board origin, or omit to retry all boards.
+ */
+export function retryMedia(origin) {
+  const next = new Set(blockedBoards);
+  for (const board of blockedBoards) {
+    if (origin !== undefined && origin !== board) continue;
+    localStorage.removeItem(blockPrefix + board);
+    next.delete(board);
+  }
+  if (next.size === blockedBoards.size) return;
+  blockedBoards = next;
+  const current = getImageMemory();
+  if (current.corsDisabled) saveImageMemory({ ...current, enabled: true });
+  changes.dispatchEvent(new Event('change'));
+}
+
+/**
+ * Updates the boards used to decide whether every instance failed.
+ * @param {string[]} urls - Active account URLs, including boards hidden from search.
+ */
+export function setMediaBoards(urls) {
+  activeBoards = new Set(urls.map(boardOrigin).filter(Boolean));
+  if (limits.corsDisabled && [...activeBoards].some((board) => !blockedBoards.has(board))) {
+    saveImageMemory({ ...limits, enabled: true });
+  }
+}
+
+/**
+ * Checks whether media fetches are suspended for this board.
+ * @param {string} board - Source board URL.
+ * @returns {boolean} Whether the board encountered a cross-origin failure.
+ */
+export function isMediaBlocked(board) {
+  return blockedBoards.has(boardOrigin(board));
+}
+
+/**
+ * Selects the image loader for a board or local asset.
+ * @param {string} [board] - Source board URL, omitted for local assets.
+ * @returns {boolean} Whether to use the shared cache.
+ */
+export function isImageMemoryEnabled(board) {
+  return limits.enabled && (!board || !isMediaBlocked(board));
 }
 
 /**
@@ -96,21 +188,46 @@ export function saveImageMemory(options) {
 }
 
 window.addEventListener('storage', (event) => {
+  if (event.key === null || event.key?.startsWith(blockPrefix)) {
+    blockedBoards = readBlockedBoards();
+    changes.dispatchEvent(new Event('change'));
+  }
   if (event.key === key || event.key === null) {
     applyLimits(getImageMemory());
   }
 });
 
 /**
- * Disables image memory after a CORS failure and tells the user which host failed.
+ * Suspends fetches for a board and reports the failing media host once.
  * @param {string} src - Media URL blocked by the browser.
+ * @param {string} board - Source board URL.
  */
-export function handleCorsError(src) {
+export function handleCorsError(src, board) {
   const host = crossOriginHost(src);
-  if (!host) return;
+  const origin = boardOrigin(board);
+  if (!host || !origin || blockedBoards.has(origin) || !navigator.onLine) return;
+  blockedBoards = new Set(blockedBoards).add(origin);
+  try {
+    localStorage.setItem(blockPrefix + origin, '1');
+  } catch {
+    // Keep the in-memory block and direct image fallback when storage is full.
+  }
   const current = getImageMemory();
-  if (current.enabled) saveImageMemory({ ...current, enabled: false });
-  notifyCorsError(host, current.enabled);
+  let disable = false;
+  if (
+    current.enabled &&
+    activeBoards.has(origin) &&
+    [...activeBoards].every((url) => blockedBoards.has(url))
+  ) {
+    try {
+      saveImageMemory({ ...current, enabled: false, corsDisabled: true });
+      disable = true;
+    } catch {
+      // The board-level fallback still works without a persisted preference.
+    }
+  }
+  if (!disable) changes.dispatchEvent(new Event('change'));
+  notifyCorsError(host, disable);
 }
 
 /**
@@ -119,7 +236,7 @@ export function handleCorsError(src) {
  */
 /**
  * Shared download.
- * @typedef {{src: string, viewers: Set<ShowImage>, loader?: TinyImageLoader, cancelled?: boolean}} RequestGroup - Source, subscribers, optional active loader and whether viewers cancelled it.
+ * @typedef {{src: string, viewers: Map<ShowImage,string|undefined>, loader?: TinyImageLoader, cancelled?: boolean}} RequestGroup - Source, subscribers mapped to optional board URLs, optional active loader and whether viewers cancelled it.
  */
 /**
  * Download queue.
@@ -132,6 +249,16 @@ function pump() {
   for (const group of pending.values()) {
     if (running >= 4) break;
     if (group.loader) continue;
+    for (const [show, board] of group.viewers) {
+      if (!isImageMemoryEnabled(board)) {
+        group.viewers.delete(show);
+        show(group.src);
+      }
+    }
+    if (!group.viewers.size) {
+      pending.delete(group.src);
+      continue;
+    }
     running++;
     void download(group);
   }
@@ -153,16 +280,16 @@ async function download(group) {
     timeout: 30000,
   });
   group.loader = loader;
-  let tooLarge = false;
+  let receivedResponse = false;
   /**
    * Aborts a download that exceeds the in-memory limit.
    */
   const rejectLarge = () => {
-    tooLarge = true;
     loader.abort();
   };
   // Check actual bytes too, since Content-Length can be missing or compressed.
   loader.on('response', (response) => {
+    receivedResponse = true;
     if (Number(response.headers.get('content-length')) > maxDownload) rejectLarge();
   });
   loader.on('chunk', ({ loaded }) => {
@@ -173,18 +300,20 @@ async function download(group) {
     await loader.load();
     // The last chunk can finish before the abort reaches the stream.
     if (loader.resourceSize > maxDownload) {
-      for (const show of viewers) show(src);
+      for (const show of viewers.keys()) show(src);
       return;
     }
     ready = true;
-    for (const show of viewers) {
+    for (const show of viewers.keys()) {
       const entry = cache.acquire(src);
       if (entry) show(entry.objectUrl);
     }
-  } catch {
+  } catch (error) {
     // A CDN may permit <img> while denying cross-origin fetch.
-    if (!tooLarge && !group.cancelled) handleCorsError(src);
-    for (const show of viewers) show(src);
+    if (error instanceof TypeError && !receivedResponse && !group.cancelled) {
+      for (const board of viewers.values()) if (board) handleCorsError(src, board);
+    }
+    for (const show of viewers.keys()) show(src);
   } finally {
     if (pending.get(src) === group) pending.delete(src);
     loader.destroy();
@@ -199,9 +328,10 @@ async function download(group) {
 /**
  * Subscribes to a shared image request.
  * @param {string} src - Original image URL.
+ * @param {string|undefined} board - Source board URL, absent for local assets.
  * @param {ShowImage} show - Receives a cached URL or the original source.
  */
-export function requestImage(src, show) {
+export function requestImage(src, board, show) {
   const hit = !pending.has(src) && cache.acquire(src);
   if (hit) {
     show(hit.objectUrl);
@@ -214,7 +344,7 @@ export function requestImage(src, show) {
    * Subscription target.
    * @type {RequestGroup} - Existing or newly created download group.
    */
-  const group = pending.get(src) ?? { src, viewers: new Set() };
+  const group = pending.get(src) ?? { src, viewers: new Map() };
   pending.set(src, group);
   let acquired = false;
   /**
@@ -225,7 +355,7 @@ export function requestImage(src, show) {
     acquired = url !== src;
     show(url);
   };
-  group.viewers.add(receive);
+  group.viewers.set(receive, board);
   pump();
   return () => {
     group.viewers.delete(receive);

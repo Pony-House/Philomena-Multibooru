@@ -117,6 +117,8 @@ export default {
   imageMemoryHelp:
     '每个标签页都会复用最近看过的图片，直到达到任一上限。可见图片会保持加载。解码和播放可能占用额外内存。',
   corsErrorTitle: 'CORS 错误',
+  corsBlocklist: '被 CORS 阻止的站点',
+  retryAllBoards: '全部重试',
   corsBlocked: '对 {host} 的请求被 CORS 阻止。',
   imageMemoryDisabled: '已关闭“将图片保留在内存中”。',
   galleryHover: '在图库中悬停时显示标签和上传者',

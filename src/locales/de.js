@@ -118,6 +118,8 @@ export default {
   imageMemoryHelp:
     'Jeder Tab verwendet kürzlich angesehene Bilder erneut, bis eine der Grenzen erreicht ist. Sichtbare Bilder bleiben geladen. Dekodierung und Wiedergabe können zusätzlichen Speicher benötigen.',
   corsErrorTitle: 'CORS-Fehler',
+  corsBlocklist: 'Durch CORS blockierte Instanzen',
+  retryAllBoards: 'Alle erneut versuchen',
   corsBlocked: 'Die Anfrage an {host} wurde durch CORS blockiert.',
   imageMemoryDisabled: '„Bilder im Arbeitsspeicher behalten“ wurde deaktiviert.',
   galleryHover: 'In der Galerie beim Überfahren Tags und hochladende Person anzeigen',

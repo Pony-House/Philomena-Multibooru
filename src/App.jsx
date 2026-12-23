@@ -21,6 +21,7 @@ import {
   searchImages,
   syncUserGalleryPages,
 } from './services/api/Images.js';
+import { setMediaBoards } from './services/imageMemory.js';
 import { getActiveAccounts } from './services/api/System.js';
 import { fetchProfile } from './services/api/Profile.js';
 import { searchLocalFaves } from './services/api/LocalFaves.js';
@@ -888,6 +889,7 @@ const App = () => {
 
         try {
           const accounts = await getActiveAccounts();
+          setMediaBoards(accounts.map((account) => account.booruUrl));
           setConnectedAccounts(accounts);
 
           let activeUrls = visibleBoorus;

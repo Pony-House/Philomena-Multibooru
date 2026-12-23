@@ -118,6 +118,8 @@ export default {
   imageMemoryHelp:
     'Cada pestaña reutiliza imágenes recientes hasta alcanzar uno de los límites. Las visibles siguen cargadas. La decodificación y la reproducción pueden consumir memoria adicional.',
   corsErrorTitle: 'Error de CORS',
+  corsBlocklist: 'Instancias bloqueadas por CORS',
+  retryAllBoards: 'Reintentar en todas',
   corsBlocked: 'La solicitud a {host} fue bloqueada por CORS.',
   imageMemoryDisabled: 'Se desactivó «Mantener imágenes en memoria».',
   galleryHover: 'Mostrar etiquetas y autor de la subida al pasar el cursor',

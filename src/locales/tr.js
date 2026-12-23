@@ -118,6 +118,8 @@ export default {
   imageMemoryHelp:
     'Her sekme sınırlardan birine ulaşana dek son görüntülenen görselleri yeniden kullanır. Görünür görseller yüklü kalır. Kod çözme ve oynatma ek bellek gerektirebilir.',
   corsErrorTitle: 'CORS hatası',
+  corsBlocklist: 'CORS tarafından engellenen sunucular',
+  retryAllBoards: 'Tümünü yeniden dene',
   corsBlocked: '{host} adresine istek CORS tarafından engellendi.',
   imageMemoryDisabled: '"Görselleri bellekte tut" kapatıldı.',
   galleryHover: 'Galeride üzerine gelince etiketleri ve yükleyeni göster',

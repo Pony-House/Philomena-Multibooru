@@ -119,6 +119,8 @@ export default {
   imageMemoryHelp:
     'Chaque onglet réutilise les images récentes jusqu’à atteindre une limite. Les images visibles restent chargées. Le décodage et la lecture peuvent nécessiter plus de mémoire.',
   corsErrorTitle: 'Erreur CORS',
+  corsBlocklist: 'Instances bloquées par CORS',
+  retryAllBoards: 'Tout réessayer',
   corsBlocked: 'La requête vers {host} a été bloquée par CORS.',
   imageMemoryDisabled: '« Garder les images en mémoire » a été désactivé.',
   galleryHover: 'Afficher les tags et le compte ayant publié l’image au survol',

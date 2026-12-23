@@ -1086,6 +1086,7 @@ export const ImageViewer = ({
           </MediaPlayer>
         ) : (
           <ManagedImage
+            booruUrl={image.booruUrl}
             key={`${image.id}:${image.spoilered}:${imageSrc}`}
             blankWhileLoading
             src={imageSrc}
@@ -1373,6 +1374,7 @@ export const ImageViewer = ({
                           style={{ width: '80px', flexShrink: 0 }}
                         >
                           <ManagedImage
+                            booruUrl={image.booruUrl}
                             loading="lazy"
                             alt=""
                             src={comment.avatar || undefined}

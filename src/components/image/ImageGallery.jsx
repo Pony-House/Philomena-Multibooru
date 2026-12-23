@@ -709,6 +709,7 @@ export const Image = ({ img, className, onOpenImage }) => {
             >
               {thumbnailUrl && (
                 <ManagedImage
+                  booruUrl={img.booruUrl}
                   key={thumbnailUrl}
                   src={thumbnailUrl}
                   loading="lazy"

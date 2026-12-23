@@ -118,6 +118,8 @@ export default {
   imageMemoryHelp:
     'Każda karta używa ostatnich obrazów ponownie do osiągnięcia jednego z limitów. Widoczne obrazy pozostają w pamięci. Dekodowanie i odtwarzanie mogą wymagać dodatkowej pamięci.',
   corsErrorTitle: 'Błąd CORS',
+  corsBlocklist: 'Instancje zablokowane przez CORS',
+  retryAllBoards: 'Ponów dla wszystkich',
   corsBlocked: 'Żądanie do {host} zostało zablokowane przez CORS.',
   imageMemoryDisabled: 'Wyłączono „Przechowuj obrazy w pamięci”.',
   galleryHover: 'Pokazuj tagi i osobę przesyłającą po najechaniu kursorem w galerii',

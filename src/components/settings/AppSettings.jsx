@@ -1,6 +1,13 @@
 import { useLanguage, languages, languageOptions } from '../../i18n.js';
-import { getImageMemory, saveImageMemory, imageLimits } from '../../services/imageMemory.js';
-import { useState, useEffect, useRef } from 'react';
+import {
+  getImageMemory,
+  saveImageMemory,
+  imageLimits,
+  subscribeImageMemory,
+  getBlockedBoards,
+  retryMedia,
+} from '../../services/imageMemory.js';
+import { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import { alert, confirm } from '../../dialogs.js';
 
 import { checkPersistentStorage, requestPersistentStorage } from './persistentStorage.js';
@@ -46,11 +53,16 @@ export const AppSettings = ({
     localStorage.getItem('app_inAppViewer') === 'true',
   );
 
+  const blockedBoards = useSyncExternalStore(subscribeImageMemory, getBlockedBoards);
   const [memory, setMemory] = useState(getImageMemory);
   useEffect(() => {
     const syncMemory = () => setMemory(getImageMemory());
     window.addEventListener('storage', syncMemory);
-    return () => window.removeEventListener('storage', syncMemory);
+    const unsubscribe = subscribeImageMemory(syncMemory);
+    return () => {
+      unsubscribe();
+      window.removeEventListener('storage', syncMemory);
+    };
   }, []);
   /**
    * Applies image memory preferences.
@@ -406,6 +418,44 @@ export const AppSettings = ({
               })
             }
           </fieldset>
+          <section className="mt-3 pt-3 border-top" aria-labelledby="corsBlocklist">
+            <div className="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+              <h3 id="corsBlocklist" className="fs-6 fw-semibold mb-0">
+                {t('corsBlocklist')} ({blockedBoards.size})
+              </h3>
+              {blockedBoards.size > 1 && (
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline-primary"
+                  onClick={() => retryMedia()}
+                >
+                  {t('retryAllBoards')}
+                </button>
+              )}
+            </div>
+            {blockedBoards.size > 0 && (
+              <ul className="list-unstyled mb-0">
+                {[...blockedBoards].sort().map((board) => (
+                  <li
+                    key={board}
+                    className="d-flex align-items-center justify-content-between gap-2 mt-2 flex-wrap"
+                  >
+                    <bdi className="text-break" dir="ltr">
+                      {board}
+                    </bdi>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline-primary"
+                      onClick={() => retryMedia(board)}
+                    >
+                      {t('retry')}
+                      <span className="visually-hidden"> {board}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
           <div className="form-check form-switch mt-3 pt-3 border-top">
             <input
               className="form-check-input"

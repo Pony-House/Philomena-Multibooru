@@ -10,7 +10,7 @@ Start with the product guide for questions about the app. The guide and this ind
 - [Search and results](/project.md#search-and-results) explains remote searches, local favorites, pagination and partial failures.
 - [Gallery and notifications](/project.md#gallery-and-notifications) covers previews, playback, profiles and how notification checks work while the page stays open.
 - [Links and routes](/project.md#links-and-routes) documents the app's URL parameters and board-specific identifiers.
-- [Storage and privacy](/project.md#storage-and-privacy) describes offline language availability, browser data, external requests, backups, per-tab image memory limits and persistent cache settings.
+- [Storage and privacy](/project.md#storage-and-privacy) describes offline language availability, browser data, external requests, backups, saved CORS blocks and retry controls, per-tab image memory limits and persistent cache settings.
 - [Offline library](/project.md#offline-library-opfs) covers manual and automatic OPFS saves, persistence, limits and offline search in Settings.
 
 ## Interpreting results

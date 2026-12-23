@@ -118,6 +118,8 @@ export default {
   imageMemoryHelp:
     '各タブはいずれかの上限まで最近の画像を再利用します。表示中の画像は保持されます。デコードや再生には追加のメモリを使う場合があります。',
   corsErrorTitle: 'CORS エラー',
+  corsBlocklist: 'CORS でブロックされたインスタンス',
+  retryAllBoards: 'すべて再試行',
   corsBlocked: '{host} へのリクエストが CORS によりブロックされました。',
   imageMemoryDisabled: '「画像をメモリに保持」をオフにしました。',
   galleryHover: 'ギャラリーでホバー時にタグと投稿者を表示',

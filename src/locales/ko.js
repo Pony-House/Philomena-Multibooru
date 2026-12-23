@@ -118,6 +118,8 @@ export default {
   imageMemoryHelp:
     '각 탭은 한도 중 하나에 도달할 때까지 최근 이미지를 재사용합니다. 화면에 보이는 이미지는 유지됩니다. 디코딩과 재생에 추가 메모리가 필요할 수 있습니다.',
   corsErrorTitle: 'CORS 오류',
+  corsBlocklist: 'CORS로 차단된 인스턴스',
+  retryAllBoards: '모두 다시 시도',
   corsBlocked: '{host}에 대한 요청이 CORS에 의해 차단되었습니다.',
   imageMemoryDisabled: '"이미지를 메모리에 유지"가 꺼졌습니다.',
   galleryHover: '갤러리에서 마우스를 올리면 태그와 업로더 표시',

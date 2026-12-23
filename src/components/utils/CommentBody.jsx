@@ -77,6 +77,7 @@ export const CommentBody = ({
                     onClick={handleRefClick}
                   >
                     <ManagedImage
+                      booruUrl={booruUrl}
                       src={targetThumb}
                       alt={`>>${refId}${sizeType}`}
                       className="rounded shadow-sm"

@@ -118,6 +118,8 @@ export default {
   imageMemoryHelp:
     'Setiap tab menggunakan kembali gambar terbaru hingga salah satu batas tercapai. Gambar yang terlihat tetap dimuat. Dekode dan pemutaran dapat memerlukan memori tambahan.',
   corsErrorTitle: 'Kesalahan CORS',
+  corsBlocklist: 'Instans yang diblokir oleh CORS',
+  retryAllBoards: 'Coba lagi untuk semua',
   corsBlocked: 'Permintaan ke {host} diblokir oleh CORS.',
   imageMemoryDisabled: '"Simpan gambar dalam memori" dinonaktifkan.',
   galleryHover: 'Tampilkan tag dan pengunggah saat kursor diarahkan ke gambar di galeri',

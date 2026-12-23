@@ -117,6 +117,8 @@ export default {
   imageMemoryHelp:
     '每個分頁都會重複使用最近看過的圖片，直到達到任一上限。可見圖片會保持載入。解碼和播放可能佔用額外記憶體。',
   corsErrorTitle: 'CORS 錯誤',
+  corsBlocklist: '遭 CORS 封鎖的站台',
+  retryAllBoards: '全部重試',
   corsBlocked: '對 {host} 的請求被 CORS 阻擋。',
   imageMemoryDisabled: '已關閉「將圖片保留在記憶體中」。',
   galleryHover: '在圖庫中游標停留時顯示標籤和上傳者',

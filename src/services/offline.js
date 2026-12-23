@@ -1,5 +1,5 @@
 import TinyOPFSFileSystem from 'tiny-essentials/libs/fs/plugins/OPFS';
-import { handleCorsError } from './imageMemory.js';
+import { handleCorsError, isMediaBlocked } from './imageMemory.js';
 const fs = new TinyOPFSFileSystem();
 /** Board metadata used for offline copies.
  * @typedef {import('./api/Images.js').ImageObj} ImageData - Normalized board record.
@@ -162,6 +162,7 @@ export async function saveOffline(image, mode) {
       throw Error();
     const url = new URL(image.representations.full, image.booruUrl);
     if (!['https:', 'http:'].includes(url.protocol)) throw Error();
+    if (isMediaBlocked(image.booruUrl)) throw Error();
     let response;
     try {
       response = await fetch(url, {
@@ -171,7 +172,7 @@ export async function saveOffline(image, mode) {
         signal: AbortSignal.timeout(60000),
       });
     } catch (error) {
-      if (error instanceof TypeError) handleCorsError(url.href);
+      if (error instanceof TypeError) handleCorsError(url.href, image.booruUrl);
       throw error;
     }
     if (!response.ok) throw Error();

@@ -10,7 +10,7 @@ const transparentPixel =
 
 /**
  * Native image attributes with an optional viewer placeholder.
- * @typedef {import('react').ComponentPropsWithoutRef<'img'> & {blankWhileLoading?: boolean}} ImageProps - Set blankWhileLoading to hide the image until the shared loader supplies a URL.
+ * @typedef {import('react').ComponentPropsWithoutRef<'img'> & {booruUrl?: string, blankWhileLoading?: boolean}} ImageProps - booruUrl identifies the source board for remote media. Set blankWhileLoading to hide the image until the shared loader supplies a URL.
  */
 
 /**
@@ -18,9 +18,11 @@ const transparentPixel =
  * @param {ImageProps} props - Image attributes and placeholder preference.
  */
 export function ManagedImage(props) {
-  const enabled = useSyncExternalStore(subscribeImageMemory, isImageMemoryEnabled);
+  const enabled = useSyncExternalStore(subscribeImageMemory, () =>
+    isImageMemoryEnabled(props.booruUrl),
+  );
   if (enabled) return <CachedImage {...props} />;
-  const { blankWhileLoading, ...attributes } = props;
+  const { booruUrl, blankWhileLoading, ...attributes } = props;
   return <img {...attributes} />;
 }
 
@@ -28,7 +30,7 @@ export function ManagedImage(props) {
  * Releases the shared image when offscreen or unmounted.
  * @param {ImageProps} props - Image attributes and placeholder preference.
  */
-function CachedImage({ src, loading, blankWhileLoading, ...props }) {
+function CachedImage({ booruUrl, src, loading, blankWhileLoading, ...props }) {
   const ref = useRef(
     /** Visibility target. @type {HTMLImageElement|null} - Image element tracked by the observer. */ (
       null
@@ -55,8 +57,8 @@ function CachedImage({ src, loading, blankWhileLoading, ...props }) {
 
   useEffect(() => {
     setImage(null);
-    if (visible && src) return requestImage(src, (url) => setImage({ src, url }));
-  }, [visible, src]);
+    if (visible && src) return requestImage(src, booruUrl, (url) => setImage({ src, url }));
+  }, [visible, src, booruUrl]);
 
   const url = visible && image?.src === src ? image?.url : undefined;
   // Keep placeholder events separate from the viewer's real load event.

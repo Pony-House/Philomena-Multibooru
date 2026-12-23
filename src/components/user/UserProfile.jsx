@@ -201,6 +201,7 @@ export const UserProfile = ({
         {/* Profile Header */}
         <div className="d-flex flex-column flex-md-row gap-3 mb-4 align-items-md-end">
           <ManagedImage
+            booruUrl={booruUrl}
             loading="lazy"
             alt=""
             src={profile.avatarUrl || undefined}
@@ -349,6 +350,7 @@ export const UserProfile = ({
                         <tr key={i}>
                           <td className="text-center py-2 px-3">
                             <ManagedImage
+                              booruUrl={booruUrl}
                               loading="lazy"
                               src={award.imageUrl}
                               alt={award.title}
@@ -508,6 +510,7 @@ export const UserProfile = ({
                       >
                         <div style={{ width: '60px', flexShrink: 0 }}>
                           <ManagedImage
+                            booruUrl={booruUrl}
                             loading="lazy"
                             alt=""
                             src={comment.avatar || undefined}

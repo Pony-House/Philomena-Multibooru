@@ -117,6 +117,8 @@ export default {
   imageMemoryHelp:
     'כל לשונית משתמשת שוב בתמונות אחרונות עד להגעה לאחת המגבלות. תמונות גלויות נשארות טעונות. פענוח וניגון עשויים לדרוש זיכרון נוסף.',
   corsErrorTitle: 'שגיאת CORS',
+  corsBlocklist: 'שרתים שנחסמו על ידי CORS',
+  retryAllBoards: 'ניסיון חוזר לכולם',
   corsBlocked: 'הבקשה אל {host} נחסמה על ידי CORS.',
   imageMemoryDisabled: 'האפשרות "שמירת תמונות בזיכרון" הופעלה כבויה.',
   galleryHover: 'הצגת תגיות ומעלה התמונה בריחוף בגלריה',

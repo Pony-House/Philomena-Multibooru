@@ -119,6 +119,8 @@ export default {
   imageMemoryHelp:
     'Cada aba reutiliza imagens vistas recentemente até atingir um dos limites. As imagens visíveis continuam carregadas. A decodificação e a reprodução podem consumir memória adicional.',
   corsErrorTitle: 'Erro de CORS',
+  corsBlocklist: 'Instâncias bloqueadas por CORS',
+  retryAllBoards: 'Tentar novamente em todas',
   corsBlocked: 'A solicitação para {host} foi bloqueada por CORS.',
   imageMemoryDisabled: '"Manter imagens na memória" foi desativado.',
   galleryHover: 'Mostrar tags e autor do envio ao passar o mouse sobre imagens da galeria',
