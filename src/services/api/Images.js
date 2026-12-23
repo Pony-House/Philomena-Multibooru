@@ -283,13 +283,13 @@ export const parseImageData = (booruUrl, img) => ({
   commentCount: img.comment_count,
   representations: {
     full: checkItem(img.representations.full, 'string'),
-    small: checkItem(img.representations.small, 'string'),
-    thumb_tiny: checkItem(img.representations.thumb_tiny, 'string'),
-    thumb_small: checkItem(img.representations.thumb_small, 'string'),
-    thumb: checkItem(img.representations.thumb, 'string'),
-    medium: checkItem(img.representations.medium, 'string'),
-    large: checkItem(img.representations.large, 'string'),
-    tall: checkItem(img.representations.tall, 'string'),
+    small: checkItem(img.representations.small ?? '', 'string'),
+    thumb_tiny: checkItem(img.representations.thumb_tiny ?? '', 'string'),
+    thumb_small: checkItem(img.representations.thumb_small ?? '', 'string'),
+    thumb: checkItem(img.representations.thumb ?? '', 'string'),
+    medium: checkItem(img.representations.medium ?? '', 'string'),
+    large: checkItem(img.representations.large ?? '', 'string'),
+    tall: checkItem(img.representations.tall ?? '', 'string'),
   },
   intensities: img.intensities
     ? {
@@ -383,6 +383,33 @@ const getInteractions = (booruUrl, data) => {
   return formattedInteractions;
 };
 
+/** @typedef {{ hostname: string, message: string }} GalleryFailure */
+
+/**
+ * Only expose known messages. Browser errors can include the URL and API key.
+ * @param {unknown} error
+ * @returns {string}
+ */
+const galleryErrorMessage = (error) => {
+  if (error instanceof Error) {
+    const status = error.message.trim().match(/Status: (\d{3})\b(?: ([a-zA-Z -]{1,60}))?$/);
+    if (status) return `HTTP ${status[1]} ${status[2] || ''}`.trim();
+    if (error.name === 'TimeoutError') return 'TimeoutError: Request timed out.';
+    if (error.name === 'AbortError') return 'AbortError: Request cancelled.';
+    if (error instanceof SyntaxError) return 'SyntaxError: Invalid JSON response.';
+    if (/^(Philomena API Error|Data Validation Error): [\w ."_-]+$/.test(error.message))
+      return error.message;
+    if (error instanceof TypeError && /fetch|NetworkError|Load failed/i.test(error.message)) {
+      const reason = error.message.match(/^(Failed to fetch|NetworkError when attempting to fetch resource|Load failed)/i);
+      const detail = navigator.onLine === false
+        ? 'The browser is offline.'
+        : 'The browser could not read the response. Possible causes include a CORS restriction, a network error or an unavailable server. No HTTP status was exposed.';
+      return `TypeError: ${reason?.[0] || 'Failed to fetch'}. ${detail}`;
+    }
+  }
+  return 'Could not process the gallery data.';
+};
+
 /**
  * Downloads a page of images from the specified booru and inserts it into the local IndexedDB.
  * @param {string} booruUrl - The booru instance URL.
@@ -393,7 +420,7 @@ const getInteractions = (booruUrl, data) => {
  * @param {string} [sd] - Sort direction.
  * @param {string} [sf] - Sort field.
  * @param {number|null} [limit=null] - Content limit.
- * @returns {Promise<any>} The raw data returned by the API.
+ * @returns {Promise<{total: number, failure?: GalleryFailure}>} Gallery sync result.
  */
 const syncGalleryPage = async (
   booruUrl,
@@ -504,9 +531,11 @@ const syncGalleryPage = async (
     await enforceStorageLimit();
 
     logger.log(`Synced page ${page} from ${booruUrl} (${time})`);
-    return data;
+    return { total: data.total };
   } catch (error) {
-    logger.error('Failed to sync gallery page:', error);
+    const failure = { hostname: new URL(booruUrl).hostname, message: galleryErrorMessage(error) };
+    logger.error('Failed to sync gallery page:', failure);
+    return { total: 0, failure };
   }
 };
 
@@ -521,7 +550,7 @@ const syncGalleryPage = async (
  * @param {Account} [config.account] - Specific account to sync.
  * @param {string} [config.sd='desc'] - Sort direction.
  * @param {string} [config.sf='created_at'] - Sort field.
- * @returns {Promise<{ accounts: Account[]; syncLimit: number; totalCount: number; }>} Sync operation summary.
+ * @returns {Promise<{ accounts: Account[]; syncLimit: number; totalCount: number; failedBoards: GalleryFailure[]; }>} Sync operation summary.
  */
 export const syncUserGalleryPages = async ({
   query = '*',
@@ -540,23 +569,19 @@ export const syncUserGalleryPages = async ({
     ? allAccounts.filter((acc) => allowedBoorus.includes(acc.booruUrl))
     : allAccounts;
 
-  if (accounts.length === 0) return { accounts: [], syncLimit: perPage, totalCount: 0 };
-
   const syncs = accounts.map((account) =>
     syncGalleryPage(account.booruUrl, account.apiKey, query, page, perPage, sd, sf, limit),
   );
 
   const results = await Promise.all(syncs);
 
-  let combinedTotal = 0;
-
-  results.forEach((data) => {
-    if (data && typeof data.total === 'number') combinedTotal += data.total;
-  });
-
-  const finalLimit = perPage * accounts.length;
-
-  return { accounts, syncLimit: finalLimit, totalCount: combinedTotal };
+  const failedBoards = results.flatMap(({ failure }) => (failure ? [failure] : []));
+  return {
+    accounts,
+    syncLimit: perPage * Math.max(1, accounts.length - failedBoards.length),
+    totalCount: results.reduce((sum, result) => sum + result.total, 0),
+    failedBoards,
+  };
 };
 
 /**

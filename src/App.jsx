@@ -129,6 +129,9 @@ const App = () => {
   /** @type {UseStateTemplate<string>} */
   const [searchMode, setSearchMode] = useState('api');
 
+  /** @type {UseStateTemplate<import('./services/api/Images.js').GalleryFailure[]>} */
+  const [failedBoards, setFailedBoards] = useState([]);
+
   /** @type {UseStateTemplate<boolean>} */
   const [isSearching, setIsSearching] = useState(false);
 
@@ -183,7 +186,6 @@ const App = () => {
   // Refs for Dropdown, Sync control and Infinite Scroll
   const booruDropdownRef = useRef(null);
   const lastSyncedBoorus = useRef(visibleBoorus);
-  const latestVisibleBoorus = useRef(visibleBoorus);
 
   /** @type {Ref<HTMLDivElement|null>} */
   const galleryObserverTarget = useRef(null);
@@ -422,7 +424,6 @@ const App = () => {
 
   // Updates references and localStorage visual without causing immediate side-effects
   useEffect(() => {
-    latestVisibleBoorus.current = visibleBoorus;
     localStorage.setItem('app_visibleBoorus', JSON.stringify(visibleBoorus));
   }, [visibleBoorus]);
 
@@ -562,6 +563,7 @@ const App = () => {
       const mainSync = results[0];
 
       if (mainSync) {
+        setFailedBoards(mainSync.failedBoards);
         setPageLimit(mainSync.syncLimit);
         setTotalItems(mainSync.totalCount);
         setTotalPages(Math.max(1, Math.ceil(mainSync.totalCount / mainSync.syncLimit)));
@@ -621,24 +623,14 @@ const App = () => {
     setIsSearching(false);
   };
 
-  // Bootstrap native listener to capture the exact moment that dropdown closes
+  // The dropdown mounts after startup and can remount when leaving Settings.
   useEffect(() => {
-    const el = booruDropdownRef.current;
-    if (!el) return;
+    const dropdown = booruDropdownRef.current;
+    if (!dropdown) return;
 
-    const handleHidden = () => {
-      window.dispatchEvent(new CustomEvent('boorusDropdownClosed'));
-    };
-
-    el.addEventListener('hidden.bs.dropdown', handleHidden);
-    return () => el.removeEventListener('hidden.bs.dropdown', handleHidden);
-  }, []);
-
-  // Engages sync with the most current state variables
-  useEffect(() => {
-    const onDropdownClosed = () => applyBooruChanges(latestVisibleBoorus.current);
-    window.addEventListener('boorusDropdownClosed', onDropdownClosed);
-    return () => window.removeEventListener('boorusDropdownClosed', onDropdownClosed);
+    const handleHidden = () => applyBooruChanges(visibleBoorus);
+    dropdown.addEventListener('hidden.bs.dropdown', handleHidden);
+    return () => dropdown.removeEventListener('hidden.bs.dropdown', handleHidden);
   });
 
   /**
@@ -744,7 +736,7 @@ const App = () => {
 
           let activeUrls = visibleBoorus;
           // Automatically check all boorus if none are saved or available
-          if (activeUrls.length === 0 && accounts.length > 0) {
+          if (accounts.length > 0 && !accounts.some((a) => activeUrls.includes(a.booruUrl))) {
             activeUrls = accounts.map((a) => a.booruUrl);
             setVisibleBoorus(activeUrls);
           }
@@ -905,6 +897,7 @@ const App = () => {
               const mainSync = results[0];
 
               if (mainSync) {
+                setFailedBoards(mainSync.failedBoards);
                 setPageLimit(mainSync.syncLimit);
                 setTotalItems(mainSync.totalCount);
                 setTotalPages(Math.max(1, Math.ceil(mainSync.totalCount / mainSync.syncLimit)));
@@ -935,7 +928,6 @@ const App = () => {
           }
 
           lastSyncedBoorus.current = activeUrls;
-          latestVisibleBoorus.current = activeUrls;
           isFirstLoad.current = false;
         } finally {
           setIsSearching(false);
@@ -1901,7 +1893,7 @@ const App = () => {
                   ) : (
                     <>
                       {/* Top Pagination and Info */}
-                      {!infinityScrollMode && (
+                      {!infinityScrollMode && (currentImages.length > 0 || totalPages > 1) && (
                         <PaginationBar
                           currentPage={currentPage}
                           totalPages={totalPages}
@@ -1915,11 +1907,30 @@ const App = () => {
                           `Showing ${startItem} to ${endItem} of ${totalItems} items`}
                       </center>
 
-                      <ImageGallery
-                        gridClass={`row-cols-2 row-cols-md-4 gallery-grid g-2`}
-                        imagesList={currentImages}
-                        onOpenImage={handleOpenImage}
-                      />
+                      {searchMode === 'api' && failedBoards.length > 0 && (
+                        <div className="alert alert-warning" role="alert">
+                          {failedBoards.map(({ hostname, message }, index) => (
+                            <div key={`${hostname}-${index}`} className="mb-1">
+                              Could not load images from <strong>{hostname}</strong>.
+                              <div className="fw-normal text-break">{message}</div>
+                            </div>
+                          ))}
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline-secondary mt-2"
+                            onClick={refreshHomepage}
+                          >
+                            Retry
+                          </button>
+                        </div>
+                      )}
+                      {(searchMode !== 'api' || !failedBoards.length || currentImages.length > 0) && (
+                        <ImageGallery
+                          gridClass={`row-cols-2 row-cols-md-4 gallery-grid g-2`}
+                          imagesList={currentImages}
+                          onOpenImage={handleOpenImage}
+                        />
+                      )}
 
                       {/* Infinite Scroll Trigger Element */}
                       {infinityScrollMode && currentImages.length > 0 && (
@@ -1959,7 +1970,7 @@ const App = () => {
                         {totalItems > 0 &&
                           `Showing ${startItem} to ${endItem} of ${totalItems} items`}
                       </center>
-                      {!infinityScrollMode && (
+                      {!infinityScrollMode && currentImages.length > 0 && (
                         <PaginationBar
                           currentPage={currentPage}
                           isHomepage={isHomepage}

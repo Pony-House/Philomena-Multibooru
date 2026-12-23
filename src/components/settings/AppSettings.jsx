@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { alert, confirm } from 'tiny-essentials/webTemplates/bootstrap/5.3/html/BootstrapDialogs';
 
 import { checkPersistentStorage, requestPersistentStorage } from './persistentStorage.js';
+import { getHoverDelay, isHoverEnabled, maxHoverDelay } from '../../services/galleryHover.js';
 import { logger } from '../../Console.mjs';
 import { getActiveAccounts, updateSystemSettings } from '../../services/api/System.js';
 import {
@@ -37,6 +38,9 @@ export const AppSettings = ({
   const [inAppViewer, setInAppViewer] = useState(
     localStorage.getItem('app_inAppViewer') === 'true',
   );
+
+  const [hoverEnabled, setHoverEnabled] = useState(isHoverEnabled);
+  const [hoverDelay, setHoverDelay] = useState(getHoverDelay);
 
   /* Player Settings */
   const [plyrAutoplay, setPlyrAutoplay] = useState(
@@ -280,6 +284,43 @@ export const AppSettings = ({
             <label className="form-check-label" htmlFor="persistSwitch">
               Skip automatic cache cleanup (requires persistent storage)
             </label>
+          </div>
+          <div className="form-check form-switch mt-3 pt-3 border-top">
+            <input
+              className="form-check-input"
+              type="checkbox"
+              role="switch"
+              id="galleryHoverSwitch"
+              checked={hoverEnabled}
+              disabled={isLoading}
+              onChange={(e) => {
+                setHoverEnabled(e.target.checked);
+                localStorage.setItem('app_galleryHover', String(e.target.checked));
+              }}
+            />
+            <label className="form-check-label fw-semibold" htmlFor="galleryHoverSwitch">
+              Show tags and uploader on gallery hover
+            </label>
+          </div>
+          <div className="mt-2" style={{ maxWidth: '22rem' }}>
+            <label className="form-label mb-0" htmlFor="galleryHoverDelay">
+              Hover delay ({(hoverDelay / 1000).toFixed(1)} s)
+            </label>
+            <input
+              className="form-range"
+              id="galleryHoverDelay"
+              type="range"
+              min={0}
+              max={maxHoverDelay}
+              step={100}
+              value={hoverDelay}
+              aria-valuetext={`${hoverDelay / 1000} seconds`}
+              disabled={isLoading || !hoverEnabled}
+              onChange={(e) => {
+                setHoverDelay(e.target.valueAsNumber);
+                localStorage.setItem('app_galleryHoverDelay', e.target.value);
+              }}
+            />
           </div>
           <div
             className="form-check form-switch mt-3 pt-3 border-top"

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 
+import { getHoverDelay, isHoverEnabled } from '../../services/galleryHover.js';
 import { logger } from '../../Console.mjs';
 import { checkLocalFave, toggleLocalFave } from '../../services/api/LocalFaves.js';
 
@@ -381,6 +382,7 @@ export const Image = ({ img, className, onOpenImage }) => {
    * @param {import('react').MouseEvent} e
    */
   const handleContextMenu = (e) => {
+    setHoverCard(null);
     e.preventDefault();
     setContextMenu({
       visible: true,
@@ -434,9 +436,11 @@ export const Image = ({ img, className, onOpenImage }) => {
   const targetUrl = `${img.booruUrl}/images/${img.id}`;
   /** @type {boolean} */
   const isVideo = img.mimeType && img.mimeType.startsWith('video/') ? true : false;
-  const thumbnail = isVideo
-    ? img.representations.thumb || img.representations.thumb_small || img.representations.thumb_tiny
-    : img.representations.thumb || img.sourceUrl;
+  const thumbnail =
+    img.representations.thumb ||
+    img.representations.thumb_small ||
+    img.representations.thumb_tiny ||
+    (isVideo ? undefined : img.representations.small || img.sourceUrl);
   const thumbnailUrl = isVideo
     ? thumbnail?.replace(/\.(?:webm|mp4)(?=[?#]|$)/i, '.gif')
     : thumbnail;
@@ -452,14 +456,68 @@ export const Image = ({ img, className, onOpenImage }) => {
   const isProcessing = !img.processed || !img.thumbnailsGenerated ? true : false;
   /** @type {boolean} */
   const isBlurry = img.spoilered && !unspoileredIds.has(img.id) ? true : false;
-  /** @type {string} */
-  const title = `${hostname} - ${img.tags.join(', ')}`;
+  /** @type {UseStateTemplate<HTMLDivElement | null>} */
+  const [hoverCard, setHoverCard] = useState(null);
+  /** @type {UseStateTemplate<import('react').CSSProperties | null>} */
+  const [panelStyle, setPanelStyle] = useState(null);
+
+  useEffect(() => {
+    if (!hoverCard) return;
+
+    const dismiss = () => setHoverCard(null);
+    /** @param {KeyboardEvent} event */
+    const handleKey = (event) => {
+      if (event.key === 'Escape') dismiss();
+    };
+
+    const timer = window.setTimeout(() => {
+      const rect = hoverCard.getBoundingClientRect();
+      const margin = 8;
+      const width = Math.min(300, window.innerWidth - margin * 2);
+      const above = rect.top > window.innerHeight - rect.bottom;
+      const space = above ? rect.top : window.innerHeight - rect.bottom;
+      const right = window.innerWidth - rect.right;
+      const side = Math.max(right, rect.left) >= width + margin;
+      const height = window.innerHeight - margin * 2;
+      const maxHeight = Math.min(180, height / 3, side ? height : Math.max(100, space - margin));
+      setPanelStyle({
+        width,
+        maxHeight,
+        left: side
+          ? right >= rect.left
+            ? rect.right
+            : rect.left - width
+          : Math.max(margin, Math.min(rect.left, window.innerWidth - width - margin)),
+        ...(side
+          ? { top: Math.max(margin, Math.min(rect.top, window.innerHeight - margin - maxHeight)) }
+          : above
+            ? { bottom: Math.min(window.innerHeight - rect.top, height - 100) }
+            : { top: Math.min(rect.bottom, height - 100) }),
+      });
+    }, getHoverDelay());
+
+    window.addEventListener('keydown', handleKey);
+    window.addEventListener('scroll', dismiss);
+    window.addEventListener('resize', dismiss);
+    return () => {
+      window.clearTimeout(timer);
+      setPanelStyle(null);
+      window.removeEventListener('keydown', handleKey);
+      window.removeEventListener('scroll', dismiss);
+      window.removeEventListener('resize', dismiss);
+    };
+  }, [hoverCard]);
 
   return (
     <>
       <div
         className="card h-100 shadow-sm border-0 interaction-card"
         style={{ backgroundColor: 'var(--app-surface)' }}
+        onPointerEnter={(event) => {
+          if (event.pointerType === 'mouse' && !contextMenu.visible && isHoverEnabled())
+            setHoverCard(event.currentTarget);
+        }}
+        onPointerLeave={() => setHoverCard(null)}
         onContextMenu={handleContextMenu}
       >
         <a
@@ -467,6 +525,7 @@ export const Image = ({ img, className, onOpenImage }) => {
           target="_blank"
           rel="noopener noreferrer"
           className="text-decoration-none d-block h-100"
+          onPointerDown={() => setHoverCard(null)}
           onClick={(e) => handleImageClick(e, img.id, img.spoilered ? true : false)}
         >
           <div
@@ -516,7 +575,6 @@ export const Image = ({ img, className, onOpenImage }) => {
             >
               {thumbnailUrl && (
                 <img
-                  title={title}
                   key={thumbnailUrl}
                   src={thumbnailUrl}
                   loading={isVideo ? 'lazy' : undefined}
@@ -584,6 +642,30 @@ export const Image = ({ img, className, onOpenImage }) => {
             </small>
           </div>
         </a>
+        {hoverCard &&
+          panelStyle &&
+          createPortal(
+            <aside
+              className="gallery-details position-fixed rounded-3 shadow border p-2 small"
+              style={panelStyle}
+              onContextMenu={(event) => event.stopPropagation()}
+            >
+              <small className="text-muted">{hostname}</small>
+              <div className="fw-semibold mb-1">
+                Uploaded by {img.uploader?.trim() || 'Anonymous'}
+              </div>
+              <strong>Tags ({img.tags.length})</strong>
+              <div className="d-flex flex-wrap gap-1 mt-1">
+                {img.tags.map((tag) => (
+                  <span className="rounded px-2 bg-body-secondary" key={tag}>
+                    {tag}
+                  </span>
+                ))}
+                {!img.tags.length && 'No tags'}
+              </div>
+            </aside>,
+            document.body,
+          )}
       </div>
 
       {contextMenu.visible && (

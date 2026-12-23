@@ -48,3 +48,12 @@
   border-bottom: 1px solid var(--app-border) !important;
   color: #fff !important;
 }
+
+.gallery-details {
+  z-index: 1035;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+  background: var(--app-surface);
+  color: var(--app-text);
+}
