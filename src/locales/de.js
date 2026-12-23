@@ -117,6 +117,9 @@ export default {
   keepImagesInMemory: 'Bilder im Arbeitsspeicher behalten',
   imageMemoryHelp:
     'Jeder Tab verwendet kürzlich angesehene Bilder erneut, bis eine der Grenzen erreicht ist. Sichtbare Bilder bleiben geladen. Dekodierung und Wiedergabe können zusätzlichen Speicher benötigen.',
+  corsErrorTitle: 'CORS-Fehler',
+  corsBlocked: 'Die Anfrage an {host} wurde durch CORS blockiert.',
+  imageMemoryDisabled: '„Bilder im Arbeitsspeicher behalten“ wurde deaktiviert.',
   galleryHover: 'In der Galerie beim Überfahren Tags und hochladende Person anzeigen',
   enableInAppImageViewer: 'Bilder in der App statt in neuen Tabs öffnen',
   enableInAppProfileViewer: 'Profile in der App öffnen',

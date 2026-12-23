@@ -117,6 +117,9 @@ export default {
   keepImagesInMemory: 'Mantener imágenes en memoria',
   imageMemoryHelp:
     'Cada pestaña reutiliza imágenes recientes hasta alcanzar uno de los límites. Las visibles siguen cargadas. La decodificación y la reproducción pueden consumir memoria adicional.',
+  corsErrorTitle: 'Error de CORS',
+  corsBlocked: 'La solicitud a {host} fue bloqueada por CORS.',
+  imageMemoryDisabled: 'Se desactivó «Mantener imágenes en memoria».',
   galleryHover: 'Mostrar etiquetas y autor de la subida al pasar el cursor',
   enableInAppImageViewer: 'Abrir imágenes en el visor integrado en vez de en pestañas nuevas',
   enableInAppProfileViewer: 'Abrir perfiles en la aplicación',

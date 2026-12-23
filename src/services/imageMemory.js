@@ -1,5 +1,6 @@
 import TinyImageLoader from 'tiny-essentials/libs/html/loader/formats/TinyImageLoader';
 import TinyMediaCache from 'tiny-essentials/libs/html/loader/utils/TinyMediaCache';
+import { crossOriginHost, notifyCorsError } from './notify.js';
 
 const MiB = 1024 ** 2;
 const maxDownload = 16 * MiB;
@@ -101,12 +102,24 @@ window.addEventListener('storage', (event) => {
 });
 
 /**
+ * Disables image memory after a CORS failure and tells the user which host failed.
+ * @param {string} src - Media URL blocked by the browser.
+ */
+export function handleCorsError(src) {
+  const host = crossOriginHost(src);
+  if (!host) return;
+  const current = getImageMemory();
+  if (current.enabled) saveImageMemory({ ...current, enabled: false });
+  notifyCorsError(host, current.enabled);
+}
+
+/**
  * Image delivery.
  * @typedef {(url: string) => void} ShowImage - Callback receiving a displayable URL.
  */
 /**
  * Shared download.
- * @typedef {{src: string, viewers: Set<ShowImage>, loader?: TinyImageLoader}} RequestGroup - Source, subscribers and optional active loader.
+ * @typedef {{src: string, viewers: Set<ShowImage>, loader?: TinyImageLoader, cancelled?: boolean}} RequestGroup - Source, subscribers, optional active loader and whether viewers cancelled it.
  */
 /**
  * Download queue.
@@ -140,12 +153,20 @@ async function download(group) {
     timeout: 30000,
   });
   group.loader = loader;
+  let tooLarge = false;
+  /**
+   * Aborts a download that exceeds the in-memory limit.
+   */
+  const rejectLarge = () => {
+    tooLarge = true;
+    loader.abort();
+  };
   // Check actual bytes too, since Content-Length can be missing or compressed.
   loader.on('response', (response) => {
-    if (Number(response.headers.get('content-length')) > maxDownload) loader.abort();
+    if (Number(response.headers.get('content-length')) > maxDownload) rejectLarge();
   });
   loader.on('chunk', ({ loaded }) => {
-    if (loaded > maxDownload) loader.abort();
+    if (loaded > maxDownload) rejectLarge();
   });
   let ready = false;
   try {
@@ -162,6 +183,7 @@ async function download(group) {
     }
   } catch {
     // A CDN may permit <img> while denying cross-origin fetch.
+    if (!tooLarge && !group.cancelled) handleCorsError(src);
     for (const show of viewers) show(src);
   } finally {
     if (pending.get(src) === group) pending.delete(src);
@@ -210,6 +232,7 @@ export function requestImage(src, show) {
     if (acquired) cache.release(src);
     if (!group.viewers.size && pending.get(src) === group) {
       pending.delete(src);
+      group.cancelled = true;
       group.loader?.abort();
     }
     trim();

@@ -117,6 +117,9 @@ export default {
   keepImagesInMemory: 'Przechowuj obrazy w pamięci',
   imageMemoryHelp:
     'Każda karta używa ostatnich obrazów ponownie do osiągnięcia jednego z limitów. Widoczne obrazy pozostają w pamięci. Dekodowanie i odtwarzanie mogą wymagać dodatkowej pamięci.',
+  corsErrorTitle: 'Błąd CORS',
+  corsBlocked: 'Żądanie do {host} zostało zablokowane przez CORS.',
+  imageMemoryDisabled: 'Wyłączono „Przechowuj obrazy w pamięci”.',
   galleryHover: 'Pokazuj tagi i osobę przesyłającą po najechaniu kursorem w galerii',
   enableInAppImageViewer: 'Otwieraj obrazy w aplikacji zamiast w nowych kartach',
   enableInAppProfileViewer: 'Otwieraj profile w aplikacji',

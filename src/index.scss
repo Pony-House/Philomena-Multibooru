@@ -82,6 +82,22 @@
 }
 
 /* =========================================
+   Notifications (TinyToastNotify)
+   ========================================= */
+html .notify-container {
+  --notify-color-bg: var(--app-surface);
+  --notify-color-text: var(--app-text);
+  --notify-color-shadow: rgba(0, 0, 0, 0.2);
+  --notify-close-color: var(--app-text-muted);
+  --notify-close-color-hover: var(--app-text);
+  --notify-font-family: inherit;
+}
+
+html .notify-container .notify {
+  border: 1px solid var(--app-border);
+}
+
+/* =========================================
    Reset Global & Animações Base
    ========================================= */
 @include meta.load-css('scss/Base.scss');

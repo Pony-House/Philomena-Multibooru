@@ -118,6 +118,9 @@ export default {
   keepImagesInMemory: 'Garder les images en mémoire',
   imageMemoryHelp:
     'Chaque onglet réutilise les images récentes jusqu’à atteindre une limite. Les images visibles restent chargées. Le décodage et la lecture peuvent nécessiter plus de mémoire.',
+  corsErrorTitle: 'Erreur CORS',
+  corsBlocked: 'La requête vers {host} a été bloquée par CORS.',
+  imageMemoryDisabled: '« Garder les images en mémoire » a été désactivé.',
   galleryHover: 'Afficher les tags et le compte ayant publié l’image au survol',
   enableInAppImageViewer: 'Ouvrir les images dans l’application au lieu d’un nouvel onglet',
   enableInAppProfileViewer: 'Ouvrir les profils dans l’application',

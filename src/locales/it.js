@@ -117,6 +117,9 @@ export default {
   keepImagesInMemory: 'Mantieni immagini in memoria',
   imageMemoryHelp:
     'Ogni scheda riutilizza le immagini recenti fino al primo limite raggiunto. Quelle visibili restano caricate. Decodifica e riproduzione possono richiedere altra memoria.',
+  corsErrorTitle: 'Errore CORS',
+  corsBlocked: 'La richiesta a {host} è stata bloccata da CORS.',
+  imageMemoryDisabled: '«Mantieni immagini in memoria» è stato disattivato.',
   galleryHover: 'Mostra tag e utente al passaggio del mouse nella galleria',
   enableInAppImageViewer: "Apri immagini nell'app anziché in nuove schede",
   enableInAppProfileViewer: "Apri profili nell'app",

@@ -116,6 +116,9 @@ export default {
   keepImagesInMemory: 'שמירת תמונות בזיכרון',
   imageMemoryHelp:
     'כל לשונית משתמשת שוב בתמונות אחרונות עד להגעה לאחת המגבלות. תמונות גלויות נשארות טעונות. פענוח וניגון עשויים לדרוש זיכרון נוסף.',
+  corsErrorTitle: 'שגיאת CORS',
+  corsBlocked: 'הבקשה אל {host} נחסמה על ידי CORS.',
+  imageMemoryDisabled: 'האפשרות "שמירת תמונות בזיכרון" הופעלה כבויה.',
   galleryHover: 'הצגת תגיות ומעלה התמונה בריחוף בגלריה',
   enableInAppImageViewer: 'פתיחת תמונות ביישום במקום בלשוניות חדשות',
   enableInAppProfileViewer: 'פתיחת פרופילים ביישום',

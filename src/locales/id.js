@@ -117,6 +117,9 @@ export default {
   keepImagesInMemory: 'Simpan gambar dalam memori',
   imageMemoryHelp:
     'Setiap tab menggunakan kembali gambar terbaru hingga salah satu batas tercapai. Gambar yang terlihat tetap dimuat. Dekode dan pemutaran dapat memerlukan memori tambahan.',
+  corsErrorTitle: 'Kesalahan CORS',
+  corsBlocked: 'Permintaan ke {host} diblokir oleh CORS.',
+  imageMemoryDisabled: '"Simpan gambar dalam memori" dinonaktifkan.',
   galleryHover: 'Tampilkan tag dan pengunggah saat kursor diarahkan ke gambar di galeri',
   enableInAppImageViewer: 'Buka gambar di aplikasi alih-alih tab baru',
   enableInAppProfileViewer: 'Buka profil pengguna di aplikasi',

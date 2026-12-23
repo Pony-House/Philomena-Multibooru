@@ -116,6 +116,9 @@ export default {
   keepImagesInMemory: 'الاحتفاظ بالصور في الذاكرة',
   imageMemoryHelp:
     'تعيد كل علامة تبويب استخدام الصور الأخيرة حتى بلوغ أحد الحدين. تظل الصور الظاهرة محمّلة. قد يحتاج فك الترميز والتشغيل إلى ذاكرة إضافية.',
+  corsErrorTitle: 'خطأ CORS',
+  corsBlocked: 'تم حظر الطلب إلى {host} بواسطة CORS.',
+  imageMemoryDisabled: 'تم إيقاف "الاحتفاظ بالصور في الذاكرة".',
   galleryHover: 'عرض الوسوم ورافع الصورة عند تمرير المؤشر في المعرض',
   enableInAppImageViewer: 'فتح الصور داخل التطبيق بدلًا من علامات تبويب جديدة',
   enableInAppProfileViewer: 'فتح الملفات الشخصية داخل التطبيق',

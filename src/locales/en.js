@@ -118,6 +118,9 @@ export default {
   keepImagesInMemory: 'Keep images in memory',
   imageMemoryHelp:
     'Each tab reuses recently viewed images until either limit is reached. Visible images stay loaded. Decoding and playback can use extra memory.',
+  corsErrorTitle: 'CORS error',
+  corsBlocked: 'The request to {host} was blocked by CORS.',
+  imageMemoryDisabled: '"Keep images in memory" was turned off.',
   galleryHover: 'Show tags and uploader on gallery hover',
   enableInAppImageViewer:
     'Enable In-App Image Viewer (Opens images within the app instead of new tabs)',

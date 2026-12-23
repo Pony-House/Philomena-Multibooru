@@ -118,6 +118,9 @@ export default {
   keepImagesInMemory: 'Manter imagens na memória',
   imageMemoryHelp:
     'Cada separador reutiliza imagens vistas recentemente até atingir um dos limites. As imagens visíveis continuam carregadas. A descodificação e a reprodução podem consumir memória adicional.',
+  corsErrorTitle: 'Erro de CORS',
+  corsBlocked: 'O pedido para {host} foi bloqueado por CORS.',
+  imageMemoryDisabled: '"Manter imagens na memória" foi desativado.',
   galleryHover: 'Mostrar tags e autor do envio ao passar o rato sobre imagens da galeria',
   enableInAppImageViewer: 'Abrir imagens na aplicação em vez de novos separadores',
   enableInAppProfileViewer: 'Abrir perfis na aplicação em vez de novos separadores',
