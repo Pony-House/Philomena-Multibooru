@@ -6,7 +6,7 @@ Start with the product guide for questions about the app. The guide and this ind
 
 ## Product guide
 
-- [Getting started](/project.md#getting-started) covers board setup, anonymous access, API keys and interface languages (English and Brazilian Portuguese), fallback and recovery.
+- [Getting started](/project.md#getting-started) covers board setup, anonymous access, API keys and interface languages, fallback and recovery.
 - [Search and results](/project.md#search-and-results) explains remote searches, local favorites, pagination and partial failures.
 - [Gallery and notifications](/project.md#gallery-and-notifications) covers previews, playback, profiles and how notification checks work while the page stays open.
 - [Links and routes](/project.md#links-and-routes) documents the app's URL parameters and board-specific identifiers.

@@ -14,6 +14,16 @@ import TinyI18 from 'tiny-essentials/libs/text/TinyI18/Browser';
 const loaders = {
   en: () => import('./locales/en.js'),
   'pt-BR': () => import('./locales/pt-BR.js'),
+  ru: () => import('./locales/ru.js'),
+  es: () => import('./locales/es.js'),
+  he: () => import('./locales/he.js'),
+  uk: () => import('./locales/uk.js'),
+  it: () => import('./locales/it.js'),
+  fr: () => import('./locales/fr.js'),
+  ar: () => import('./locales/ar.js'),
+  zh: () => import('./locales/zh.js'),
+  ja: () => import('./locales/ja.js'),
+  ko: () => import('./locales/ko.js'),
 };
 export const languages = Object.keys(loaders);
 const storageKey = 'app_language';
@@ -88,6 +98,12 @@ let locale = resolveLanguage(preference);
 let messages;
 let revision = 0;
 
+/** Synchronize text direction and language on startup, recovery and language changes. */
+function applyDocumentLanguage() {
+  document.documentElement.lang = locale;
+  document.documentElement.dir = locale === 'ar' || locale === 'he' ? 'rtl' : 'ltr';
+}
+
 /**
  * Switch atomically so a slow download cannot overwrite a newer selection.
  * @param {string} value - Manual language tag or auto.
@@ -107,7 +123,7 @@ async function changeLanguage(value, save = false) {
     messages = translator;
     preference = value;
     locale = next;
-    document.documentElement.lang = locale;
+    applyDocumentLanguage();
     listeners.forEach((listener) => listener());
   } catch {
     if (request === revision) window.alert(t('languageLoadError'));
@@ -128,7 +144,7 @@ export async function initializeLanguage() {
     messages = await loadLanguage('en');
     locale = 'en';
   }
-  document.documentElement.lang = locale;
+  applyDocumentLanguage();
   window.addEventListener('languagechange', () => {
     if (preference === 'auto') void changeLanguage('auto');
   });
@@ -188,7 +204,7 @@ export function playerTranslations() {
  * @returns {{error: string, retry: string}} Explanation and reload button text.
  */
 export function recoveryLabels() {
-  document.documentElement.lang = locale;
+  applyDocumentLanguage();
   return recovery[locale] ?? recovery.en;
 }
 
