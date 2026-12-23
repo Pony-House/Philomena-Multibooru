@@ -1,5 +1,6 @@
 import TinyOPFSFileSystem from 'tiny-essentials/libs/fs/plugins/OPFS';
-import { handleCorsError, isMediaBlocked } from './imageMemory.js';
+import { blockOffline, offlineBlocks } from './imageMemory.js';
+import { dbConnection } from '../db/connection.js';
 const fs = new TinyOPFSFileSystem();
 /** Board metadata used for offline copies.
  * @typedef {import('./api/Images.js').ImageObj} ImageData - Normalized board record.
@@ -162,7 +163,7 @@ export async function saveOffline(image, mode) {
       throw Error();
     const url = new URL(image.representations.full, image.booruUrl);
     if (!['https:', 'http:'].includes(url.protocol)) throw Error();
-    if (isMediaBlocked(image.booruUrl)) throw Error();
+    if (offlineBlocks().has(next.board)) throw Error();
     let response;
     try {
       response = await fetch(url, {
@@ -172,7 +173,7 @@ export async function saveOffline(image, mode) {
         signal: AbortSignal.timeout(60000),
       });
     } catch (error) {
-      if (error instanceof TypeError) handleCorsError(url.href, image.booruUrl);
+      if (error instanceof TypeError) blockOffline(url.href, next.board);
       throw error;
     }
     if (!response.ok) throw Error();
@@ -196,6 +197,12 @@ export async function saveOffline(image, mode) {
       throw error;
     }
     await commit(state, old ? [old] : [], file);
+    await dbConnection
+      .insert({
+        into: 'Downloads',
+        values: [{ path: next.key, bytes: blob.size, saved: Date.now() }],
+      })
+      .catch(() => console.warn('Download history unavailable'));
     return true;
   });
 }

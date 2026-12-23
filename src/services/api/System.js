@@ -1,4 +1,4 @@
-import { retryMedia } from '../imageMemory.js';
+import { retryMedia, retryOffline } from '../imageMemory.js';
 import { resetOffline } from '../offline.js';
 import { logger } from '../../Console.mjs';
 import { dbConnection } from '../../db/connection.js';
@@ -307,6 +307,8 @@ export const deleteAllAccounts = async () => {
  */
 export const factoryResetDatabase = async () => {
   await resetOffline();
+  retryOffline();
+  await window.caches?.delete('philomena-media');
   await dbConnection.dropDb();
   retryMedia();
 };

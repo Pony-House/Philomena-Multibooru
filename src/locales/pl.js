@@ -114,6 +114,12 @@ export default {
   maximumCachedItems: 'Maksymalna liczba elementów w pamięci podręcznej',
   cacheLimitHelp: 'Pomijane, gdy automatyczne czyszczenie jest wyłączone.',
   skipCleanup: 'Pomiń automatyczne czyszczenie pamięci podręcznej (wymaga trwałego przechowywania)',
+  staticVideo: 'Statyczne miniatury filmów (PNG zamiast GIF)',
+  reloadTabs: 'Odświeżaj karty PWA przy przełączaniu',
+  splitView: 'Podziel widok',
+  tasks: 'Menedżer zadań · pamięć obrazów',
+  downloads: 'Historia pobierania OPFS',
+  forbidden: 'Brak dostępu',
   keepImagesInMemory: 'Przechowuj obrazy w pamięci',
   imageMemoryHelp:
     'Każda karta używa ostatnich obrazów ponownie do osiągnięcia jednego z limitów. Widoczne obrazy pozostają w pamięci. Dekodowanie i odtwarzanie mogą wymagać dodatkowej pamięci.',

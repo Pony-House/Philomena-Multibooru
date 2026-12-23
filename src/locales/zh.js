@@ -113,6 +113,12 @@ export default {
   maximumCachedItems: '最大缓存条目数',
   cacheLimitHelp: '关闭自动清理缓存后此项无效。',
   skipCleanup: '跳过自动清理缓存（需要持久存储）',
+  staticVideo: '静态视频缩略图（用 PNG 代替 GIF）',
+  reloadTabs: '切换时重新加载 PWA 标签页',
+  splitView: '分屏',
+  tasks: '任务管理器 · 图像内存',
+  downloads: 'OPFS 下载历史',
+  forbidden: '禁止访问',
   keepImagesInMemory: '将图片保留在内存中',
   imageMemoryHelp:
     '每个标签页都会复用最近看过的图片，直到达到任一上限。可见图片会保持加载。解码和播放可能占用额外内存。',

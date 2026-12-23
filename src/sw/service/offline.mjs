@@ -37,7 +37,8 @@ export function enableOfflineInterface(sw, tinySw) {
     }
   }
 
-  sw.addEventListener('install', (event) => {
+  // Keep waitUntil here so a failed precache rejects installation even when the engine logs listener errors.
+  tinySw.addInstallListener('interface-assets', ({ event }) => {
     event.waitUntil(
       (async () => {
         const cache = await caches.open(cacheName);
@@ -59,7 +60,7 @@ export function enableOfflineInterface(sw, tinySw) {
     );
   });
 
-  sw.addEventListener('activate', (event) => {
+  tinySw.addActivateListener('interface-assets', ({ event }) => {
     event.waitUntil(
       caches
         .keys()
@@ -73,9 +74,9 @@ export function enableOfflineInterface(sw, tinySw) {
     );
   });
 
-  sw.addEventListener('message', (event) => {
-    if (event.data?.type === 'CACHE_LANGUAGE')
-      event.waitUntil(rememberLanguage(event.data.language));
+  tinySw.addMessageListener('CACHE_LANGUAGE', ({ event, data }) => {
+    // Older pages sent the language at the top level.
+    return rememberLanguage(data?.language ?? event.data.language);
   });
 
   const manifestPaths = new Set(manifests.values());

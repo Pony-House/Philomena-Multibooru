@@ -114,6 +114,12 @@ export default {
   maximumCachedItems: 'キャッシュの最大件数',
   cacheLimitHelp: '自動削除が無効の場合は適用されません。',
   skipCleanup: 'キャッシュの自動削除を省略（永続ストレージが必要）',
+  staticVideo: '動画の静止サムネイル（GIF の代わりに PNG）',
+  reloadTabs: '切り替え時に PWA タブを再読み込み',
+  splitView: '分割表示',
+  tasks: 'タスクマネージャー · 画像メモリ',
+  downloads: 'OPFS ダウンロード履歴',
+  forbidden: 'アクセス禁止',
   keepImagesInMemory: '画像をメモリに保持',
   imageMemoryHelp:
     '各タブはいずれかの上限まで最近の画像を再利用します。表示中の画像は保持されます。デコードや再生には追加のメモリを使う場合があります。',

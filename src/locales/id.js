@@ -114,6 +114,12 @@ export default {
   maximumCachedItems: 'Jumlah maksimum item cache',
   cacheLimitHelp: 'Diabaikan jika pembersihan otomatis dimatikan.',
   skipCleanup: 'Lewati pembersihan cache otomatis (perlu penyimpanan persisten)',
+  staticVideo: 'Gambar mini video statis (PNG alih-alih GIF)',
+  reloadTabs: 'Muat ulang tab PWA saat beralih',
+  splitView: 'Tampilan terbagi',
+  tasks: 'Pengelola tugas · memori gambar',
+  downloads: 'Riwayat unduhan OPFS',
+  forbidden: 'Akses dilarang',
   keepImagesInMemory: 'Simpan gambar dalam memori',
   imageMemoryHelp:
     'Setiap tab menggunakan kembali gambar terbaru hingga salah satu batas tercapai. Gambar yang terlihat tetap dimuat. Dekode dan pemutaran dapat memerlukan memori tambahan.',

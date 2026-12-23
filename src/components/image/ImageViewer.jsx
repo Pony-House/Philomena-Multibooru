@@ -1,3 +1,4 @@
+import { useVote, publish } from '../../services/imageUpdates.js';
 import { OfflineButton } from '../settings/Offline.jsx';
 import { t, timeSince, playerTranslations } from '../../i18n.js';
 import { ManagedImage } from '../utils/ManagedImage.jsx';
@@ -208,6 +209,7 @@ export const ImageViewer = ({
    * @type {UseStateTemplate<boolean>} - Whether this card is a local favorite.
    */
   const [isLocalFaved, setIsLocalFaved] = useState(false);
+  const interaction = useVote(image, setIsLocalFaved);
 
   /**
    * Favorites preference.
@@ -279,6 +281,7 @@ export const ImageViewer = ({
      */
     const newStatus = await toggleLocalFave(image);
     setIsLocalFaved(newStatus);
+    publish([{ booruUrl: image.booruUrl, imageId: image.id, local: newStatus }]);
   };
 
   // Initial Spoiler check
@@ -881,9 +884,9 @@ export const ImageViewer = ({
   const bbcodeFull = `[img]${image.representations.full}[/img]\n[url=${image.booruUrl}/images/${image.id}]${t('viewOnBoard')}[/url] - [url=${sources[0] || ''}]${t('originalSource')}[/url]`;
   const bbcodeThumb = `[url=${image.booruUrl}/images/${image.id}][img]${image.representations.thumb}[/img][/url]\n[url=${image.booruUrl}/images/${image.id}]${t('viewOnBoard')}[/url] - [url=${sources[0] || ''}]${t('originalSource')}[/url]`;
 
-  const isFav = image.interaction === 'faved';
-  const isUp = isFav || image.interaction === 'upVote';
-  const isDown = !isFav && image.interaction === 'downVote';
+  const isFav = interaction === 'faved';
+  const isUp = isFav || interaction === 'upVote';
+  const isDown = !isFav && interaction === 'downVote';
 
   const faveBackground =
     isFav && isLocalFaved

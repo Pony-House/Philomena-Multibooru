@@ -115,6 +115,12 @@ export default {
   maximumCachedItems: 'Máximo de itens em cache',
   cacheLimitHelp: 'Ignorado quando a limpeza automática da cache está desativada.',
   skipCleanup: 'Desativar a limpeza automática da cache (requer armazenamento persistente)',
+  staticVideo: 'Miniaturas de vídeo estáticas (PNG em vez de GIF)',
+  reloadTabs: 'Recarregar separadores da PWA ao mudar',
+  splitView: 'Dividir ecrã',
+  tasks: 'Gestor de tarefas · memória de imagens',
+  downloads: 'Histórico de transferências OPFS',
+  forbidden: 'Acesso proibido',
   keepImagesInMemory: 'Manter imagens na memória',
   imageMemoryHelp:
     'Cada separador reutiliza imagens vistas recentemente até atingir um dos limites. As imagens visíveis continuam carregadas. A descodificação e a reprodução podem consumir memória adicional.',

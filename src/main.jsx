@@ -1,3 +1,5 @@
+import { shell } from './tabEvents.js';
+import { memoryBytes } from './services/imageMemory.js';
 import { alert } from './dialogs.js';
 import { initializeLanguage, recoveryLabels } from './i18n.js';
 import { StrictMode } from 'react';
@@ -14,6 +16,7 @@ import './index.scss';
 
 import ServiceWorkerSync from './components/utils/ReactRouter.jsx';
 import App from './App.jsx';
+import PwaTabs from './PwaTabs.jsx';
 
 BootstrapDialogs.Modal = Modal;
 window.alert = (msg) => alert(msg);
@@ -41,7 +44,9 @@ initializeLanguage().then(
     createRoot(root).render(
       <StrictMode>
         <ServiceWorkerSync />
-        <App />
+        <PwaTabs>
+          <App />
+        </PwaTabs>
       </StrictMode>,
     ),
   () => {
@@ -56,3 +61,8 @@ initializeLanguage().then(
     );
   },
 );
+
+if (shell) {
+  shell.on('win:reload', () => location.reload());
+  setInterval(() => shell?.winEmit('memory', memoryBytes()), 1000);
+}

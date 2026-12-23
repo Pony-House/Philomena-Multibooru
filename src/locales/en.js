@@ -115,6 +115,12 @@ export default {
   maximumCachedItems: 'Maximum Cached Items',
   cacheLimitHelp: 'Ignored when automatic cache cleanup is disabled.',
   skipCleanup: 'Skip automatic cache cleanup (requires persistent storage)',
+  staticVideo: 'Static video thumbnails (PNG instead of GIF)',
+  reloadTabs: 'Reload PWA tabs when switching',
+  splitView: 'Split view',
+  tasks: 'Task manager · image memory',
+  downloads: 'OPFS download history',
+  forbidden: 'Forbidden',
   keepImagesInMemory: 'Keep images in memory',
   imageMemoryHelp:
     'Each tab reuses recently viewed images until either limit is reached. Visible images stay loaded. Decoding and playback can use extra memory.',

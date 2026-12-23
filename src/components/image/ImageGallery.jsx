@@ -1,3 +1,6 @@
+import { useSyncExternalStore } from 'react';
+import { staticVideo, subscribeImageMemory } from '../../services/imageMemory.js';
+import { useVote, publish } from '../../services/imageUpdates.js';
 import { openTab } from '../../PwaTabs.jsx';
 import { t } from '../../i18n.js';
 import { ManagedImage } from '../utils/ManagedImage.jsx';
@@ -439,6 +442,7 @@ export const Image = ({ img, className, onOpenImage }) => {
    * @type {UseStateTemplate<boolean>} - Whether this card is a local favorite.
    */
   const [isLocal, setIsLocal] = useState(false);
+  const interaction = useVote(img, setIsLocal);
 
   useEffect(() => {
     let isMounted = true;
@@ -528,6 +532,7 @@ export const Image = ({ img, className, onOpenImage }) => {
      */
     const newStatus = await toggleLocalFave(img);
     setIsLocal(newStatus);
+    publish([{ booruUrl: img.booruUrl, imageId: img.id, local: newStatus }]);
   };
 
   const hostname = new URL(img.booruUrl).hostname;
@@ -547,8 +552,9 @@ export const Image = ({ img, className, onOpenImage }) => {
     img.representations.thumb_small ||
     img.representations.thumb_tiny ||
     (isVideo ? undefined : img.representations.small || img.sourceUrl);
+  const png = useSyncExternalStore(subscribeImageMemory, staticVideo);
   const thumbnailUrl = isVideo
-    ? thumbnail?.replace(/\.(?:webm|mp4)(?=[?#]|$)/i, '.gif')
+    ? thumbnail?.replace(/\.(?:webm|mp4|gif|png)(?=[?#]|$)/i, png ? '.png' : '.gif')
     : thumbnail;
   /**
    * Vote balance.
@@ -559,17 +565,17 @@ export const Image = ({ img, className, onOpenImage }) => {
    * Board favorite.
    * @type {boolean} - Whether the account favorited the image.
    */
-  const isFav = img.interaction === 'faved';
+  const isFav = interaction === 'faved';
   /**
    * Positive vote.
    * @type {boolean} - Whether the account upvoted or favorited the image.
    */
-  const isUp = isFav || img.interaction === 'upVote';
+  const isUp = isFav || interaction === 'upVote';
   /**
    * Negative vote.
    * @type {boolean} - Whether the account downvoted the image.
    */
-  const isDown = !isFav && img.interaction === 'downVote';
+  const isDown = !isFav && interaction === 'downVote';
   /**
    * Processing state.
    * @type {boolean} - Whether board processing is incomplete.

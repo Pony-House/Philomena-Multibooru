@@ -49,12 +49,13 @@ export const Welcome = ({ onClick }) => {
                 }
               `}</style>
 
-      <div className="position-relative mb-4">
+      <div className="position-relative mb-4 mw-100">
         <ManagedImage
           src="/icon/icon.png"
+          width={350}
           height={350}
           alt={t('magicIcon')}
-          className="magical-float"
+          className="magical-float img-fluid"
           style={{ zIndex: 2, position: 'relative' }}
         />
       </div>

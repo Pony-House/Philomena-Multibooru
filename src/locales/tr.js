@@ -114,6 +114,12 @@ export default {
   maximumCachedItems: 'En fazla önbellek öğesi',
   cacheLimitHelp: 'Otomatik temizlik kapalıysa dikkate alınmaz.',
   skipCleanup: 'Otomatik önbellek temizliğini atla (kalıcı depolama gerekir)',
+  staticVideo: 'Sabit video küçük resimleri (GIF yerine PNG)',
+  reloadTabs: 'Geçişte PWA sekmelerini yeniden yükle',
+  splitView: 'Bölünmüş görünüm',
+  tasks: 'Görev yöneticisi · görüntü belleği',
+  downloads: 'OPFS indirme geçmişi',
+  forbidden: 'Erişim yasak',
   keepImagesInMemory: 'Görselleri bellekte tut',
   imageMemoryHelp:
     'Her sekme sınırlardan birine ulaşana dek son görüntülenen görselleri yeniden kullanır. Görünür görseller yüklü kalır. Kod çözme ve oynatma ek bellek gerektirebilir.',

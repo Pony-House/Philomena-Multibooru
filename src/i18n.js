@@ -1,3 +1,4 @@
+import { swManager } from './sw/browser/sw.mjs';
 import {
   defaultLanguage,
   languageOptions,
@@ -114,13 +115,16 @@ function applyDocumentLanguage() {
   // The first catalog can load before registration, and the browser may defer manifest requests.
   if (import.meta.env.PROD && 'serviceWorker' in navigator && messages) {
     const language = locale;
-    void navigator.serviceWorker.ready
-      .then(({ active }) => {
-        active?.postMessage({ type: 'CACHE_LANGUAGE', language });
-      })
-      .catch(() => {
-        // An unavailable worker must not prevent a language change.
-      });
+    // Keep the top-level language for workers from before the message migration.
+    const payload = { type: 'CACHE_LANGUAGE', language, data: { language } };
+    if (swManager.isSwAvailable) swManager.postMessage(payload);
+    else
+      void swManager
+        .waitForReady()
+        .then(() => swManager.postMessage(payload))
+        .catch(() => {
+          // An unavailable worker must not prevent a language change.
+        });
   }
 }
 

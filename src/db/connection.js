@@ -208,8 +208,17 @@ export const initDatabase = async () => {
    */
   const database = {
     name: 'PhilomenaMultiBooru',
-    version: 4,
+    version: 5,
     tables: [
+      {
+        name: 'Downloads',
+        columns: {
+          id: { primaryKey: true, autoIncrement: true, dataType: 'number' },
+          path: { dataType: 'string' },
+          bytes: { dataType: 'number' },
+          saved: { dataType: 'number' },
+        },
+      },
       tblImages,
       tblLocalFaves,
       tblAccounts,

@@ -34,7 +34,7 @@ L’application dépend des API publiques de Philomena. Je peux uniquement inté
 
 Les recherches sont envoyées directement aux boorus sélectionnés. Les URL peuvent contenir vos recherches et vos clés API. Des serveurs externes peuvent fournir les images et vidéos. Masquez vos identifiants avant de partager des journaux ou des captures d’écran.
 
-- Le navigateur conserve les recherches et les préférences dans IndexedDB (JsStore) et localStorage. Réglez le cache d’images par onglet dans **Paramètres → Application et stockage**. Les limites par défaut sont de 150 images et 32 MiB. [Stockage et confidentialité](../public/project.md#storage-and-privacy)
+- Le navigateur conserve les recherches et les préférences dans IndexedDB (JsStore) et localStorage. Réglez le cache d’images (Service Worker par défaut) dans **Paramètres → Application et stockage**. Les limites par défaut sont de 150 images et 32 MiB. [Stockage et confidentialité](../public/project.md#storage-and-privacy)
 - **[Bibliothèque hors ligne · OPFS](../public/project.md#offline-library-opfs)** — Enregistrer hors ligne · Enregistrer à l’ouverture (stockage persistant requis) · 100 MB / Sans limite applicative.
 - Vos clés sont enregistrées dans votre navigateur. Leur sécurité relève de votre responsabilité. Protégez votre appareil et votre navigateur et ne partagez jamais d’export contenant vos clés.
 

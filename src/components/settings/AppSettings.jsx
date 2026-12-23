@@ -4,6 +4,8 @@ import {
   saveImageMemory,
   imageLimits,
   subscribeImageMemory,
+  offlineBlocks,
+  retryOffline,
   getBlockedBoards,
   retryMedia,
 } from '../../services/imageMemory.js';
@@ -53,6 +55,7 @@ export const AppSettings = ({
     localStorage.getItem('app_inAppViewer') === 'true',
   );
 
+  const offline = useSyncExternalStore(subscribeImageMemory, offlineBlocks);
   const blockedBoards = useSyncExternalStore(subscribeImageMemory, getBlockedBoards);
   const [memory, setMemory] = useState(getImageMemory);
   useEffect(() => {
@@ -390,7 +393,47 @@ export const AppSettings = ({
                 {t('keepImagesInMemory')}
               </label>
             </div>
+            <select
+              className="form-select"
+              aria-label={t('keepImagesInMemory')}
+              value={Number(memory.worker)}
+              onChange={(e) => updateMemory({ worker: e.target.value === '1' })}
+            >
+              <option value="0">{t('keepImagesInMemory')}</option>
+              <option value="1">Service Worker · Cache Storage</option>
+            </select>
             <small className="text-muted">{t('imageMemoryHelp')}</small>
+            {
+              /** Boolean display preferences. @type {const} - Storage fields with localized labels. */ ([
+                'staticVideo',
+                'reloadTabs',
+              ]).map((field) => (
+                <label className="d-block mt-2" key={field}>
+                  <input
+                    type="checkbox"
+                    checked={memory[field]}
+                    onChange={(e) => updateMemory({ [field]: e.target.checked })}
+                  />{' '}
+                  {t(field)}
+                </label>
+              ))
+            }
+            {offline.size > 0 && (
+              <div className="mt-3">
+                OPFS · {t('corsBlocklist')}{' '}
+                <button className="btn btn-sm btn-secondary" onClick={() => retryOffline()}>
+                  {t('retryAllBoards')}
+                </button>
+                {[...offline].map((board) => (
+                  <div key={board}>
+                    {board}{' '}
+                    <button className="btn btn-sm btn-link" onClick={() => retryOffline(board)}>
+                      {t('retry')}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
             {
               /**
                * Memory controls.

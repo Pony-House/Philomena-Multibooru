@@ -34,7 +34,7 @@ Aplikasi ini sepenuhnya bergantung pada API publik Philomena. Saya hanya bisa me
 
 Pencarian dikirim langsung ke booru yang dipilih. URL permintaan dapat memuat kata pencarian dan kunci API. Gambar dan video dapat berasal dari server eksternal. Sembunyikan kredensial sebelum membagikan log atau tangkapan layar.
 
-- Peramban menyimpan catatan pencarian dan preferensi di IndexedDB (JsStore) dan localStorage. Atur cache gambar per tab di **Pengaturan → Aplikasi dan penyimpanan**. Batas bawaan adalah 150 gambar dan 32 MiB. [Penyimpanan dan privasi](../public/project.md#storage-and-privacy)
+- Peramban menyimpan catatan pencarian dan preferensi di IndexedDB (JsStore) dan localStorage. Atur cache gambar (secara bawaan menggunakan Service Worker) di **Pengaturan → Aplikasi dan penyimpanan**. Batas bawaan adalah 150 gambar dan 32 MiB. [Penyimpanan dan privasi](../public/project.md#storage-and-privacy)
 - **[Koleksi luring · OPFS](../public/project.md#offline-library-opfs)** — Simpan luring · Simpan saat dibuka (perlu penyimpanan persisten) · 100 MB / Tanpa batas aplikasi.
 - Kunci API tersimpan di peramban dan keamanannya menjadi tanggung jawab Anda. Lindungi peramban dan perangkat Anda. Jangan pernah membagikan data ekspor yang berisi kunci.
 

@@ -1,3 +1,4 @@
+import { swManager } from '../sw/browser/sw.mjs';
 import TinyImageLoader from 'tiny-essentials/libs/html/loader/formats/TinyImageLoader';
 import TinyMediaCache from 'tiny-essentials/libs/html/loader/utils/TinyMediaCache';
 import { crossOriginHost, notifyCorsError } from './notify.js';
@@ -23,10 +24,13 @@ function bounded(field, value) {
 
 /**
  * Normalizes image memory settings.
- * @param {{enabled?: boolean, corsDisabled?: boolean, count?: number, size?: number}} options - Optional enablement, automatic CORS shutdown flag, entry count and size in MiB.
+ * @param {{worker?:boolean, staticVideo?:boolean, reloadTabs?:boolean, enabled?: boolean, corsDisabled?: boolean, count?: number, size?: number}} options - Optional worker caching, static thumbnails, tab reloading, enablement, automatic CORS shutdown flag, entry count and size in MiB.
  */
 function normalize(options) {
   return {
+    worker: options?.worker !== false,
+    staticVideo: options?.staticVideo === true,
+    reloadTabs: options?.reloadTabs === true,
     enabled: options?.enabled !== false,
     corsDisabled: options?.enabled === false && options.corsDisabled === true,
     count: bounded('count', options?.count ?? imageLimits.count.default),
@@ -44,11 +48,40 @@ export function getImageMemory() {
 
 let limits = getImageMemory();
 const cache = new TinyMediaCache();
+export const memoryBytes = () => cache.bytes;
+export const staticVideo = () => limits.staticVideo;
+export const workerMode = () => limits.worker;
 const changes = new EventTarget();
 
 /** Boards currently enabled in Accounts. @type {Set<string>} - Unique board URLs. */
 let activeBoards = new Set();
 let blockedBoards = readBlockedBoards();
+const offlinePrefix = 'app_opfsBlocked:';
+let offlineBoards = readBlockedBoards(offlinePrefix);
+export const offlineBlocks = () => offlineBoards;
+/** Suspend OPFS transfers independently of display requests.
+ * @param {string} src - Failed original URL.
+ * @param {string} origin - Source board origin.
+ */
+export function blockOffline(src, origin) {
+  const host = crossOriginHost(src);
+  if (!host || !navigator.onLine || offlineBoards.has(origin)) return;
+  offlineBoards = new Set(offlineBoards).add(origin);
+  try {
+    localStorage.setItem(offlinePrefix + origin, '1');
+  } catch {}
+  changes.dispatchEvent(new Event('change'));
+  notifyCorsError(host, false);
+}
+/** Allow another OPFS attempt.
+ * @param {string} [board] - Origin to unblock, defaulting to all.
+ */
+export function retryOffline(board) {
+  for (const origin of offlineBoards)
+    if (!board || board === origin) localStorage.removeItem(offlinePrefix + origin);
+  offlineBoards = readBlockedBoards(offlinePrefix);
+  changes.dispatchEvent(new Event('change'));
+}
 
 /**
  * Keeps only the board origin, excluding credentials, paths and query parameters.
@@ -66,16 +99,17 @@ function boardOrigin(board) {
 
 /**
  * Reads independent entries so concurrent failures on different boards cannot overwrite one another.
- * @returns {Set<string>} Blocked origins shared by image memory and offline downloads.
+ * @param {string} [prefix] - Storage namespace, defaulting to display requests.
+ * @returns {Set<string>} Blocked origins for this feature.
  */
-function readBlockedBoards() {
+function readBlockedBoards(prefix = blockPrefix) {
   /** Stored failures. @type {Set<string>} - Valid board origins. */
   const boards = new Set();
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const name = localStorage.key(i);
-      if (!name?.startsWith(blockPrefix)) continue;
-      const origin = name.slice(blockPrefix.length);
+      if (!name?.startsWith(prefix)) continue;
+      const origin = name.slice(prefix.length);
       if (origin && boardOrigin(origin) === origin && localStorage.getItem(name) === '1')
         boards.add(origin);
     }
@@ -155,8 +189,16 @@ export function subscribeImageMemory(notify) {
  * @param {typeof limits} next - Normalized preferences.
  */
 function applyLimits(next) {
-  const changed = limits.enabled !== next.enabled;
+  const changed =
+    limits.enabled !== next.enabled ||
+    limits.worker !== next.worker ||
+    limits.staticVideo !== next.staticVideo;
   limits = next;
+  if (swManager.isSwAvailable)
+    swManager.emitMessage('media', {
+      count: next.enabled && next.worker ? next.count : 0,
+      size: next.size,
+    });
   trim();
   if (changed) changes.dispatchEvent(new Event('change'));
 }
@@ -164,7 +206,7 @@ function applyLimits(next) {
 // TinyMediaCache's built-in limits run before a new blob is acquired.
 // Trim after acquisition so a large image never evicts itself while in use.
 function trim() {
-  const count = limits.enabled ? limits.count : 0;
+  const count = limits.enabled && !limits.worker ? limits.count : 0;
   const bytes = limits.size * MiB;
   if (cache.size <= count && cache.bytes <= bytes) return;
   const idle = cache
@@ -188,6 +230,10 @@ export function saveImageMemory(options) {
 }
 
 window.addEventListener('storage', (event) => {
+  if (event.key === null || event.key?.startsWith(offlinePrefix)) {
+    offlineBoards = readBlockedBoards(offlinePrefix);
+    changes.dispatchEvent(new Event('change'));
+  }
   if (event.key === null || event.key?.startsWith(blockPrefix)) {
     blockedBoards = readBlockedBoards();
     changes.dispatchEvent(new Event('change'));
@@ -297,7 +343,32 @@ async function download(group) {
   });
   let ready = false;
   try {
-    await loader.load();
+    const worker = limits.worker && swManager.isSwAvailable;
+    const url = new URL(src, location.href);
+    const eligible =
+      worker && /^https?:$/.test(url.protocol) && !url.search && !url.username && !url.password;
+    url.hash = '';
+    const message = { src: url.href };
+    const stored =
+      eligible && swManager.isReady
+        ? await swManager
+            .emitApi('read-media', message, 1500)
+            .then((result) => result?.blob)
+            .catch(() => null)
+        : null;
+    if (group.cancelled) return;
+    if (stored instanceof Blob) cache.set(src, stored);
+    else {
+      await loader.load();
+      const blob = cache.peek(src)?.blob;
+      if (eligible && limits.enabled && limits.worker && blob && blob.size <= maxDownload)
+        swManager.emitMessage('media', {
+          ...message,
+          blob,
+          count: limits.count,
+          size: limits.size,
+        });
+    }
     // The last chunk can finish before the abort reaches the stream.
     if (loader.resourceSize > maxDownload) {
       for (const show of viewers.keys()) show(src);

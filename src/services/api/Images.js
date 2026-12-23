@@ -1,3 +1,4 @@
+import { publish } from '../imageUpdates.js';
 import { refreshOffline } from '../offline.js';
 import { t } from '../../i18n.js';
 import TinySimpleDice from 'tiny-essentials/libs/math/TinySimpleDice';
@@ -397,6 +398,9 @@ const getInteractions = (booruUrl, data) => {
     });
   });
 
+  const byImage = new Map(formattedInteractions.map((item) => [item.imageId, item.value]));
+  const results = data.images ?? [];
+  publish(results.map(({ id }) => ({ booruUrl, imageId: id, value: byImage.get(id) ?? null })));
   return formattedInteractions;
 };
 
@@ -885,7 +889,7 @@ export const fetchSingleImage = async (booruUrl, apiKey, imageId) => {
      */
     const formattedImage = parseImageData(booruUrl, result.image);
     void refreshOffline([formattedImage]).catch(() => {});
-    const formattedInteractions = getInteractions(booruUrl, result);
+    const formattedInteractions = getInteractions(booruUrl, { ...result, images: [result.image] });
 
     /**
      * Viewer record.

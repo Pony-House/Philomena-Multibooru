@@ -1,3 +1,4 @@
+import { shell } from '../../tabEvents.js';
 import { t } from '../../i18n.js';
 import { useState, useEffect, useRef } from 'react';
 import { logger } from '../../Console.mjs';
@@ -14,8 +15,16 @@ const maxMinutes = Math.floor(2147483647 / 60000);
  */
 const clampMinutes = (value) =>
   Number.isFinite(value) ? Math.min(maxMinutes, Math.max(30, Math.floor(value))) : 30;
+// Chromium can deny notification access inside a frame even when the shell has permission.
+const notificationHost = shell
+  ? /** Same-origin PWA shell. @type {Window & typeof globalThis} - Window owning notification permission. */ (
+      window.parent
+    )
+  : window;
 const readPermission = () =>
-  typeof Notification === 'undefined' ? 'unsupported' : Notification.permission;
+  typeof notificationHost.Notification === 'undefined'
+    ? 'unsupported'
+    : notificationHost.Notification.permission;
 
 /**
  * Renders notification controls.
@@ -160,7 +169,7 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
   const requestPermission = async () => {
     setScanError('');
     try {
-      setPermission(await Notification.requestPermission());
+      setPermission(await notificationHost.Notification.requestPermission());
     } catch {
       setScanError(t('permissionError'));
     }
@@ -191,6 +200,22 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
     }
   };
 
+  const available = permission === 'granted' && !isStarting && (isActive || canStart);
+  useEffect(() => {
+    if (!shell) return;
+    const toggle = () => {
+      if (available) void toggleScanner();
+    };
+    shell.on('win:toggle-scan', toggle);
+    return () => {
+      shell?.off('win:toggle-scan', toggle);
+    };
+  });
+  useEffect(() => {
+    shell?.winEmit('scanner', { available, active: isActive });
+  }, [available, isActive]);
+  useEffect(() => () => shell?.winEmit('scanner', { available: false, active: false }), []);
+
   /**
    * Announces new matches.
    * @param {string} booruUrl - Board that produced the matches.
@@ -200,7 +225,7 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
    */
   const sendNotification = (booruUrl, title, body) => {
     if (readPermission() !== 'granted') return;
-    const notification = new Notification(title, { body, icon: '/icon/512.png', silent: true });
+    const options = { body, icon: '/icon/512.png', silent: true, data: { philomenaScan: true } };
     if (enableSound) {
       try {
         /**
@@ -214,6 +239,13 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
       }
     }
 
+    if (clickAction === 'app' && swManager.isSwAvailable && swManager.registration) {
+      void swManager.registration
+        .showNotification(title, options)
+        .catch(() => setScanError(t('scanError')));
+      return;
+    }
+    const notification = new notificationHost.Notification(title, options);
     /**
      * Handles notification activation.
      * @param {Event} e - Browser click event on the notification.
@@ -225,8 +257,18 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
       if (clickAction === 'booru') {
         open(booruUrl, '_blank', 'noopener,noreferrer');
       } else {
-        window.focus();
-        onGoHome();
+        if (shell) {
+          shell?.winEmit('add', { path: '/', focus: true });
+          return;
+        }
+        const opened = window.open('/', '_blank');
+        if (opened) {
+          opened.opener = null;
+          opened.focus();
+        } else {
+          window.focus();
+          onGoHome();
+        }
       }
     };
   };
@@ -468,6 +510,8 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
         {permission === 'granted' && (
           <button
             className={`btn fw-bold w-100 py-2 ${isActive ? 'btn-danger' : 'btn-success'}`}
+            id="scan-toggle"
+            aria-pressed={isActive}
             onClick={toggleScanner}
             disabled={isStarting || (!isActive && !canStart)}
           >

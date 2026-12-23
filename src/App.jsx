@@ -1,4 +1,5 @@
-import PwaTabs from './PwaTabs.jsx';
+import { shell } from './tabEvents.js';
+import { boardPath, address } from './boardLinks.js';
 import { useLanguage } from './i18n.js';
 import { ManagedImage } from './components/utils/ManagedImage.jsx';
 import { useEffect, useState, useRef } from 'react';
@@ -281,7 +282,6 @@ const App = () => {
    */
   const router = useRef(null);
   const [resolvedPath, setResolvedPath] = useState('');
-  const [page, setPage] = useState({ path: '', title: '' });
 
   /**
    * Return route.
@@ -355,7 +355,18 @@ const App = () => {
       document.title = baseTitle;
     }
 
-    if (resolvedPath) setPage({ path: resolvedPath, title: document.title });
+    const urlQuery = new URLSearchParams(location.search);
+    const currentRoute = location.pathname + (urlQuery.size ? '?' + urlQuery : '');
+    if (resolvedPath === currentRoute && shell)
+      shell?.winEmit('page', {
+        fromGallery: history.state?.fromGallery === true,
+        path: resolvedPath,
+        title: document.title,
+        address: address(
+          resolvedPath,
+          (connectedAccounts || []).map((a) => a.booruUrl),
+        ),
+      });
     updateEmbedMetadata({
       url: location.href,
       title: document.title,
@@ -363,6 +374,7 @@ const App = () => {
       image: img,
     });
   }, [
+    connectedAccounts,
     resolvedPath,
     locale,
     showSettings,
@@ -557,7 +569,28 @@ const App = () => {
       }
     });
 
+    if (shell) router.current.on('BeforeRouteChanged', () => shell?.winEmit('routing', null));
     router.current.start();
+    if (!shell) return;
+    const selectPane = () => shell?.winEmit('select-pane', null);
+    const unloading = () => shell?.winEmit('unloading', null);
+    window.addEventListener('pagehide', unloading);
+    window.addEventListener('pointerdown', selectPane, true);
+    window.addEventListener('focusin', selectPane);
+    /** Restore a local route selected by the shell.
+     * @param {{path:string,fromGallery?:boolean}} destination - Full local route and optional gallery return flag.
+     */
+    const navigate = ({ path, fromGallery }) => {
+      if (/^\/(?![\/\\])/.test(path))
+        router.current?.navigate(path, { fromGallery: fromGallery === true });
+    };
+    shell.on('win:navigate', navigate);
+    return () => {
+      shell?.off('win:navigate', navigate);
+      window.removeEventListener('pagehide', unloading);
+      window.removeEventListener('pointerdown', selectPane, true);
+      window.removeEventListener('focusin', selectPane);
+    };
   }, [isDbReady]);
 
   // Updates references and localStorage visual without causing immediate side-effects
@@ -881,7 +914,7 @@ const App = () => {
       if (!hasInitialized.current) {
         hasInitialized.current = true;
         await initDatabase();
-        await clearImageCache(); // Clean cache at startup!
+        if (!shell) await clearImageCache();
         setIsDbReady(true);
       }
 
@@ -1453,6 +1486,14 @@ const App = () => {
    */
   const handleSearchSubmit = (newQuery, newMode = 'api') => {
     const params = new URLSearchParams();
+    const route = boardPath(
+      newQuery,
+      (connectedAccounts || []).map((a) => a.booruUrl),
+    );
+    if (route) {
+      router.current?.navigate(route);
+      return;
+    }
     params.set('q', newQuery);
     params.set('mode', newMode);
     params.set('page', '1');
@@ -1649,6 +1690,10 @@ const App = () => {
    * @param {() => void} [alternativeCallback] - Fallback when history cannot restore the view.
    */
   const backPage = async (alternativeCallback = () => goToHome()) => {
+    if (shell) {
+      shell?.winEmit('tab-back', null);
+      return;
+    }
     const result = router.current ? await router.current.back() : false;
     if (!result) alternativeCallback();
   };
@@ -1681,7 +1726,6 @@ const App = () => {
         }
       `}</style>
 
-      <PwaTabs page={page} navigate={(path) => router.current?.navigate(path)} />
       <nav className="navbar navbar-expand-lg custom-navbar sticky-top shadow-sm">
         <div className="container-fluid px-4 d-flex align-items-center">
           <a

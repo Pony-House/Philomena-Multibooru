@@ -115,6 +115,12 @@ export default {
   maximumCachedItems: 'Nombre maximal d’éléments en cache',
   cacheLimitHelp: 'Ignoré si le nettoyage automatique est désactivé.',
   skipCleanup: 'Ignorer le nettoyage automatique du cache (stockage persistant requis)',
+  staticVideo: 'Miniatures vidéo fixes (PNG au lieu de GIF)',
+  reloadTabs: 'Recharger les onglets PWA au changement',
+  splitView: 'Vue partagée',
+  tasks: 'Gestionnaire de tâches · mémoire des images',
+  downloads: 'Historique des téléchargements OPFS',
+  forbidden: 'Accès interdit',
   keepImagesInMemory: 'Garder les images en mémoire',
   imageMemoryHelp:
     'Chaque onglet réutilise les images récentes jusqu’à atteindre une limite. Les images visibles restent chargées. Le décodage et la lecture peuvent nécessiter plus de mémoire.',

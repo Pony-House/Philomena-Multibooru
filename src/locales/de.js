@@ -114,6 +114,12 @@ export default {
   maximumCachedItems: 'Maximale Anzahl an Cache-Einträgen',
   cacheLimitHelp: 'Wird bei deaktivierter automatischer Bereinigung ignoriert.',
   skipCleanup: 'Automatische Cache-Bereinigung überspringen (erfordert dauerhaften Speicher)',
+  staticVideo: 'Statische Videovorschauen (PNG statt GIF)',
+  reloadTabs: 'PWA-Tabs beim Wechsel neu laden',
+  splitView: 'Geteilte Ansicht',
+  tasks: 'Task-Manager · Bildspeicher',
+  downloads: 'OPFS-Downloadverlauf',
+  forbidden: 'Zugriff verweigert',
   keepImagesInMemory: 'Bilder im Arbeitsspeicher behalten',
   imageMemoryHelp:
     'Jeder Tab verwendet kürzlich angesehene Bilder erneut, bis eine der Grenzen erreicht ist. Sichtbare Bilder bleiben geladen. Dekodierung und Wiedergabe können zusätzlichen Speicher benötigen.',

@@ -31,10 +31,52 @@
   }
 }
 
-$tab-strip-height: 2.25rem;
+// Only the outer installed window owns the shell. Each frame scrolls its own document.
+html:has(> body > #root > .pwa-shell),
+body:has(> #root > .pwa-shell) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.pwa-shell {
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.pwa-panes,
+.pwa-panes > section {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+}
+
+.pwa-panes > section {
+  overflow: auto;
+  iframe {
+    display: block;
+  }
+}
+
+$tab-strip-height: 2.75rem;
 
 .pwa-tabs {
-  height: $tab-strip-height;
+  min-height: $tab-strip-height;
+  user-select: none;
+  -webkit-user-select: none;
+  input {
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  button:disabled {
+    opacity: 0.38;
+    cursor: default;
+  }
+  @media (max-width: 400px) {
+    &.gap-2 {
+      gap: 0.375rem !important;
+    }
+  }
   background: var(--app-navbar-bg);
   color: var(--app-navbar-text);
   font-size: 0.8125rem;
@@ -77,10 +119,10 @@ $tab-strip-height: 2.25rem;
     border-radius: 0.375rem;
     outline-offset: -2px;
     padding: 0;
-    height: 1.5rem;
-    width: 1.5rem;
+    height: 1.875rem;
+    width: clamp(1.5rem, 7vw, 1.875rem);
     flex: none;
-    &:hover {
+    &:enabled:hover {
       background: color-mix(in srgb, currentColor 14%, transparent);
     }
     &.text-truncate {
@@ -113,7 +155,7 @@ $tab-strip-height: 2.25rem;
     button:active {
       transform: scale(0.93);
     }
-    button:not(.text-truncate):hover {
+    button:enabled:not(.text-truncate):hover {
       transform: rotate(12deg);
     }
   }
@@ -123,5 +165,31 @@ $tab-strip-height: 2.25rem;
   from {
     opacity: 0;
     transform: translateY(4px) scale(0.96);
+  }
+}
+
+.pwa-selected-pane {
+  outline: 2px solid var(--app-primary);
+  outline-offset: -2px;
+  position: relative;
+}
+.pwa-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(42rem, 94vw);
+  max-height: 80dvh;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0.75rem;
+  background: var(--app-surface);
+  color: var(--app-text);
+  &[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  &::backdrop {
+    background: rgb(0 0 0 / 55%);
   }
 }

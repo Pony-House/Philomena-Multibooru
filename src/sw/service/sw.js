@@ -1,3 +1,5 @@
+import './notifications.mjs';
+import './media.mjs';
 import { tinySw } from './config.mjs';
 import './scanner.mjs';
 import './favicon.mjs';

@@ -114,6 +114,12 @@ export default {
   maximumCachedItems: '최대 캐시 항목 수',
   cacheLimitHelp: '자동 캐시 정리가 꺼져 있으면 무시됩니다.',
   skipCleanup: '자동 캐시 정리 건너뛰기(영구 저장소 필요)',
+  staticVideo: '동영상 정적 썸네일 (GIF 대신 PNG)',
+  reloadTabs: '전환 시 PWA 탭 새로고침',
+  splitView: '화면 분할',
+  tasks: '작업 관리자 · 이미지 메모리',
+  downloads: 'OPFS 다운로드 기록',
+  forbidden: '접근 금지',
   keepImagesInMemory: '이미지를 메모리에 유지',
   imageMemoryHelp:
     '각 탭은 한도 중 하나에 도달할 때까지 최근 이미지를 재사용합니다. 화면에 보이는 이미지는 유지됩니다. 디코딩과 재생에 추가 메모리가 필요할 수 있습니다.',

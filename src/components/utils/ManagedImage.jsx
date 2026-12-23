@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
+  workerMode,
   isImageMemoryEnabled,
   requestImage,
   subscribeImageMemory,
@@ -21,7 +22,8 @@ export function ManagedImage(props) {
   const enabled = useSyncExternalStore(subscribeImageMemory, () =>
     isImageMemoryEnabled(props.booruUrl),
   );
-  if (enabled) return <CachedImage {...props} />;
+  const worker = useSyncExternalStore(subscribeImageMemory, workerMode);
+  if (enabled) return <CachedImage key={String(worker)} {...props} />;
   const { booruUrl, blankWhileLoading, ...attributes } = props;
   return <img {...attributes} />;
 }

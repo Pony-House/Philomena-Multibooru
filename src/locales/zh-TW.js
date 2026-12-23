@@ -113,6 +113,12 @@ export default {
   maximumCachedItems: '最大快取條目數',
   cacheLimitHelp: '關閉自動清理快取後此項無效。',
   skipCleanup: '跳過自動清理快取（需要永久儲存）',
+  staticVideo: '靜態影片縮圖（使用 PNG 取代 GIF）',
+  reloadTabs: '切換時重新載入 PWA 分頁',
+  splitView: '分割畫面',
+  tasks: '工作管理員 · 圖片記憶體',
+  downloads: 'OPFS 下載記錄',
+  forbidden: '禁止存取',
   keepImagesInMemory: '將圖片保留在記憶體中',
   imageMemoryHelp:
     '每個分頁都會重複使用最近看過的圖片，直到達到任一上限。可見圖片會保持載入。解碼和播放可能佔用額外記憶體。',
