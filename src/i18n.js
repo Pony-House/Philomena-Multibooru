@@ -1,3 +1,10 @@
+import {
+  defaultLanguage,
+  languageOptions,
+  languages,
+  manifestPath,
+  direction,
+} from './languages.js';
 import recovery from './locales/recovery.js';
 import { useSyncExternalStore } from 'react';
 import TinyI18 from 'tiny-essentials/libs/text/TinyI18/Browser';
@@ -7,34 +14,8 @@ import TinyI18 from 'tiny-essentials/libs/text/TinyI18/Browser';
  * @typedef {typeof import('./locales/en.js').default} Catalog - Plain text indexed by interface key.
  */
 
-const defaultLanguage = 'en-US';
+export { languageOptions, languages };
 
-/**
- * Keep native names and flags available in settings without loading unselected catalogs.
- * @type {Record<string, {label: string, load: () => Promise<{default: Partial<Catalog>}>}>} Selector label and lazy catalog loader by language tag.
- */
-export const languageOptions = {
-  'en-US': { label: '🇺🇸 English (United States)', load: () => import('./locales/en.js') },
-  'en-GB': { label: '🇬🇧 English (United Kingdom)', load: () => import('./locales/en-GB.js') },
-  'pt-BR': { label: '🇧🇷 Português (Brasil)', load: () => import('./locales/pt-BR.js') },
-  'pt-PT': { label: '🇵🇹 Português (Portugal)', load: () => import('./locales/pt-PT.js') },
-  ru: { label: '🇷🇺 Русский', load: () => import('./locales/ru.js') },
-  es: { label: '🇪🇸 Español', load: () => import('./locales/es.js') },
-  he: { label: '🇮🇱 עברית', load: () => import('./locales/he.js') },
-  uk: { label: '🇺🇦 Українська', load: () => import('./locales/uk.js') },
-  it: { label: '🇮🇹 Italiano', load: () => import('./locales/it.js') },
-  fr: { label: '🇫🇷 Français', load: () => import('./locales/fr.js') },
-  ar: { label: '🇸🇦 العربية', load: () => import('./locales/ar.js') },
-  zh: { label: '🇨🇳 简体中文', load: () => import('./locales/zh.js') },
-  'zh-TW': { label: '🇹🇼 繁體中文', load: () => import('./locales/zh-TW.js') },
-  ja: { label: '🇯🇵 日本語', load: () => import('./locales/ja.js') },
-  ko: { label: '🇰🇷 한국어', load: () => import('./locales/ko.js') },
-  de: { label: '🇩🇪 Deutsch', load: () => import('./locales/de.js') },
-  pl: { label: '🇵🇱 Polski', load: () => import('./locales/pl.js') },
-  tr: { label: '🇹🇷 Türkçe', load: () => import('./locales/tr.js') },
-  id: { label: '🇮🇩 Bahasa Indonesia', load: () => import('./locales/id.js') },
-};
-export const languages = Object.keys(languageOptions);
 const storageKey = 'app_language';
 
 /**
@@ -62,7 +43,12 @@ const listeners = new Set();
 
 /** Read the manual override, treating unknown or removed languages as automatic. */
 function readPreference() {
-  const saved = localStorage.getItem(storageKey);
+  let saved;
+  try {
+    saved = localStorage.getItem(storageKey);
+  } catch {
+    return 'auto';
+  }
   if (saved === 'en') return defaultLanguage;
   return saved && languages.includes(saved) ? saved : 'auto';
 }
@@ -114,7 +100,28 @@ let revision = 0;
 /** Synchronize text direction and language on startup, recovery and language changes. */
 function applyDocumentLanguage() {
   document.documentElement.lang = locale;
-  document.documentElement.dir = locale === 'ar' || locale === 'he' ? 'rtl' : 'ltr';
+  document.documentElement.dir = direction(locale);
+  const { language, region } = new Intl.Locale(locale).maximize();
+  document
+    .querySelector('meta[property="og:locale"]')
+    ?.setAttribute('content', language + '_' + region);
+  const link = document.querySelector('link[rel="manifest"]');
+  if (link instanceof HTMLLinkElement) {
+    const url = new URL(link.href);
+    url.pathname = manifestPath(locale);
+    if (url.href !== link.href) link.href = url.href;
+  }
+  // The first catalog can load before registration, and the browser may defer manifest requests.
+  if (import.meta.env.PROD && 'serviceWorker' in navigator && messages) {
+    const language = locale;
+    void navigator.serviceWorker.ready
+      .then(({ active }) => {
+        active?.postMessage({ type: 'CACHE_LANGUAGE', language });
+      })
+      .catch(() => {
+        // An unavailable worker must not prevent a language change.
+      });
+  }
 }
 
 /**
@@ -130,8 +137,12 @@ async function changeLanguage(value, save = false) {
     const translator = next === locale ? messages : await loadLanguage(next);
     if (request !== revision) return;
     if (save) {
-      if (value === 'auto') localStorage.removeItem(storageKey);
-      else localStorage.setItem(storageKey, value);
+      try {
+        if (value === 'auto') localStorage.removeItem(storageKey);
+        else localStorage.setItem(storageKey, value);
+      } catch {
+        // Keep the selection in this tab if the browser blocks writes.
+      }
     }
     messages = translator;
     preference = value;

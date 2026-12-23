@@ -1,3 +1,4 @@
+import { enableOfflineInterface } from './offline.mjs';
 import TinyServiceWorkerEngine from 'tiny-essentials/libs/sw/service/TinyServiceWorkerEngine';
 import RegisterGlobCachePlugin from 'tiny-essentials/libs/sw/service/plugins/GlobCachePlugin';
 import ViteFileDetectorPlugin from 'tiny-essentials/libs/sw/service/plugins/ViteFileDetector';
@@ -29,6 +30,8 @@ export const logger = tinySw.toConsole();
 // Worker files
 const workerFiles = ['**/sw.js', '**/worker.js', '**/sw.js?*', '**/worker.js?*'];
 
+const interfaceCache = import.meta.env.PROD ? enableOfflineInterface(sw, tinySw) : undefined;
+
 // Install plugins
 tinySw.installPlugin(ViteFileDetectorPlugin);
 tinySw.installPlugin(RegisterGlobCachePlugin, {
@@ -52,7 +55,23 @@ tinySw.installPlugin(GlobBypassPlugin, {
   '/:host/images/:id',
   '/:host/profiles/:id',
 ].forEach((path) =>
-  tinySw.addFetchUrlListener(path, (f, r) => {
+  tinySw.addFetchUrlListener(path, async (f, r) => {
+    if (
+      interfaceCache &&
+      f.isSameOrigin &&
+      f.request.mode === 'navigate' &&
+      f.request.method === 'GET'
+    ) {
+      try {
+        r.customResponse = await fetch('/index.html', { cache: 'no-cache', credentials: 'omit' });
+      } catch {
+        r.customResponse = await caches.match('/index.html', { cacheName: interfaceCache });
+      }
+      if (r.customResponse) {
+        r.continueCheck = false;
+        r.needValidation = false;
+      }
+    }
     r.code = 200;
   }),
 );
