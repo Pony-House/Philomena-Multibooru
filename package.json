@@ -9,6 +9,7 @@
     "dev": "vite",
     "typecheck": "tsc -p tsconfig.json && tsc -p src/sw/service/tsconfig.json",
     "build": "vite build",
+    "format:check": "prettier --check .",
     "prettier": "prettier --write ./src/* && prettier --write ./vite.config.js && prettier --write ./index.html",
     "preview": "vite preview"
   },

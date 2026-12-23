@@ -41,7 +41,9 @@ jobs:
         with:
           node-version: 20
 
-      - run: yarn
+      - run: yarn install --frozen-lockfile
+      - run: yarn format:check
+      - run: yarn typecheck
       - run: yarn build
 
       - name: Setup Pages

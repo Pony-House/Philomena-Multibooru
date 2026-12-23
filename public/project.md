@@ -19,14 +19,14 @@ In Settings → Accounts, you can request persistent storage manually or when sa
 
 ## Navigation
 
-| Application path | Purpose |
-| --- | --- |
-| `/` | Home |
-| `/search?q=landscape` | Example tag search |
-| `/:host/images/:id` | Image viewer |
-| `/:host/profiles/:id` | User profile |
-| `/settings` | Accounts and preferences |
-| `/notifications` | Notifications |
+| Application path      | Purpose                  |
+| --------------------- | ------------------------ |
+| `/`                   | Home                     |
+| `/search?q=landscape` | Example tag search       |
+| `/:host/images/:id`   | Image viewer             |
+| `/:host/profiles/:id` | User profile             |
+| `/settings`           | Accounts and preferences |
+| `/notifications`      | Notifications            |
 
 The placeholders represent a board host and a board-specific identifier. These paths open JavaScript views. For project research, the [documentation index](/llms.txt) and this guide are static files. The deployment provides no public search API of its own.
 
