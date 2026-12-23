@@ -42,6 +42,7 @@ Check the working tree before editing and preserve unrelated changes.
 
 | Area                                           | Where to start                                             |
 | ---------------------------------------------- | ---------------------------------------------------------- |
+| Reusable TinyI18 implementation guide          | [templates/i18n.agent.md](templates/i18n.agent.md)         |
 | App startup, navigation and shared utilities   | [src/AGENTS.md](src/AGENTS.md)                             |
 | Gallery, viewer, profiles, search and settings | [src/components/AGENTS.md](src/components/AGENTS.md)       |
 | Board requests, cached results and preferences | [src/services/AGENTS.md](src/services/AGENTS.md)           |
