@@ -24,30 +24,11 @@ a {
   }
 }
 
-.custom-navbar .dropdown-item {
-  color: #ffffff;
-  a {
-    color: #ffffff !important;
-  }
-
-  &:hover {
-    color: #000000;
-  }
-
-  &:hover a {
-    color: #000000 !important;
-  }
-
-  &:active {
-    color: #ffffff !important;
-    background-color: var(--app-primary-hover) !important;
-  }
-
-  &:active a {
-    color: #ffffff !important;
-  }
+.custom-navbar .dropdown-item a {
+  color: inherit !important;
 }
 
+.custom-navbar .dropdown-menu,
 .context-menu {
   --bs-dropdown-link-color: var(--app-text);
   --bs-dropdown-link-hover-color: var(--app-text);
