@@ -12,6 +12,12 @@ Check the working tree before editing and preserve unrelated changes.
 - Check related README text, `index.html` metadata and the changelog for consistency. Keep internal instructions in the contributor guides. If an internal change leaves the public description accurate, leave the public files unchanged.
 - After documentation changes, build and request `/llms.txt` and `/project.md` from the preview root without JavaScript. Check for HTTP 200, the expected text instead of fallback HTML, and valid local links and section anchors.
 
+## Maintain crawler rules
+
+- Review [robots.txt](public/robots.txt) whenever routes, public files or crawling requirements change. Compare [App routes](src/App.jsx) with [service worker routes](src/sw/service/config.mjs). Update affected rules and public documentation in the same task.
+- Keep the home page, public documentation and static assets crawlable. Ask crawlers to skip search, settings, notifications and board-specific image and profile views. Include the hostname segment in dynamic patterns such as `/*/images/`. Never rely on crawler rules for access control.
+- After changing rules, test representative allowed and disallowed paths, including query strings and board hostnames. Build and verify that the preview serves `/robots.txt` with HTTP 200, `text/plain` and the contents of `public/robots.txt`.
+
 ## Keep the changelog current
 
 - Update the changelog as part of every task that adds a feature, changes behavior, fixes a bug or improves development tooling or workflows. Do this without waiting for a separate request.
