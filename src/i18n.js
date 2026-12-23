@@ -7,35 +7,38 @@ import TinyI18 from 'tiny-essentials/libs/text/TinyI18/Browser';
  * @typedef {typeof import('./locales/en.js').default} Catalog - Plain text indexed by interface key.
  */
 
+const defaultLanguage = 'en-US';
+
 /**
- * Keep the imports dynamic so Vite emits an independent file per language.
- * @type {Record<string, () => Promise<{default: Partial<Catalog>}>>} Loaders indexed by language tag.
+ * Keep native names and flags available in settings without loading unselected catalogs.
+ * @type {Record<string, {label: string, load: () => Promise<{default: Partial<Catalog>}>}>} Selector label and lazy catalog loader by language tag.
  */
-const loaders = {
-  en: () => import('./locales/en.js'),
-  'pt-BR': () => import('./locales/pt-BR.js'),
-  ru: () => import('./locales/ru.js'),
-  es: () => import('./locales/es.js'),
-  he: () => import('./locales/he.js'),
-  uk: () => import('./locales/uk.js'),
-  it: () => import('./locales/it.js'),
-  fr: () => import('./locales/fr.js'),
-  ar: () => import('./locales/ar.js'),
-  zh: () => import('./locales/zh.js'),
-  ja: () => import('./locales/ja.js'),
-  ko: () => import('./locales/ko.js'),
-  de: () => import('./locales/de.js'),
-  pl: () => import('./locales/pl.js'),
-  'zh-TW': () => import('./locales/zh-TW.js'),
-  'pt-PT': () => import('./locales/pt-PT.js'),
-  tr: () => import('./locales/tr.js'),
-  id: () => import('./locales/id.js'),
+export const languageOptions = {
+  'en-US': { label: '🇺🇸 English (United States)', load: () => import('./locales/en.js') },
+  'en-GB': { label: '🇬🇧 English (United Kingdom)', load: () => import('./locales/en-GB.js') },
+  'pt-BR': { label: '🇧🇷 Português (Brasil)', load: () => import('./locales/pt-BR.js') },
+  'pt-PT': { label: '🇵🇹 Português (Portugal)', load: () => import('./locales/pt-PT.js') },
+  ru: { label: '🇷🇺 Русский', load: () => import('./locales/ru.js') },
+  es: { label: '🇪🇸 Español', load: () => import('./locales/es.js') },
+  he: { label: '🇮🇱 עברית', load: () => import('./locales/he.js') },
+  uk: { label: '🇺🇦 Українська', load: () => import('./locales/uk.js') },
+  it: { label: '🇮🇹 Italiano', load: () => import('./locales/it.js') },
+  fr: { label: '🇫🇷 Français', load: () => import('./locales/fr.js') },
+  ar: { label: '🇸🇦 العربية', load: () => import('./locales/ar.js') },
+  zh: { label: '🇨🇳 简体中文', load: () => import('./locales/zh.js') },
+  'zh-TW': { label: '🇹🇼 繁體中文', load: () => import('./locales/zh-TW.js') },
+  ja: { label: '🇯🇵 日本語', load: () => import('./locales/ja.js') },
+  ko: { label: '🇰🇷 한국어', load: () => import('./locales/ko.js') },
+  de: { label: '🇩🇪 Deutsch', load: () => import('./locales/de.js') },
+  pl: { label: '🇵🇱 Polski', load: () => import('./locales/pl.js') },
+  tr: { label: '🇹🇷 Türkçe', load: () => import('./locales/tr.js') },
+  id: { label: '🇮🇩 Bahasa Indonesia', load: () => import('./locales/id.js') },
 };
-export const languages = Object.keys(loaders);
+export const languages = Object.keys(languageOptions);
 const storageKey = 'app_language';
 
 /**
- * Match browser preferences in order, using script or region to distinguish Chinese and Portuguese.
+ * Match browser preferences in order, using script or region to distinguish regional variants.
  * @param {readonly string[]} preferences - Ordered browser language tags.
  * @returns {string} Bundled locale, falling back to English.
  */
@@ -43,6 +46,7 @@ export function detectLanguage(preferences) {
   for (const tag of preferences) {
     try {
       const locale = new Intl.Locale(tag);
+      if (locale.language === 'en') return locale.region === 'GB' ? 'en-GB' : defaultLanguage;
       if (locale.language === 'zh') return locale.maximize().script === 'Hant' ? 'zh-TW' : 'zh';
       if (locale.language === 'pt') return locale.region === 'PT' ? 'pt-PT' : 'pt-BR';
       if (languages.includes(locale.language)) return locale.language;
@@ -50,7 +54,7 @@ export function detectLanguage(preferences) {
       // Ignore malformed tags and try the next browser preference.
     }
   }
-  return 'en';
+  return defaultLanguage;
 }
 
 /** Notify mounted language consumers. @type {Set<() => void>} React snapshot listeners. */
@@ -59,6 +63,7 @@ const listeners = new Set();
 /** Read the manual override, treating unknown or removed languages as automatic. */
 function readPreference() {
   const saved = localStorage.getItem(storageKey);
+  if (saved === 'en') return defaultLanguage;
   return saved && languages.includes(saved) ? saved : 'auto';
 }
 
@@ -80,13 +85,13 @@ function resolveLanguage(preference) {
  */
 async function loadLanguage(code) {
   const [english, selected] = await Promise.all([
-    loaders.en(),
-    code === 'en' ? undefined : loaders[code](),
+    languageOptions[defaultLanguage].load(),
+    code === defaultLanguage ? undefined : languageOptions[code].load(),
   ]);
   const translator = new TinyI18({
     mode: 'local',
-    defaultLocale: 'en',
-    localResources: { en: english.default },
+    defaultLocale: defaultLanguage,
+    localResources: { [defaultLanguage]: english.default },
   });
   if (selected) {
     translator.loadLocaleLocal(code, selected.default);
@@ -148,9 +153,9 @@ export async function initializeLanguage() {
   try {
     messages = await loadLanguage(requested);
   } catch (error) {
-    if (requested === 'en') throw error;
-    messages = await loadLanguage('en');
-    locale = 'en';
+    if (requested === defaultLanguage) throw error;
+    messages = await loadLanguage(defaultLanguage);
+    locale = defaultLanguage;
   }
   applyDocumentLanguage();
   window.addEventListener('languagechange', () => {
@@ -213,7 +218,7 @@ export function playerTranslations() {
  */
 export function recoveryLabels() {
   applyDocumentLanguage();
-  return recovery[locale] ?? recovery.en;
+  return recovery[locale] ?? recovery[defaultLanguage];
 }
 
 /**

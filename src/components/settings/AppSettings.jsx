@@ -1,4 +1,4 @@
-import { useLanguage, languages } from '../../i18n.js';
+import { useLanguage, languages, languageOptions } from '../../i18n.js';
 import { getImageMemory, saveImageMemory, imageLimits } from '../../services/imageMemory.js';
 import { useState, useEffect, useRef } from 'react';
 import { alert, confirm } from '../../dialogs.js';
@@ -329,13 +329,11 @@ export const AppSettings = ({
               onChange={(event) => setLanguage(event.target.value)}
             >
               <option value="auto">
-                {t('automatic')} — {locale}
+                {t('automatic')} — {languageOptions[locale].label}
               </option>
               {languages.map((code) => (
                 <option key={code} value={code} lang={code}>
-                  {new Intl.DisplayNames([code], { type: 'language' }).of(
-                    code === 'zh' ? 'zh-Hans' : code === 'zh-TW' ? 'zh-Hant' : code,
-                  )}
+                  {languageOptions[code].label}
                 </option>
               ))}
             </select>

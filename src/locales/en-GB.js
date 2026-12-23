@@ -1,0 +1,35 @@
+export default {
+  'player.Color': 'Colour',
+  localFavoritesManagement: 'Local Favourites Management',
+  enableLocalFavorites: 'Enable Local Favourites',
+  initializing: 'Initialising session...',
+  welcomeIntro:
+    'Your unified gallery experience is almost ready! To start exploring a universe of art and bringing multiple instances together, you just need to weave your first spell: connecting your favourite Boorus.',
+  favorites: 'Favourites',
+  aboutIntro:
+    '! This project was born out of a desire to create a unified, fast, and customisable experience for browsing various Philomena-based image boards all in one place.',
+  aboutPurpose:
+    'It was built as a passion project to give back to the community, aiming to provide a seamless interface that respects user privacy and system resources. Whether you are browsing, filtering, or organising your favourite images, this tool is designed to make the experience as smooth as possible.',
+  noExport: 'You have no Local Favourites to export.',
+  exportError: 'An error occurred while exporting Local Favourites.',
+  invalidFavorites: 'Invalid JSON format. Expected an array of favourite images.',
+  importedFavorites: 'Successfully imported {count} Local Favourites!',
+  resetPrompt:
+    'Are you SURE you want to delete ALL your Local Favourites? This action cannot be undone unless you have a backup!',
+  resetSuccess: 'All Local Favourites have been successfully deleted.',
+  resetError: 'Failed to reset Local Favourites.',
+  sidebarHelp: 'Shows a "Theatre Mode" sidebar with similar content when viewing an image.',
+  themeSuccess: 'Theme imported successfully! Reloading to apply all colours.',
+  invalidColors: 'No valid colours found in the file.',
+  themeEditor: 'Theme & Colours Editor (Beta)',
+  globalColors: 'Global Colours',
+  primary: 'Primary Colour',
+  danger: 'Danger Colour',
+  textColors: 'Text Colours',
+  alertColors: 'Alert Colours',
+  favoriteSymbol: 'Favourite Symbol',
+  resetColors: 'Reset All Colours to Default',
+  recentFavorites: 'Recent Favourites',
+  noFavorites: 'No recent favourites.',
+  requestCancelled: 'AbortError: Request cancelled.',
+};
