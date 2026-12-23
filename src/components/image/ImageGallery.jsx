@@ -777,16 +777,16 @@ export const Image = ({ img, className, onOpenImage }) => {
           panelStyle &&
           createPortal(
             <aside
-              className="gallery-details position-fixed rounded-3 shadow border p-2 small"
+              className="gallery-details position-fixed rounded-3 shadow border small"
               style={panelStyle}
               onContextMenu={(event) => event.stopPropagation()}
             >
-              <small className="text-muted">{hostname}</small>
-              <div className="fw-semibold mb-1">
+              <small className="text-muted d-block mb-1">{hostname}</small>
+              <div className="fw-semibold mb-2">
                 Uploaded by {img.uploader?.trim() || 'Anonymous'}
               </div>
-              <strong>Tags ({img.tags.length})</strong>
-              <div className="d-flex flex-wrap gap-1 mt-1">
+              <strong className="d-block border-top pt-2">Tags ({img.tags.length})</strong>
+              <div className="gallery-details-tags d-flex flex-wrap">
                 {img.tags.map((tag) => (
                   <span className="gallery-details-tag rounded px-2" key={tag}>
                     {tag}
