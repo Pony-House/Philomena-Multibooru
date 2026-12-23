@@ -333,7 +333,9 @@ export const AppSettings = ({
               </option>
               {languages.map((code) => (
                 <option key={code} value={code} lang={code}>
-                  {new Intl.DisplayNames([code], { type: 'language' }).of(code)}
+                  {new Intl.DisplayNames([code], { type: 'language' }).of(
+                    code === 'zh' ? 'zh-Hans' : code === 'zh-TW' ? 'zh-Hant' : code,
+                  )}
                 </option>
               ))}
             </select>

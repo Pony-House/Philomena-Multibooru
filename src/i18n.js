@@ -24,23 +24,31 @@ const loaders = {
   zh: () => import('./locales/zh.js'),
   ja: () => import('./locales/ja.js'),
   ko: () => import('./locales/ko.js'),
+  de: () => import('./locales/de.js'),
+  pl: () => import('./locales/pl.js'),
+  'zh-TW': () => import('./locales/zh-TW.js'),
+  'pt-PT': () => import('./locales/pt-PT.js'),
+  tr: () => import('./locales/tr.js'),
+  id: () => import('./locales/id.js'),
 };
 export const languages = Object.keys(loaders);
 const storageKey = 'app_language';
 
 /**
- * Match browser preferences in order, trying regional tags before their base language.
+ * Match browser preferences in order, using script or region to distinguish Chinese and Portuguese.
  * @param {readonly string[]} preferences - Ordered browser language tags.
  * @returns {string} Bundled locale, falling back to English.
  */
 export function detectLanguage(preferences) {
   for (const tag of preferences) {
-    const normalized = tag.toLowerCase();
-    const exact = languages.find((code) => code.toLowerCase() === normalized);
-    if (exact) return exact;
-    const base = normalized.split('-')[0];
-    if (languages.includes(base)) return base;
-    if (normalized === 'pt' && languages.includes('pt-BR')) return 'pt-BR';
+    try {
+      const locale = new Intl.Locale(tag);
+      if (locale.language === 'zh') return locale.maximize().script === 'Hant' ? 'zh-TW' : 'zh';
+      if (locale.language === 'pt') return locale.region === 'PT' ? 'pt-PT' : 'pt-BR';
+      if (languages.includes(locale.language)) return locale.language;
+    } catch {
+      // Ignore malformed tags and try the next browser preference.
+    }
   }
   return 'en';
 }
