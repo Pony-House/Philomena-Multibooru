@@ -1,3 +1,4 @@
+import { openTab } from '../../PwaTabs.jsx';
 import { t } from '../../i18n.js';
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
@@ -29,7 +30,7 @@ const ContextMenuGroup = ({ id, icon, label, url, openLeft, onActionRecord, onCl
    */
   const handleAction = (type) => {
     if (type === 'copy') navigator.clipboard.writeText(url);
-    if (type === 'tab') open(url, '_blank', 'noopener,noreferrer');
+    if (type === 'tab') openTab(url);
     if (type === 'window') open(url, '_blank', 'width=900,height=600,noopener,noreferrer');
 
     if (onActionRecord) onActionRecord(id, type);
@@ -290,7 +291,7 @@ const ProfileContextMenu = ({ x, y, booruUrl, username, userId, onClose, openPro
                 const url = lastAction.group.url;
 
                 if (type === 'copy') navigator.clipboard.writeText(url);
-                if (type === 'tab') open(url, '_blank', 'noopener,noreferrer');
+                if (type === 'tab') openTab(url);
                 if (type === 'window')
                   open(url, '_blank', 'width=900,height=600,noopener,noreferrer');
 

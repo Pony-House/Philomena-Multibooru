@@ -39,6 +39,8 @@ Local favorites are separate from favorites on a board account. A local search c
 
 ## Links and routes
 
+In standalone PWA windows, the top bar lets you create, switch and close tabs. The image and profile menus also open internal links there with New Tab. External links still open in the browser. Tabs remember paths and search parameters in memory, share browser history and may reload results when selected. Reloading keeps only the current URL. Regular browser windows use native tabs.
+
 | Application path                     | Purpose                                                    |
 | ------------------------------------ | ---------------------------------------------------------- |
 | `/`                                  | Home and initial setup                                     |

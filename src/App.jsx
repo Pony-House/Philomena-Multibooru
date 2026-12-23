@@ -1,3 +1,4 @@
+import PwaTabs from './PwaTabs.jsx';
 import { useLanguage } from './i18n.js';
 import { ManagedImage } from './components/utils/ManagedImage.jsx';
 import { useEffect, useState, useRef } from 'react';
@@ -279,6 +280,8 @@ const App = () => {
    * @type {Ref<null|TinyRouter>} - Router instance once mounted.
    */
   const router = useRef(null);
+  const [resolvedPath, setResolvedPath] = useState('');
+  const [page, setPage] = useState({ path: '', title: '' });
 
   /**
    * Return route.
@@ -352,6 +355,7 @@ const App = () => {
       document.title = baseTitle;
     }
 
+    if (resolvedPath) setPage({ path: resolvedPath, title: document.title });
     updateEmbedMetadata({
       url: location.href,
       title: document.title,
@@ -359,6 +363,7 @@ const App = () => {
       image: img,
     });
   }, [
+    resolvedPath,
     locale,
     showSettings,
     showNotifications,
@@ -384,11 +389,13 @@ const App = () => {
     router.current = new TinyRouter({
       debugMode: import.meta.env.DEV,
       useLogColors: true,
-      onRouteChanged: () => {
+      onRouteChanged: ({ path, query }) => {
+        setResolvedPath(path + (query.size ? '?' + query : ''));
         resetSharedPagination();
         if (!returnToCard.current) scrollUp();
       },
-      onRouteNotFound: () => {
+      onRouteNotFound: ({ path, query }) => {
+        setResolvedPath(path + (query.size ? '?' + query : ''));
         resetSharedPagination();
         setIs404(true);
         scrollUp();
@@ -1674,6 +1681,7 @@ const App = () => {
         }
       `}</style>
 
+      <PwaTabs page={page} navigate={(path) => router.current?.navigate(path)} />
       <nav className="navbar navbar-expand-lg custom-navbar sticky-top shadow-sm">
         <div className="container-fluid px-4 d-flex align-items-center">
           <a
