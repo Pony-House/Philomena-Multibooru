@@ -118,6 +118,8 @@ export default {
   reloadTabs: '전환 시 PWA 탭 새로고침',
   splitView: '화면 분할',
   tasks: '작업 관리자 · 이미지 메모리',
+  clearHistory: '기록 지우기',
+  noDownloads: '다운로드 기록이 없습니다',
   downloads: 'OPFS 다운로드 기록',
   forbidden: '접근 금지',
   keepImagesInMemory: '이미지를 메모리에 유지',
@@ -512,7 +514,8 @@ export default {
   requestCancelled: 'AbortError: 요청이 취소되었습니다.',
   invalidResponse: 'SyntaxError: 잘못된 JSON 응답입니다.',
   offline: '브라우저가 오프라인입니다.',
-  networkFailure:
-    '브라우저가 응답을 읽지 못했습니다. CORS 제한, 네트워크 오류 또는 서버 중단이 원인일 수 있습니다. HTTP 상태가 제공되지 않았습니다.',
+  notImplemented: '서버가 이 작업을 지원하지 않습니다.',
+  requestDetails: '요청 세부 정보',
+  networkFailure: '브라우저에서 HTTP 상태 코드를 제공하지 않았습니다.',
   galleryFailure: '갤러리 데이터를 처리할 수 없습니다.',
 };

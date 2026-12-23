@@ -118,6 +118,8 @@ export default {
   reloadTabs: 'Перезагружать вкладки PWA при переключении',
   splitView: 'Разделить экран',
   tasks: 'Диспетчер задач · память изображений',
+  clearHistory: 'Очистить историю',
+  noDownloads: 'Загрузок пока нет',
   downloads: 'История загрузок OPFS',
   forbidden: 'Доступ запрещён',
   keepImagesInMemory: 'Хранить изображения в памяти',
@@ -518,7 +520,8 @@ export default {
   requestCancelled: 'AbortError: Запрос отменён.',
   invalidResponse: 'SyntaxError: Неверный ответ JSON.',
   offline: 'Браузер не в сети.',
-  networkFailure:
-    'Браузер не смог прочитать ответ. Возможны ограничения CORS, ошибка сети или недоступность сервера. Статус HTTP неизвестен.',
+  notImplemented: 'Сервер не поддерживает эту операцию.',
+  requestDetails: 'Подробности запроса',
+  networkFailure: 'Браузер не предоставил код ответа HTTP.',
   galleryFailure: 'Не удалось обработать данные галереи.',
 };

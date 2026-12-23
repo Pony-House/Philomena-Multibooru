@@ -118,6 +118,8 @@ export default {
   reloadTabs: 'Перезавантажувати вкладки PWA під час перемикання',
   splitView: 'Розділити екран',
   tasks: 'Диспетчер завдань · пам’ять зображень',
+  clearHistory: 'Очистити історію',
+  noDownloads: 'Завантажень ще немає',
   downloads: 'Історія завантажень OPFS',
   forbidden: 'Доступ заборонено',
   keepImagesInMemory: 'Зберігати зображення в пам’яті',
@@ -518,7 +520,8 @@ export default {
   requestCancelled: 'AbortError: Запит скасовано.',
   invalidResponse: 'SyntaxError: Неправильна відповідь JSON.',
   offline: 'Браузер поза мережею.',
-  networkFailure:
-    'Браузер не зміг прочитати відповідь. Можливі обмеження CORS, помилка мережі або недоступність сервера. Статус HTTP невідомий.',
+  notImplemented: 'Сервер не підтримує цю операцію.',
+  requestDetails: 'Деталі запиту',
+  networkFailure: 'Браузер не надав код відповіді HTTP.',
   galleryFailure: 'Не вдалося обробити дані галереї.',
 };

@@ -1,3 +1,4 @@
+import { notifyScanError } from '../../services/notify.js';
 import { shell } from '../../tabEvents.js';
 import { t } from '../../i18n.js';
 import { useState, useEffect, useRef } from 'react';
@@ -26,12 +27,11 @@ const readPermission = () =>
     ? 'unsupported'
     : notificationHost.Notification.permission;
 
-/**
- * Renders notification controls.
- * @param {{ accounts: import('../../services/api/System.js').Account[], visibleBoorus: string[], onClose: () => void, onGoHome: () => void }} props - Accounts available for scanning.
- * @returns {import('react').JSX.Element} - Scanner settings and status panel.
+/** Share the same polling session between the settings page and the standalone shortcut.
+ * @param {{ accounts: import('../../services/api/System.js').Account[], visibleBoorus: string[], onGoHome: () => void }} options - Selected board accounts and fallback navigation.
+ * @param {boolean} [background] - Report startup failures by toast for the toolbar session. Defaults to false.
  */
-export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }) => {
+function useNotificationScanner({ accounts, visibleBoorus, onGoHome }, background = false) {
   const [permission, setPermission] = useState(readPermission);
 
   /**
@@ -132,26 +132,6 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
   const canStart = hasBoard && (searchType !== 'custom' || !!customQuery.trim());
 
   useEffect(() => {
-    localStorage.setItem('app_notifInterval', intervalMinutes.toString());
-  }, [intervalMinutes]);
-
-  useEffect(() => {
-    localStorage.setItem('app_notifAction', clickAction);
-  }, [clickAction]);
-
-  useEffect(() => {
-    localStorage.setItem('app_notifSound', enableSound.toString());
-  }, [enableSound]);
-
-  useEffect(() => {
-    localStorage.setItem('app_notifSearchType', searchType);
-  }, [searchType]);
-
-  useEffect(() => {
-    localStorage.setItem('app_notifCustomQuery', customQuery);
-  }, [customQuery]);
-
-  useEffect(() => {
     const refresh = () => setPermission(readPermission());
     window.addEventListener('focus', refresh);
     document.addEventListener('visibilitychange', refresh);
@@ -191,30 +171,17 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
         setIsStarting(false);
       });
     } catch (error) {
-      if (!controller.signal.aborted)
-        setScanError(error instanceof ScannerError ? error.message : t('scanError'));
+      if (!controller.signal.aborted) {
+        const message = error instanceof ScannerError ? error.message : t('scanError');
+        if (background) notifyScanError(message);
+        else setScanError(message);
+      }
     } finally {
       session.current = null;
       setIsActive(false);
       setIsStarting(false);
     }
   };
-
-  const available = permission === 'granted' && !isStarting && (isActive || canStart);
-  useEffect(() => {
-    if (!shell) return;
-    const toggle = () => {
-      if (available) void toggleScanner();
-    };
-    shell.on('win:toggle-scan', toggle);
-    return () => {
-      shell?.off('win:toggle-scan', toggle);
-    };
-  });
-  useEffect(() => {
-    shell?.winEmit('scanner', { available, active: isActive });
-  }, [available, isActive]);
-  useEffect(() => () => shell?.winEmit('scanner', { available: false, active: false }), []);
 
   /**
    * Announces new matches.
@@ -344,6 +311,125 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
       cancel();
     };
   }, [isActive, intervalMinutes, permission, visibleBoorus, accounts, query, searchType]);
+
+  return {
+    permission,
+    intervalMinutes,
+    setIntervalMinutes,
+    clickAction,
+    setClickAction,
+    searchType,
+    setSearchType,
+    customQuery,
+    setCustomQuery,
+    enableSound,
+    setEnableSound,
+    isActive,
+    lastChecked,
+    scanError,
+    isStarting,
+    hasBoard,
+    canStart,
+    requestPermission,
+    toggleScanner,
+  };
+}
+
+/** Run the saved scan for the lifetime of the toolbar toggle without mounting a page.
+ * @param {{accounts: import('../../services/api/System.js').Account[], visibleBoorus:string[],onGoHome:()=>void,onStop:()=>void}} props - Session snapshot, notification destination and cleanup callback.
+ */
+export function ToolbarScan(props) {
+  const { permission, canStart, hasBoard, toggleScanner, scanError } = useNotificationScanner(
+    props,
+    true,
+  );
+  const { onStop } = props;
+  useEffect(() => {
+    if (permission !== 'granted' || !canStart) {
+      notifyScanError(
+        !hasBoard
+          ? t('activeBoard')
+          : permission !== 'granted'
+            ? t('deniedNotifications')
+            : t('scanError'),
+      );
+      onStop();
+      return;
+    }
+    // Defer until the mount survives React's development cleanup pass.
+    const timer = setTimeout(() => {
+      void toggleScanner().finally(onStop);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [canStart, permission]);
+  useEffect(() => {
+    if (scanError) notifyScanError(scanError);
+  }, [scanError]);
+  return null;
+}
+
+/**
+ * Renders notification controls.
+ * @param {{ accounts: import('../../services/api/System.js').Account[], visibleBoorus: string[], onClose: () => void, onGoHome: () => void }} props - Accounts available for scanning.
+ * @returns {import('react').JSX.Element} - Scanner settings and status panel.
+ */
+export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }) => {
+  const {
+    permission,
+    intervalMinutes,
+    setIntervalMinutes,
+    clickAction,
+    setClickAction,
+    searchType,
+    setSearchType,
+    customQuery,
+    setCustomQuery,
+    enableSound,
+    setEnableSound,
+    isActive,
+    lastChecked,
+    scanError,
+    isStarting,
+    hasBoard,
+    canStart,
+    requestPermission,
+    toggleScanner,
+  } = useNotificationScanner({ accounts, visibleBoorus, onGoHome });
+  useEffect(() => {
+    localStorage.setItem('app_notifInterval', intervalMinutes.toString());
+  }, [intervalMinutes]);
+
+  useEffect(() => {
+    localStorage.setItem('app_notifAction', clickAction);
+  }, [clickAction]);
+
+  useEffect(() => {
+    localStorage.setItem('app_notifSound', enableSound.toString());
+  }, [enableSound]);
+
+  useEffect(() => {
+    localStorage.setItem('app_notifSearchType', searchType);
+  }, [searchType]);
+
+  useEffect(() => {
+    localStorage.setItem('app_notifCustomQuery', customQuery);
+  }, [customQuery]);
+
+  const available = permission === 'granted' && !isStarting && (isActive || canStart);
+  useEffect(() => {
+    if (!shell) return;
+    const toggle = () => {
+      if (available) void toggleScanner();
+    };
+    shell.on('win:toggle-scan', toggle);
+    return () => {
+      shell?.off('win:toggle-scan', toggle);
+    };
+  });
+  useEffect(() => {
+    shell?.winEmit('scanner', { available, active: isActive });
+  }, [available, isActive]);
+  useEffect(() => () => shell?.winEmit('scanner', { available: false, active: false }), []);
 
   /**
    * Updates the polling interval.

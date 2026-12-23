@@ -119,6 +119,8 @@ export default {
   reloadTabs: 'Recarregar abas do PWA ao alternar',
   splitView: 'Dividir tela',
   tasks: 'Gerenciador de tarefas · memória de imagens',
+  clearHistory: 'Limpar histórico',
+  noDownloads: 'Nenhum download até agora',
   downloads: 'Histórico de downloads do OPFS',
   forbidden: 'Acesso proibido',
   keepImagesInMemory: 'Manter imagens na memória',
@@ -530,7 +532,8 @@ export default {
   requestCancelled: 'AbortError: Solicitação cancelada.',
   invalidResponse: 'SyntaxError: Resposta JSON inválida.',
   offline: 'O navegador está offline.',
-  networkFailure:
-    'O navegador não conseguiu ler a resposta. Isso pode ocorrer por uma restrição de CORS, erro de rede ou indisponibilidade do servidor. Nenhum código HTTP foi informado.',
+  notImplemented: 'O servidor não suporta esta operação.',
+  requestDetails: 'Detalhes da requisição',
+  networkFailure: 'O navegador não informou o código HTTP da resposta.',
   galleryFailure: 'Não foi possível processar os dados da galeria.',
 };

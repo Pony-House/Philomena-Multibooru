@@ -12,7 +12,7 @@ import { waitForTrue } from 'tiny-essentials/basics/promiseUtils';
 
 import { logger } from './Console.mjs';
 import { getDbConnStatus, initDatabase } from './db/connection.js';
-import { applyThemeFromStorage } from './services/theme.js';
+import { useTheme } from './services/theme.js';
 
 import {
   clearImageCache,
@@ -154,6 +154,7 @@ const App = () => {
    * @type {UseStateTemplate<boolean>} - Whether to render the error view.
    */
   const [is404, setIs404] = useState(false);
+  const [routeError, setRouteError] = useState('');
 
   const [viewingImage, setViewingImage] = useState(
     /** Viewer selection. @type {ImageResult|null} - Open image or null when closed. */ (null),
@@ -208,11 +209,7 @@ const App = () => {
    */
   const [isRandomizing, setIsRandomizing] = useState(false);
 
-  /**
-   * Theme state.
-   * @type {UseStateTemplate<boolean>} - Whether dark colors are active.
-   */
-  const [isDark, setIsDark] = useState(false);
+  const isDark = useTheme();
 
   const [viewingProfile, setViewingProfile] = useState(
     /**
@@ -328,7 +325,9 @@ const App = () => {
     let description = t('siteDescription');
     let img = `${location.origin}/img/repository-open-graph-template.jpg`;
 
-    if (is404) {
+    if (is404 && routeError) {
+      document.title = t('apiFetch') + ' · ' + baseTitle;
+    } else if (is404) {
       document.title = t('notFoundTitle', { title: baseTitle });
       description = t('missingRoute');
     } else if (showSettings) {
@@ -376,6 +375,7 @@ const App = () => {
   }, [
     connectedAccounts,
     resolvedPath,
+    routeError,
     locale,
     showSettings,
     showNotifications,
@@ -509,7 +509,7 @@ const App = () => {
 
       if (acc) {
         disableOldPage();
-        const imgData = await fetchSingleImage(acc.booruUrl, acc.apiKey, id);
+        const imgData = await fetchSingleImage(acc.booruUrl, acc.apiKey, id, setRouteError);
         if (imgData) {
           // 3. Save to cache for future use
           imageCache.set(cacheKey, imgData);
@@ -549,7 +549,7 @@ const App = () => {
       const acc = accounts.find((na) => new URL(na.booruUrl).hostname === host);
 
       if (acc) {
-        const profileData = await fetchProfile(acc.booruUrl, id);
+        const profileData = await fetchProfile(acc.booruUrl, id, setRouteError);
         if (profileData) {
           const profileObj = {
             booruUrl: acc.booruUrl,
@@ -569,7 +569,10 @@ const App = () => {
       }
     });
 
-    if (shell) router.current.on('BeforeRouteChanged', () => shell?.winEmit('routing', null));
+    router.current.on('BeforeRouteChanged', () => {
+      setRouteError('');
+      shell?.winEmit('routing', null);
+    });
     router.current.start();
     if (!shell) return;
     const selectPane = () => shell?.winEmit('select-pane', null);
@@ -1016,13 +1019,22 @@ const App = () => {
                         initialMode === 'api',
                     );
 
-                    const imgData = await fetchSingleImage(acc.booruUrl, acc.apiKey, imgMatch[2]);
+                    const imgData = await fetchSingleImage(
+                      acc.booruUrl,
+                      acc.apiKey,
+                      imgMatch[2],
+                      setRouteError,
+                    );
                     if (imgData) setViewingImage(imgData);
                     else {
                       setIs404(true);
                     }
                   } else if (profMatch) {
-                    const profileData = await fetchProfile(acc.booruUrl, profMatch[2]);
+                    const profileData = await fetchProfile(
+                      acc.booruUrl,
+                      profMatch[2],
+                      setRouteError,
+                    );
                     if (profileData) {
                       setViewingProfile({
                         booruUrl: acc.booruUrl,
@@ -1150,30 +1162,6 @@ const App = () => {
     is404,
     searchMode,
   ]);
-
-  useEffect(() => {
-    const applyThemeScript = () => {
-      const { isDark } = applyThemeFromStorage();
-      setIsDark(isDark);
-    };
-    applyThemeScript();
-
-    const handleThemeEvent = () => applyThemeScript();
-    window.addEventListener('themeChanged', handleThemeEvent);
-
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    const handleSystemThemeChange = () => {
-      if ((localStorage.getItem('app_themeMode') || 'system') === 'system') {
-        applyThemeScript();
-      }
-    };
-    mediaQuery.addEventListener('change', handleSystemThemeChange);
-
-    return () => {
-      window.removeEventListener('themeChanged', handleThemeEvent);
-      mediaQuery.removeEventListener('change', handleSystemThemeChange);
-    };
-  }, []);
 
   // Smart Inactive Auto-Refresh detector
   useEffect(() => {
@@ -1977,7 +1965,14 @@ const App = () => {
         </div>
       </nav>
 
-      {is404 ? (
+      {is404 && routeError ? (
+        <div role="alert" className="alert alert-warning m-3 text-break">
+          <RequestFailure message={routeError} />
+          <button className="btn btn-outline-secondary" onClick={() => location.reload()}>
+            {t('retry')}
+          </button>
+        </div>
+      ) : is404 ? (
         <Error404 />
       ) : showNotifications ? (
         <NotificationsMode
@@ -2191,8 +2186,8 @@ const App = () => {
                         <div className="alert alert-warning" role="alert">
                           {failedBoards.map(({ hostname, message }, index) => (
                             <div key={`${hostname}-${index}`} className="mb-1">
-                              {t('loadFailed')} <strong>{hostname}</strong>.
-                              <div className="fw-normal text-break">{message}</div>
+                              <strong>{hostname}</strong>
+                              <RequestFailure message={message} />
                             </div>
                           ))}
                           <button
@@ -2294,3 +2289,27 @@ const App = () => {
 };
 
 export default App;
+
+/** Show the user-facing board error with selectable technical details.
+ * @param {{message:string}} props - Summary and optional multiline request report.
+ */
+function RequestFailure({ message }) {
+  const { t } = useLanguage();
+  const split = message.indexOf('\n\n');
+  return (
+    <div className="fw-normal text-break mb-2">
+      {split < 0 ? message : message.slice(0, split)}
+      {split >= 0 && (
+        <details className="mt-2">
+          <summary>{t('requestDetails')}</summary>
+          <pre
+            className="mt-2 mb-0 user-select-text overflow-auto"
+            style={{ maxHeight: '35vh', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}
+          >
+            {message.slice(split + 2)}
+          </pre>
+        </details>
+      )}
+    </div>
+  );
+}

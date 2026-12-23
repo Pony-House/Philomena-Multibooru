@@ -117,6 +117,8 @@ export default {
   reloadTabs: 'إعادة تحميل علامات تبويب PWA عند التبديل',
   splitView: 'تقسيم الشاشة',
   tasks: 'مدير المهام · ذاكرة الصور',
+  clearHistory: 'مسح السجل',
+  noDownloads: 'لا توجد تنزيلات بعد',
   downloads: 'سجل تنزيلات OPFS',
   forbidden: 'الوصول ممنوع',
   keepImagesInMemory: 'الاحتفاظ بالصور في الذاكرة',
@@ -510,7 +512,8 @@ export default {
   requestCancelled: 'AbortError: أُلغي الطلب.',
   invalidResponse: 'SyntaxError: استجابة JSON غير صالحة.',
   offline: 'المتصفح غير متصل.',
-  networkFailure:
-    'تعذرت قراءة الاستجابة. قد يكون السبب قيود CORS أو خطأ في الشبكة أو تعطل الخادم. لم تتوفر حالة HTTP.',
+  notImplemented: 'الخادم لا يدعم هذه العملية.',
+  requestDetails: 'تفاصيل الطلب',
+  networkFailure: 'لم يعرض المتصفح رمز حالة HTTP.',
   galleryFailure: 'تعذرت معالجة بيانات المعرض.',
 };

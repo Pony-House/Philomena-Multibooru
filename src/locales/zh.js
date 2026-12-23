@@ -117,6 +117,8 @@ export default {
   reloadTabs: '切换时重新加载 PWA 标签页',
   splitView: '分屏',
   tasks: '任务管理器 · 图像内存',
+  clearHistory: '清除历史记录',
+  noDownloads: '暂无下载记录',
   downloads: 'OPFS 下载历史',
   forbidden: '禁止访问',
   keepImagesInMemory: '将图片保留在内存中',
@@ -502,7 +504,8 @@ export default {
   requestCancelled: 'AbortError：请求已取消。',
   invalidResponse: 'SyntaxError：JSON 响应无效。',
   offline: '浏览器已离线。',
-  networkFailure:
-    '浏览器无法读取响应。可能是 CORS 限制、网络错误或服务器不可用。未提供 HTTP 状态。',
+  notImplemented: '服务器不支持此操作。',
+  requestDetails: '请求详情',
+  networkFailure: '浏览器未提供 HTTP 状态码。',
   galleryFailure: '无法处理图库数据。',
 };

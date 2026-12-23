@@ -119,6 +119,8 @@ export default {
   reloadTabs: 'Reload PWA tabs when switching',
   splitView: 'Split view',
   tasks: 'Task manager · image memory',
+  clearHistory: 'Clear history',
+  noDownloads: 'No downloads yet',
   downloads: 'OPFS download history',
   forbidden: 'Forbidden',
   keepImagesInMemory: 'Keep images in memory',
@@ -527,7 +529,8 @@ export default {
   requestCancelled: 'AbortError: Request cancelled.',
   invalidResponse: 'SyntaxError: Invalid JSON response.',
   offline: 'The browser is offline.',
-  networkFailure:
-    'The browser could not read the response. Possible causes include a CORS restriction, a network error or an unavailable server. No HTTP status was exposed.',
+  notImplemented: 'The server does not support this operation.',
+  requestDetails: 'Request details',
+  networkFailure: 'The browser received no readable HTTP status.',
   galleryFailure: 'Could not process the gallery data.',
 };

@@ -118,6 +118,8 @@ export default {
   reloadTabs: 'Muat ulang tab PWA saat beralih',
   splitView: 'Tampilan terbagi',
   tasks: 'Pengelola tugas · memori gambar',
+  clearHistory: 'Hapus riwayat',
+  noDownloads: 'Belum ada unduhan',
   downloads: 'Riwayat unduhan OPFS',
   forbidden: 'Akses dilarang',
   keepImagesInMemory: 'Simpan gambar dalam memori',
@@ -520,7 +522,8 @@ export default {
   requestCancelled: 'AbortError: Permintaan dibatalkan.',
   invalidResponse: 'SyntaxError: Respons JSON tidak valid.',
   offline: 'Peramban sedang luring.',
-  networkFailure:
-    'Peramban tidak dapat membaca respons. Kemungkinan penyebabnya adalah pembatasan CORS, kesalahan jaringan, atau server tidak tersedia. Status HTTP tidak diberikan.',
+  notImplemented: 'Server tidak mendukung operasi ini.',
+  requestDetails: 'Detail permintaan',
+  networkFailure: 'Browser tidak memberikan kode status HTTP.',
   galleryFailure: 'Gagal memproses data galeri.',
 };

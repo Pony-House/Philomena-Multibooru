@@ -39,3 +39,10 @@ export function notifyCorsError(host, disabledMemory) {
     .join(' ');
   notifier().show({ title: t('corsErrorTitle'), message });
 }
+
+/** Explain why the toolbar could not start or complete notification checks.
+ * @param {string} message - Localized scanner feedback.
+ */
+export function notifyScanError(message) {
+  notifier().show({ title: t('notifications'), message });
+}

@@ -118,6 +118,8 @@ export default {
   reloadTabs: 'Geçişte PWA sekmelerini yeniden yükle',
   splitView: 'Bölünmüş görünüm',
   tasks: 'Görev yöneticisi · görüntü belleği',
+  clearHistory: 'Geçmişi temizle',
+  noDownloads: 'Henüz indirme yok',
   downloads: 'OPFS indirme geçmişi',
   forbidden: 'Erişim yasak',
   keepImagesInMemory: 'Görselleri bellekte tut',
@@ -517,7 +519,8 @@ export default {
   requestCancelled: 'AbortError: İstek iptal edildi.',
   invalidResponse: 'SyntaxError: Geçersiz JSON yanıtı.',
   offline: 'Tarayıcı çevrimdışı.',
-  networkFailure:
-    'Tarayıcı yanıtı okuyamadı. CORS kısıtlaması, ağ hatası veya sunucunun kullanılamaması buna neden olabilir. HTTP durumu bildirilmedi.',
+  notImplemented: 'Sunucu bu işlemi desteklemiyor.',
+  requestDetails: 'İstek ayrıntıları',
+  networkFailure: 'Tarayıcı HTTP durum kodu bildirmedi.',
   galleryFailure: 'Galeri verileri işlenemedi.',
 };

@@ -5,12 +5,13 @@
 export function boardPath(text, boards) {
   try {
     const url = new URL(text.trim());
-    if (
-      url.username ||
-      url.password ||
-      !boards.some((board) => new URL(board).origin === url.origin)
-    )
-      return null;
+    if (url.username || url.password) return null;
+    if (url.origin === location.origin) {
+      const local = url.pathname.match(/^\/([^/]+)(\/(?:images\/\d+|profiles\/[\w.%+-]+))\/?$/);
+      if (local && boards.some((board) => new URL(board).hostname === local[1]))
+        return '/' + local[1] + local[2];
+    }
+    if (!boards.some((board) => new URL(board).origin === url.origin)) return null;
     const path = url.pathname.replace(/\/$/, '');
     if (!path) return '/';
     if (/^\/images\/\d+$|^\/profiles\/[\w.%+-]+$/.test(path)) return '/' + url.hostname + path;

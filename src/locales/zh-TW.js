@@ -117,6 +117,8 @@ export default {
   reloadTabs: '切換時重新載入 PWA 分頁',
   splitView: '分割畫面',
   tasks: '工作管理員 · 圖片記憶體',
+  clearHistory: '清除歷史記錄',
+  noDownloads: '尚無下載紀錄',
   downloads: 'OPFS 下載記錄',
   forbidden: '禁止存取',
   keepImagesInMemory: '將圖片保留在記憶體中',
@@ -503,7 +505,8 @@ export default {
   requestCancelled: 'AbortError：要求已取消。',
   invalidResponse: 'SyntaxError：JSON 回應無效。',
   offline: '瀏覽器已離線。',
-  networkFailure:
-    '瀏覽器無法讀取回應。可能是 CORS 限制、網路錯誤或伺服器不可用。未提供 HTTP 狀態。',
+  notImplemented: '伺服器不支援此操作。',
+  requestDetails: '請求詳細資料',
+  networkFailure: '瀏覽器未提供 HTTP 狀態碼。',
   galleryFailure: '無法處理圖庫資料。',
 };

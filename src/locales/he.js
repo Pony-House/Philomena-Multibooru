@@ -117,6 +117,8 @@ export default {
   reloadTabs: 'טעינה מחדש בעת מעבר בין לשוניות PWA',
   splitView: 'תצוגה מפוצלת',
   tasks: 'מנהל משימות · זיכרון תמונות',
+  clearHistory: 'ניקוי ההיסטוריה',
+  noDownloads: 'אין עדיין הורדות',
   downloads: 'היסטוריית הורדות OPFS',
   forbidden: 'הגישה אסורה',
   keepImagesInMemory: 'שמירת תמונות בזיכרון',
@@ -508,7 +510,8 @@ export default {
   requestCancelled: 'AbortError: הבקשה בוטלה.',
   invalidResponse: 'SyntaxError: תשובת JSON לא תקינה.',
   offline: 'הדפדפן לא מחובר לרשת.',
-  networkFailure:
-    'הדפדפן לא הצליח לקרוא את התשובה. ייתכן שמדובר במגבלת CORS, שגיאת רשת או שרת לא זמין. מצב HTTP לא נמסר.',
+  notImplemented: 'השרת אינו תומך בפעולה זו.',
+  requestDetails: 'פרטי הבקשה',
+  networkFailure: 'הדפדפן לא סיפק קוד מצב HTTP.',
   galleryFailure: 'לא ניתן לעבד את נתוני הגלריה.',
 };

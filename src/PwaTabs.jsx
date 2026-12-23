@@ -1,7 +1,10 @@
+import { useTheme } from './services/theme.js';
+import { notifyScanError } from './services/notify.js';
+import { ToolbarScan } from './components/home/NotificationsMode.jsx';
 import { dbConnection, initDatabase } from './db/connection.js';
 import { getActiveAccounts } from './services/api/System.js';
 import { getImageMemory } from './services/imageMemory.js';
-import { boardPath } from './boardLinks.js';
+import { address, boardPath } from './boardLinks.js';
 import { shell, connectTab } from './tabEvents.js';
 import { useLayoutEffect, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { swManager } from './sw/browser/sw.mjs';
@@ -22,16 +25,20 @@ function subscribe(update) {
 const standalone = () => window === window.parent && swManager.displayMode === 'standalone';
 const currentPath = () => location.pathname + location.search;
 /** Open local image and profile links inside the installed shell.
- * @param {string} url - Menu destination.
+ * @param {string} url - Browser destination.
+ * @param {string} board - Source board base URL used for the public address.
+ * @param {string} [tabUrl] - Equivalent local route for a board page in standalone mode.
  */
-export function openTab(url) {
-  const target = new URL(url, location.href);
+export function openTab(url, board, tabUrl = url) {
+  const target = new URL(tabUrl, location.href);
   if (
     shell &&
     target.origin === location.origin &&
     /^\/[^/]+\/(images|profiles)\/[^/]+$/.test(target.pathname)
   ) {
-    shell.winEmit('add', { path: target.pathname + target.search });
+    const path = boardPath(target.href, [board]);
+    if (path) shell.winEmit('add', { path, address: address(path, [board]) });
+    else window.open(url, '_blank', 'noopener,noreferrer');
     return;
   }
   window.open(url, '_blank', 'noopener,noreferrer');
@@ -71,6 +78,7 @@ const tab = (id, path) => ({
  * @typedef {{path:string,saved:number,bytes:number}} Download - Public board URL, completion time in milliseconds and file length.
  */
 function TabStrip() {
+  useTheme();
   const { t } = useLanguage();
   const next = useRef(1);
   const [tabs, setTabs] = useState(() => [tab(0, currentPath())]);
@@ -90,7 +98,7 @@ function TabStrip() {
   const modal = useRef(
     /** Native dialog. @type {HTMLDialogElement|null} - Mounted while a panel is open. */ (null),
   );
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (panel) modal.current?.showModal();
   }, [panel]);
   // Recreated frames must report their first resolved route before accepting navigation.
@@ -104,7 +112,17 @@ function TabStrip() {
         ),
       );
   }, [reload, active, split]);
-  const pendingScan = useRef(-1);
+  const [starting, setStarting] = useState(false);
+  const [scan, setScan] = useState(
+    /** Toolbar scan snapshot. @type {{accounts:import('./services/api/System.js').Account[],visibleBoorus:string[]}|null} - Boards selected at startup, or null when idle. */ (
+      null
+    ),
+  );
+  const scanningTab =
+    tabs.find((tab) => tab.scan && tab.scannerReady && tab.id === active) ??
+    tabs.find((tab) => tab.scan && tab.scannerReady);
+  const scanning = !!scan || !!scanningTab;
+
   const current = tabs.find((item) => item.id === active) ?? tabs[0];
   /** Give the selected pane the toolbar without moving either document.
    * @param {number} id - Tab selected by pointer, keyboard or tab strip.
@@ -135,10 +153,11 @@ function TabStrip() {
   }
   /** Mount an additional destination.
    * @param {string} [path] - Local destination, defaulting to Home.
+   * @param {string} [publicUrl] - Board address to display while the frame loads.
    */
-  function add(path = '/') {
+  function add(path = '/', publicUrl = new URL(path, location.origin).href) {
     const id = next.current++;
-    setTabs((list) => [...list, tab(id, path)]);
+    setTabs((list) => [...list, { ...tab(id, path), address: publicUrl }]);
     select(id);
     show('');
   }
@@ -159,12 +178,12 @@ function TabStrip() {
       const channel = frames.current.get(item.id);
       if (!channel) return;
       /** Open a local route from a menu or notification.
-       * @param {{path:string,focus?:boolean}} request - App route and optional window focus request.
+       * @param {{path:string,address?:string,focus?:boolean}} request - App route and optional window focus request.
        */
-      function open({ path, focus }) {
+      function open({ path, address, focus }) {
         if (!/^\/(?![\/\\])/.test(path)) return;
         if (focus) window.focus();
-        add(path);
+        add(path, address);
       }
       const choosePane = () => {
         if (item.id === split) choose(item.id);
@@ -207,16 +226,10 @@ function TabStrip() {
       const memory = (bytes) => {
         if (bytes !== item.bytes) update({ bytes });
       };
-      /** Start a requested scan once its settings and permissions are ready.
-       * @param {{available:boolean,active:boolean}} status - Button availability and active scan state.
+      /** Track scans started from an open Notifications page.
+       * @param {{available:boolean,active:boolean}} status - Scanner control and session state.
        */
-      const scanner = ({ available, active }) => {
-        update({ scan: active, scannerReady: available });
-        if (available && pendingScan.current === item.id) {
-          pendingScan.current = -1;
-          if (!active) channel.winEmit('toggle-scan', null);
-        }
-      };
+      const scanner = ({ available, active }) => update({ scan: active, scannerReady: available });
       const handlers = {
         add: open,
         'select-pane': choosePane,
@@ -250,27 +263,55 @@ function TabStrip() {
     );
     show('downloads');
   }
-  function toggleScan() {
-    const target =
-      tabs.find((x) => x.id === active && x.path === '/notifications') ??
-      tabs.find((x) => x.scan) ??
-      tabs.find((x) => x.path === '/notifications');
-    const control = target && frames.current.get(target.id);
-    if (control && target.scannerReady) {
-      control.winEmit('toggle-scan', null);
+  async function toggleScan() {
+    if (scan) {
+      setScan(null);
       return;
     }
-    if (target) {
-      if (target.id === split) pin(active);
-      select(target.id);
-      if (!control) pendingScan.current = target.id;
-    } else {
-      pendingScan.current = next.current;
-      add('/notifications');
+    if (scanningTab) {
+      frames.current.get(scanningTab.id)?.winEmit('toggle-scan', null);
+      return;
+    }
+    if (!window.Notification) return notifyScanError(t('unavailableNotifications'));
+    setStarting(true);
+    try {
+      const permission =
+        Notification.permission === 'default'
+          ? await Notification.requestPermission()
+          : Notification.permission;
+      if (permission !== 'granted') return notifyScanError(t('deniedNotifications'));
+      await ready.current;
+      const accounts = await getActiveAccounts();
+      const visibleBoorus = JSON.parse(localStorage.getItem('app_visibleBoorus') || '[]');
+      if (
+        !Array.isArray(visibleBoorus) ||
+        !accounts.some((a) => visibleBoorus.includes(a.booruUrl))
+      )
+        return notifyScanError(t('activeBoard'));
+      setScan({ accounts, visibleBoorus });
+    } catch {
+      notifyScanError(t('scanError'));
+    } finally {
+      setStarting(false);
     }
   }
+  const tasks = panel === 'tasks';
+  const rows = tasks
+    ? tabs.map((item) => ({
+        ...item,
+        bytes: reload && item.id !== active && item.id !== split ? 0 : item.bytes,
+      }))
+    : downloads;
+  const total = rows.reduce((sum, row) => sum + row.bytes, 0);
   return (
     <main className="pwa-shell d-flex flex-column">
+      {scan && (
+        <ToolbarScan
+          {...scan}
+          onGoHome={() => add()}
+          onStop={() => setScan((current) => (current === scan ? null : current))}
+        />
+      )}
       <div className="pwa-tabs d-flex align-items-center px-2 gap-2 position-relative">
         <div className="pwa-tab-list d-flex gap-2 overflow-x-auto">
           {tabs.map(({ id, title }, index) => (
@@ -308,20 +349,21 @@ function TabStrip() {
         className="pwa-tabs d-flex align-items-center gap-2 px-2"
         onSubmit={async (e) => {
           e.preventDefault();
-          const input = String(new FormData(e.currentTarget).get('address'));
+          const field = e.currentTarget.querySelector('input');
+          if (!field) return;
+          const input = field.value;
           if (input === current.address && !current.forbidden) {
             frame()?.winEmit('reload', null);
             return;
           }
           await ready.current;
-          const path = boardPath(
-            input,
-            (await getActiveAccounts()).map((a) => a.booruUrl),
-          );
+          const boards = (await getActiveAccounts()).map((a) => a.booruUrl);
+          const path = boardPath(input, boards);
           if (!path) {
             setTabs((list) => list.map((x) => (x.id === active ? { ...x, forbidden: true } : x)));
             return;
           }
+          field.value = address(path, boards);
           setTabs((list) => list.map((x) => (x.id === active ? { ...x, forbidden: false } : x)));
           frame()?.winEmit('navigate', { path });
         }}
@@ -383,11 +425,21 @@ function TabStrip() {
         >
           <i className="fa-solid fa-download" />
         </button>
-        <button type="button" title={t('notifications')} onClick={toggleScan}>
+        <button
+          type="button"
+          title={t('notifications')}
+          aria-label={t(scanning ? 'stopScan' : 'startScan')}
+          aria-pressed={scanning}
+          disabled={starting}
+          onClick={toggleScan}
+        >
           <i
             className={
-              'fa-solid fa-bell' +
-              (tabs.some((x) => x.scan && frames.current.has(x.id)) ? ' text-warning' : '-slash')
+              starting
+                ? 'fa-solid fa-spinner fa-spin'
+                : scanning
+                  ? 'fa-solid fa-bell'
+                  : 'fa-solid fa-bell-slash'
             }
           />
         </button>
@@ -397,47 +449,86 @@ function TabStrip() {
           ref={modal}
           className="pwa-dialog"
           aria-labelledby="panel-title"
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.preventDefault();
+              event.currentTarget.close();
+            }
+          }}
           onClose={() => show('')}
         >
-          <header className="d-flex align-items-center justify-content-between gap-3 p-3 border-bottom">
-            <h5 className="m-0" id="panel-title">
-              {t(panel === 'tasks' ? 'tasks' : 'downloads')}
-            </h5>
-            <button className="btn btn-secondary" onClick={() => modal.current?.close()}>
-              {t('close')}
+          <header>
+            <i className={tasks ? 'fa-solid fa-microchip' : 'fa-solid fa-download'} />
+            <h2 id="panel-title">{t(tasks ? 'tasks' : 'downloads')}</h2>
+            <span className="panel-count">{rows.length}</span>
+            <button aria-label={t('close')} onClick={() => modal.current?.close()}>
+              <i className="fa-solid fa-xmark" />
             </button>
           </header>
-          <div className="overflow-auto p-3 text-break">
-            {panel === 'tasks' ? (
-              tabs.map((x) => (
-                <div key={x.id}>
-                  {x.title} ·{' '}
-                  {((reload && x.id !== active && x.id !== split ? 0 : x.bytes) / 1048576).toFixed(
-                    2,
-                  )}{' '}
-                  MiB
-                </div>
-              ))
-            ) : (
-              <>
+          <div className="overflow-auto" tabIndex={0}>
+            {rows.map((row, index) =>
+              'title' in row ? (
                 <button
-                  className="btn btn-danger btn-sm"
-                  onClick={async () => {
-                    await dbConnection.clear('Downloads');
-                    setDownloads([]);
+                  key={row.id}
+                  className="panel-row"
+                  aria-current={active === row.id}
+                  onClick={() => {
+                    choose(row.id);
+                    modal.current?.close();
                   }}
                 >
-                  {t('deleteAll')}
+                  <i className="fa-regular fa-window-maximize" />
+                  <span className="panel-details">
+                    <strong className="text-truncate">{row.title}</strong>
+                    <small className="text-truncate" dir="auto">
+                      {row.address || row.path}
+                    </small>
+                  </span>
+                  <span className="panel-size">
+                    {formatBytes(row.bytes)}
+                    <span className="panel-track">
+                      <span style={{ width: (total ? (100 * row.bytes) / total : 0) + '%' }} />
+                    </span>
+                  </span>
                 </button>
-                {downloads.map((row, index) => (
-                  <div key={index}>
-                    {new Date(row.saved).toLocaleString()} · {row.path} ·{' '}
-                    {(row.bytes / 1048576).toFixed(2)} MiB
-                  </div>
-                ))}
-              </>
+              ) : (
+                <div key={index} className="panel-row">
+                  <i className="fa-regular fa-file-image" />
+                  <span className="panel-details">
+                    <strong className="text-truncate" title={row.path} dir="auto">
+                      {row.path.replace(/^https?:\/\//, '')}
+                    </strong>
+                    <small>{new Date(row.saved).toLocaleString()}</small>
+                  </span>
+                  <span className="panel-size">{formatBytes(row.bytes)}</span>
+                </div>
+              ),
+            )}
+            {!rows.length && (
+              <div className="panel-empty">
+                <i className="fa-solid fa-inbox" />
+                {t('noDownloads')}
+              </div>
             )}
           </div>
+          <footer>
+            <strong>
+              <i className="fa-solid fa-hard-drive me-2" />
+              {formatBytes(total)}
+            </strong>
+            {!tasks && (
+              <button
+                disabled={!rows.length}
+                onClick={async () => {
+                  await dbConnection.clear('Downloads');
+                  setDownloads([]);
+                }}
+              >
+                <i className="fa-solid fa-trash-can me-2" />
+                {t('clearHistory')}
+              </button>
+            )}
+          </footer>
         </dialog>
       )}
       <div className="pwa-panes d-flex flex-column flex-sm-row">
@@ -505,5 +596,18 @@ function TabFrame({ item, frames }) {
       className="w-100 h-100 border-0"
       allow="fullscreen; autoplay"
     />
+  );
+}
+
+/** Format cached or downloaded data for the PWA panels.
+ * @param {number} bytes - Size in bytes.
+ * @returns {string} Localized value with its binary unit.
+ */
+function formatBytes(bytes) {
+  const unit = bytes >= 1048576 ? 2 : bytes >= 1024 ? 1 : 0;
+  return (
+    (bytes / 1024 ** unit).toLocaleString(undefined, { maximumFractionDigits: 2 }) +
+    ' ' +
+    ['B', 'KiB', 'MiB'][unit]
   );
 }

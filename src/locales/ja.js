@@ -118,6 +118,8 @@ export default {
   reloadTabs: '切り替え時に PWA タブを再読み込み',
   splitView: '分割表示',
   tasks: 'タスクマネージャー · 画像メモリ',
+  clearHistory: '履歴を消去',
+  noDownloads: 'ダウンロード履歴はありません',
   downloads: 'OPFS ダウンロード履歴',
   forbidden: 'アクセス禁止',
   keepImagesInMemory: '画像をメモリに保持',
@@ -512,7 +514,8 @@ export default {
   requestCancelled: 'AbortError：リクエストが取り消されました。',
   invalidResponse: 'SyntaxError：JSON 応答が無効です。',
   offline: 'ブラウザーはオフラインです。',
-  networkFailure:
-    '応答を読み取れません。CORS 制限、ネットワーク障害、サーバー停止などが考えられます。HTTP ステータスは不明です。',
+  notImplemented: 'サーバーはこの操作に対応していません。',
+  requestDetails: 'リクエストの詳細',
+  networkFailure: 'ブラウザーから HTTP ステータスを取得できませんでした。',
   galleryFailure: 'ギャラリーデータを処理できません。',
 };

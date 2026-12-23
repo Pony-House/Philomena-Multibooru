@@ -118,6 +118,8 @@ export default {
   reloadTabs: 'PWA-Tabs beim Wechsel neu laden',
   splitView: 'Geteilte Ansicht',
   tasks: 'Task-Manager · Bildspeicher',
+  clearHistory: 'Verlauf löschen',
+  noDownloads: 'Noch keine Downloads',
   downloads: 'OPFS-Downloadverlauf',
   forbidden: 'Zugriff verweigert',
   keepImagesInMemory: 'Bilder im Arbeitsspeicher behalten',
@@ -526,7 +528,8 @@ export default {
   requestCancelled: 'AbortError: Anfrage abgebrochen.',
   invalidResponse: 'SyntaxError: Ungültige JSON-Antwort.',
   offline: 'Der Browser ist offline.',
-  networkFailure:
-    'Der Browser konnte die Antwort nicht lesen. Mögliche Ursachen sind CORS-Beschränkungen, Netzwerkfehler oder ein nicht verfügbarer Server. Kein HTTP-Status verfügbar.',
+  notImplemented: 'Der Server unterstützt diesen Vorgang nicht.',
+  requestDetails: 'Anfragedetails',
+  networkFailure: 'Der Browser hat keinen HTTP-Status übermittelt.',
   galleryFailure: 'Galeriedaten konnten nicht verarbeitet werden.',
 };

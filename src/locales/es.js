@@ -118,6 +118,8 @@ export default {
   reloadTabs: 'Recargar pestañas de la PWA al cambiar',
   splitView: 'Vista dividida',
   tasks: 'Administrador de tareas · memoria de imágenes',
+  clearHistory: 'Borrar historial',
+  noDownloads: 'Aún no hay descargas',
   downloads: 'Historial de descargas OPFS',
   forbidden: 'Acceso prohibido',
   keepImagesInMemory: 'Mantener imágenes en memoria',
@@ -518,7 +520,8 @@ export default {
   requestCancelled: 'AbortError: Solicitud cancelada.',
   invalidResponse: 'SyntaxError: Respuesta JSON inválida.',
   offline: 'Navegador sin conexión.',
-  networkFailure:
-    'El navegador no pudo leer la respuesta. Puede deberse a CORS, la red o el servidor. No hay estado HTTP disponible.',
+  notImplemented: 'El servidor no admite esta operación.',
+  requestDetails: 'Detalles de la solicitud',
+  networkFailure: 'El navegador no proporcionó un código HTTP.',
   galleryFailure: 'No se pudieron procesar los datos de la galería.',
 };

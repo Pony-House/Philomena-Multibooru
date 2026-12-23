@@ -118,6 +118,8 @@ export default {
   reloadTabs: 'Odświeżaj karty PWA przy przełączaniu',
   splitView: 'Podziel widok',
   tasks: 'Menedżer zadań · pamięć obrazów',
+  clearHistory: 'Wyczyść historię',
+  noDownloads: 'Brak pobrań',
   downloads: 'Historia pobierania OPFS',
   forbidden: 'Brak dostępu',
   keepImagesInMemory: 'Przechowuj obrazy w pamięci',
@@ -525,7 +527,8 @@ export default {
   requestCancelled: 'AbortError: Anulowano żądanie.',
   invalidResponse: 'SyntaxError: Nieprawidłowa odpowiedź JSON.',
   offline: 'Przeglądarka jest offline.',
-  networkFailure:
-    'Przeglądarka nie odczytała odpowiedzi. Możliwe przyczyny to ograniczenia CORS, błąd sieci lub niedostępny serwer. Brak kodu HTTP.',
+  notImplemented: 'Serwer nie obsługuje tej operacji.',
+  requestDetails: 'Szczegóły żądania',
+  networkFailure: 'Przeglądarka nie podała kodu HTTP.',
   galleryFailure: 'Nie udało się przetworzyć danych galerii.',
 };

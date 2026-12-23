@@ -5,7 +5,7 @@ import TinySimpleDice from 'tiny-essentials/libs/math/TinySimpleDice';
 import { logger } from '../../Console.mjs';
 import { dbConnection } from '../../db/connection.js';
 import { getBooruFilterId } from './Filters.js';
-import { BoardResponseError, fetchPhilomena, throwApiError } from './Philomena.js';
+import { BoardHttpError, boardErrorMessage, fetchPhilomena, throwApiError } from './Philomena.js';
 import { enforceStorageLimit, getActiveAccounts } from './System.js';
 import { checkArray, checkItem } from './utils.js';
 
@@ -410,25 +410,6 @@ const getInteractions = (booruUrl, data) => {
  */
 
 /**
- * Only expose known messages. Browser errors can include the URL and API key.
- * @param {unknown} error - Caught request or parsing failure.
- * @returns {string} - Short diagnostic that omits request URLs.
- */
-const galleryErrorMessage = (error) => {
-  if (error instanceof Error) {
-    if (error instanceof BoardResponseError) return error.message;
-    if (error.name === 'TimeoutError') return t('requestTimeout');
-    if (error.name === 'AbortError') return t('requestCancelled');
-    if (error instanceof SyntaxError) return t('invalidResponse');
-    if (error instanceof TypeError && /fetch|NetworkError|Load failed/i.test(error.message)) {
-      const detail = navigator.onLine === false ? t('offline') : t('networkFailure');
-      return `${t('apiFetch')} ${detail}`;
-    }
-  }
-  return t('galleryFailure');
-};
-
-/**
  * Downloads a page of images from the specified booru and inserts it into the local IndexedDB.
  * @param {string} booruUrl - The booru instance URL.
  * @param {string} apiKey - The user's API key.
@@ -576,8 +557,11 @@ const syncGalleryPage = async (
     logger.log(`Synced page ${page} from ${booruUrl} (${time})`);
     return { total: data.total };
   } catch (error) {
-    const failure = { hostname: new URL(booruUrl).hostname, message: galleryErrorMessage(error) };
-    logger.error('Failed to sync gallery page:', failure);
+    const failure = {
+      hostname: new URL(booruUrl).hostname,
+      message: boardErrorMessage(error, apiKey),
+    };
+    logger.error('Failed to sync gallery page:', failure.hostname);
     return { total: 0, failure };
   }
 };
@@ -874,9 +858,10 @@ export const countImages = async (query = '*', allowedBoorus = null) => {
  * @param {string} booruUrl - Source booru URL.
  * @param {string} apiKey - User API key.
  * @param {number|string} imageId - The target image ID.
+ * @param {(message:string)=>void} [onFailure] - Report errors other than a missing resource to the route.
  * @returns {Promise<ImageResult|null>} Formatted image data with interaction status.
  */
-export const fetchSingleImage = async (booruUrl, apiKey, imageId) => {
+export const fetchSingleImage = async (booruUrl, apiKey, imageId, onFailure) => {
   try {
     const result = await fetchPhilomena(booruUrl, `images/${imageId}`, apiKey);
     const ctx = t('apiImage');
@@ -902,7 +887,9 @@ export const fetchSingleImage = async (booruUrl, apiKey, imageId) => {
     // Restores boolean fields for the React components
     return fixImageObj(imageResult);
   } catch (error) {
-    logger.error(`Failed to fetch single image ${imageId} from ${booruUrl}:`, error);
+    if (!(error instanceof BoardHttpError && error.status === 404))
+      onFailure?.(boardErrorMessage(error, apiKey));
+
     return null;
   }
 };

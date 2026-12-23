@@ -1,3 +1,4 @@
+import { useLayoutEffect, useState } from 'react';
 /**
  * Applies stored theme preferences.
  * @returns {{ isDark: boolean, mode: string }} - Effective dark flag and configured theme mode.
@@ -114,3 +115,24 @@ export const applyThemeFromStorage = () => {
 
   return { isDark, mode };
 };
+
+/** Apply the same stored palette in the standalone shell and each app document.
+ * @returns {boolean} Whether the effective palette is dark.
+ */
+export function useTheme() {
+  const [dark, setDark] = useState(false);
+  useLayoutEffect(() => {
+    const sync = () => setDark(applyThemeFromStorage().isDark);
+    const system = window.matchMedia('(prefers-color-scheme: dark)');
+    sync();
+    window.addEventListener('themeChanged', sync);
+    window.addEventListener('storage', sync);
+    system.addEventListener('change', sync);
+    return () => {
+      window.removeEventListener('themeChanged', sync);
+      window.removeEventListener('storage', sync);
+      system.removeEventListener('change', sync);
+    };
+  }, []);
+  return dark;
+}

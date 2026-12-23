@@ -1,3 +1,4 @@
+import { ContextMenuGroup } from './ContextMenuGroup.jsx';
 import { useSyncExternalStore } from 'react';
 import { staticVideo, subscribeImageMemory } from '../../services/imageMemory.js';
 import { useVote, publish } from '../../services/imageUpdates.js';
@@ -16,104 +17,6 @@ import { checkLocalFave, toggleLocalFave } from '../../services/api/LocalFaves.j
  * @typedef {import('../../services/api/Images.js').ImageResult} ImageResult - Result displayed on a card.
  * @typedef {import('../../services/api/Images.js').ImageObj} ImageObj - Underlying board image record.
  */
-
-/**
- * Helper component to render a grouped submenu for URLs.
- * @param {{ id: string, icon: string, label: string, url: string, openLeft: boolean, onActionRecord: (id: string, actionType: string) => void, onClose: () => void }} props - Group identity, presentation and actions.
- */
-const ContextMenuGroup = ({ id, icon, label, url, openLeft, onActionRecord, onClose }) => {
-  /**
-   * Submenu visibility.
-   * @type {UseStateTemplate<boolean>} - Whether this group is expanded.
-   */
-  const [isOpen, setIsOpen] = useState(false);
-
-  /**
-   * Runs a menu command.
-   * @param {string} type - Action selected in this group.
-   */
-  const handleAction = (type) => {
-    if (type === 'copy') navigator.clipboard.writeText(url);
-    if (type === 'tab') openTab(url);
-    if (type === 'window') open(url, '_blank', 'width=900,height=600,noopener,noreferrer');
-
-    if (onActionRecord) onActionRecord(id, type);
-    if (onClose) onClose();
-  };
-
-  return (
-    <div
-      className="position-relative"
-      onMouseEnter={() => setIsOpen(true)}
-      onMouseLeave={() => setIsOpen(false)}
-    >
-      <button
-        className="dropdown-item d-flex justify-content-between align-items-center fw-semibold rounded"
-        style={{
-          fontSize: '0.85rem',
-          padding: '0.4rem 1rem',
-          cursor: 'default',
-        }}
-        onClick={(e) => e.preventDefault()}
-      >
-        <span>
-          <i
-            className={`${icon} me-2 text-primary`}
-            style={{ width: '16px', textAlign: 'center' }}
-          ></i>
-          {label}
-        </span>
-        <i className="fa-solid fa-chevron-right ms-4 text-muted" style={{ fontSize: '0.7rem' }}></i>
-      </button>
-
-      {isOpen && (
-        <div
-          className="dropdown-menu context-menu show shadow position-absolute border p-1"
-          style={{
-            top: '-5px',
-            ...(openLeft
-              ? { right: '100%', left: 'auto', marginRight: '2px' }
-              : { left: '100%', right: 'auto', marginLeft: '2px' }),
-            margin: 0,
-            backgroundColor: 'var(--app-surface)',
-            minWidth: '170px',
-          }}
-        >
-          <button
-            className="dropdown-item fw-semibold rounded py-1"
-            style={{ fontSize: '0.85rem' }}
-            onClick={() => handleAction('copy')}
-          >
-            <i className="fa-solid fa-copy me-2" style={{ width: '16px', textAlign: 'center' }}></i>{' '}
-            {t('copyUrl')}
-          </button>
-          <button
-            className="dropdown-item fw-semibold rounded py-1"
-            style={{ fontSize: '0.85rem' }}
-            onClick={() => handleAction('tab')}
-          >
-            <i
-              className="fa-solid fa-arrow-up-right-from-square me-2"
-              style={{ width: '16px', textAlign: 'center' }}
-            ></i>{' '}
-            {t('newTab')}
-          </button>
-          <button
-            className="dropdown-item fw-semibold rounded py-1"
-            style={{ fontSize: '0.85rem' }}
-            onClick={() => handleAction('window')}
-          >
-            <i
-              className="fa-solid fa-window-restore me-2"
-              style={{ width: '16px', textAlign: 'center' }}
-            ></i>{' '}
-            {t('newWindow')}
-          </button>
-        </div>
-      )}
-    </div>
-  );
-};
 
 /**
  * Builds the image context menu.
@@ -164,7 +67,7 @@ const ContextMenu = ({ x, y, img, onClose, onOpenImage, hostname }) => {
 
   /**
    * Menu structure.
-   * @type {Array<{ id: string, icon: string, label: string, url: string }>} - Related actions grouped by destination.
+   * @type {Array<{ id: string, icon: string, label: string, url: string, tabUrl?:string }>} - Related actions grouped by destination.
    */
   const groups = [
     { id: 'appImage', icon: 'fa-solid fa-image', label: t('imagePage'), url: appImageUrl },
@@ -173,6 +76,7 @@ const ContextMenu = ({ x, y, img, onClose, onOpenImage, hostname }) => {
       icon: 'fa-solid fa-globe',
       label: t('boardImage'),
       url: booruImageUrl,
+      tabUrl: appImageUrl,
     },
     {
       id: 'fullImage',
@@ -203,6 +107,7 @@ const ContextMenu = ({ x, y, img, onClose, onOpenImage, hostname }) => {
       icon: 'fa-solid fa-user-circle',
       label: t('boardAuthor'),
       url: booruProfileUrl,
+      tabUrl: appProfileUrl,
     });
   }
 
@@ -210,12 +115,15 @@ const ContextMenu = ({ x, y, img, onClose, onOpenImage, hostname }) => {
    * Horizontal placement.
    * @type {boolean} - Whether to expand toward the left.
    */
-  const openLeft = x > window.innerWidth - 380;
+  const openLeft = x > window.innerWidth - 410;
   /**
    * Horizontal offset.
    * @type {number} - Menu position adjusted to the viewport.
    */
-  const safeX = Math.min(x, window.innerWidth - 220);
+  const safeX = Math.min(
+    openLeft && window.innerWidth >= 410 ? Math.max(x, 180) : x,
+    window.innerWidth - 230,
+  );
 
   /**
    * Menu height estimate.
@@ -255,7 +163,7 @@ const ContextMenu = ({ x, y, img, onClose, onOpenImage, hostname }) => {
   const lastActionStr = localStorage.getItem(ACTION_KEY);
   /**
    * Previous choice.
-   * @type {{ groupId: string, actionType: string, group: { id: string, icon: string, label: string, url: string } } | null} - Last action available for reuse.
+   * @type {{ groupId: string, actionType: string, group: { id: string, icon: string, label: string, url: string, tabUrl?:string } } | null} - Last action available for reuse.
    */
   let lastAction = null;
 
@@ -268,7 +176,7 @@ const ContextMenu = ({ x, y, img, onClose, onOpenImage, hostname }) => {
       const parsed = JSON.parse(lastActionStr);
       /**
        * Matching section.
-       * @type {{ id: string, icon: string, label: string, url: string } | undefined} - Menu group containing the saved action.
+       * @type {{ id: string, icon: string, label: string, url: string, tabUrl?:string } | undefined} - Menu group containing the saved action.
        */
       const targetGroup = groups.find((g) => g.id === parsed.groupId);
       if (targetGroup && targetGroup.url) {
@@ -346,7 +254,7 @@ const ContextMenu = ({ x, y, img, onClose, onOpenImage, hostname }) => {
                 const url = lastAction.group.url;
 
                 if (type === 'copy') navigator.clipboard.writeText(url);
-                if (type === 'tab') openTab(url);
+                if (type === 'tab') openTab(url, img.booruUrl, lastAction.group.tabUrl);
                 if (type === 'window')
                   open(url, '_blank', 'width=900,height=600,noopener,noreferrer');
 
@@ -397,7 +305,9 @@ const ContextMenu = ({ x, y, img, onClose, onOpenImage, hostname }) => {
             id={group.id}
             icon={group.icon}
             label={group.label}
+            board={img.booruUrl}
             url={group.url}
+            tabUrl={group.tabUrl}
             openLeft={openLeft}
             onActionRecord={handleActionRecord}
             onClose={onClose}

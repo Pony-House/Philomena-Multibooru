@@ -1,6 +1,5 @@
 import { t } from '../../i18n.js';
-import { logger } from '../../Console.mjs';
-import { fetchPhilomena, throwApiError } from './Philomena.js';
+import { BoardHttpError, boardErrorMessage, fetchPhilomena, throwApiError } from './Philomena.js';
 
 /**
  * Represents a social or external link attached to a user's profile.
@@ -43,9 +42,10 @@ import { fetchPhilomena, throwApiError } from './Philomena.js';
  * Fetches and parses a user's profile data from the specified booru.
  * @param {string} booruUrl The base URL of the booru.
  * @param {number|string} userId The ID of the user to retrieve.
+ * @param {(message:string)=>void} [onFailure] - Report errors other than a missing resource to the route.
  * @returns {Promise<UserProfileData|null>} The formatted profile data or null on failure.
  */
-export const fetchProfile = async (booruUrl, userId) => {
+export const fetchProfile = async (booruUrl, userId, onFailure) => {
   try {
     const result = await fetchPhilomena(booruUrl, `profiles/${userId}`, '');
     if (!result) return null;
@@ -122,7 +122,9 @@ export const fetchProfile = async (booruUrl, userId) => {
       awards: user.awards,
     };
   } catch (error) {
-    logger.error('Failed to fetch profile:', error);
+    if (!(error instanceof BoardHttpError && error.status === 404))
+      onFailure?.(boardErrorMessage(error, ''));
+
     return null;
   }
 };
