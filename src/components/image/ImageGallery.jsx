@@ -511,6 +511,7 @@ export const Image = ({ img, className, onOpenImage }) => {
   return (
     <>
       <div
+        data-gallery-image={`${img.booruUrl}_${img.id}`}
         className="card h-100 shadow-sm border-0 interaction-card"
         style={{ backgroundColor: 'var(--app-surface)' }}
         onPointerEnter={(event) => {

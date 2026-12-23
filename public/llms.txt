@@ -1,6 +1,6 @@
 # Philomena Multi-Booru
 
-> A browser-based gallery viewer that searches multiple Philomena-compatible image boards in one interface. The boards supply the media and API data. Hover over a gallery card to see the source board, uploader and full tag list. Settings lets you disable this panel or adjust its delay from 0 to 5 seconds (default 1 second). Gallery cards show GIF previews of videos with a play icon and a Video label. Playback is available in the viewer.
+> A browser-based gallery viewer that searches multiple Philomena-compatible image boards in one interface. The boards supply the media and API data. Hover over a gallery card to see the source board, uploader and full tag list. Settings lets you disable this panel or adjust its delay from 0 to 5 seconds (default 1 second). Gallery cards show GIF previews of videos with a play icon and a Video label. Playback is available in the viewer. Press Escape or click Back to return to the gallery at the image currently in view.
 
 ## Project documentation
 

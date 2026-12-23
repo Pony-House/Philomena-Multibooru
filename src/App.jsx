@@ -178,6 +178,10 @@ const App = () => {
   const router = useRef(null);
 
   /** @type {Ref<boolean>} */
+  /** @type {Ref<string | null>} */
+  const galleryPath = useRef(null);
+  /** @type {Ref<string | null>} */
+  const returnToCard = useRef(null);
   const hasSynced = useRef(false);
 
   /** @type {Ref<boolean>} */
@@ -265,7 +269,7 @@ const App = () => {
       useLogColors: true,
       onRouteChanged: () => {
         resetSharedPagination();
-        scrollUp();
+        if (!returnToCard.current) scrollUp();
       },
       onRouteNotFound: () => {
         resetSharedPagination();
@@ -281,6 +285,7 @@ const App = () => {
       setShowNotifications(false);
       setViewingImage(null);
       setViewingProfile(null);
+      if (returnToCard.current) return;
       setSearchQuery('');
       setSortField('created_at');
       setSortDirection('desc');
@@ -306,6 +311,12 @@ const App = () => {
 
     // ROUTE: SEARCH
     router.current.add('/search', async (match) => {
+      // Keep the loaded pages and ordering intact when closing the viewer.
+      if (returnToCard.current) {
+        setIsHomepage(false);
+        setViewingImage(null);
+        return;
+      }
       const q = match.query.get('q') || geString;
       const sf = match.query.get('sf') || 'created_at';
       const sd = match.query.get('sd') || 'desc';
@@ -1055,17 +1066,19 @@ const App = () => {
   const handleNavigateImage = async (direction) => {
     if (!viewingImage) return;
 
+    const matchesImage = (/** @type {ImageResult} */ img) =>
+      img.id === viewingImage.id && img.booruUrl === viewingImage.booruUrl;
     let sourceArray = currentImages;
-    let idx = sourceArray.findIndex((img) => img.id === viewingImage.id);
+    let idx = sourceArray.findIndex(matchesImage);
 
     // Fallbacks if the user opened an image from the sidebar
     if (idx === -1) {
       sourceArray = trendingImages;
-      idx = sourceArray.findIndex((img) => img.id === viewingImage.id);
+      idx = sourceArray.findIndex(matchesImage);
     }
     if (idx === -1) {
       sourceArray = watchedImages;
-      idx = sourceArray.findIndex((img) => img.id === viewingImage.id);
+      idx = sourceArray.findIndex(matchesImage);
     }
 
     // New smart fallback: Fetch the background context and continue the pagination flow!
@@ -1116,7 +1129,7 @@ const App = () => {
         if (newImages.length > 0) {
           setCurrentImages(newImages);
           sourceArray = newImages;
-          idx = sourceArray.findIndex((img) => img.id === viewingImage.id);
+          idx = sourceArray.findIndex(matchesImage);
 
           // If the image shifted pages dynamically on the server, just start at 0
           if (idx === -1) {
@@ -1339,6 +1352,9 @@ const App = () => {
    * @param {ImageResult} img
    */
   const handleOpenImage = (img) => {
+    if (!viewingImage) {
+      galleryPath.current = viewingProfile ? null : location.pathname + location.search;
+    }
     const host = new URL(img.booruUrl).hostname;
     imageCache.set(`${host}_${img.id}`, img);
     router.current.navigate(`/${host}/images/${img.id}`);
@@ -1399,7 +1415,20 @@ const App = () => {
     waitForTrue(() => getDbConnStatus() >= 2 && swManager.isReady).then(() => setIsReady(true));
   }, []);
 
-  // Incomplete page load
+  // Center the current image after the gallery remounts.
+  useEffect(() => {
+    if (viewingImage || !returnToCard.current) return;
+    const frame = requestAnimationFrame(() => {
+      const selector = `[data-gallery-image="${CSS.escape(returnToCard.current)}"]`;
+      returnToCard.current = null;
+      const card =
+        document.querySelector(`.gallery-grid ${selector}`) ?? document.querySelector(selector);
+      if (card) card.scrollIntoView({ block: 'center', behavior: 'instant' });
+      else scrollUp();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [viewingImage]);
+
   if (!isReady)
     return (
       <div
@@ -1414,6 +1443,25 @@ const App = () => {
         </div>
       </div>
     );
+
+  const closeViewer = () => {
+    const origin = galleryPath.current;
+    if (!origin && !currentImages.length) {
+      goToHome();
+      return;
+    }
+
+    const home = origin === '/' && currentPage === 1;
+    const params = new URLSearchParams(origin?.split('?')[1]);
+    if (searchQuery) params.set('q', searchQuery);
+    if (sortField !== 'created_at') params.set('sf', sortField);
+    if (sortDirection !== 'desc') params.set('sd', sortDirection);
+    if (searchMode !== 'api') params.set('mode', searchMode);
+    if (currentPage !== 1 || params.has('page')) params.set('page', String(currentPage));
+
+    returnToCard.current = `${viewingImage.booruUrl}_${viewingImage.id}`;
+    router.current.navigate(home ? '/' : `/search?${params}`);
+  };
 
   /**
    * Back page function
@@ -1720,7 +1768,7 @@ const App = () => {
       ) : viewingImage ? (
         <ImageViewer
           image={viewingImage}
-          onClose={() => backPage()}
+          onClose={closeViewer}
           onSearch={handleSearchSubmit}
           onOpenProfile={handleOpenProfile}
           onOpenImage={handleOpenImage}
