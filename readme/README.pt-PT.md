@@ -34,7 +34,7 @@ A aplicação depende das APIs públicas do Philomena. Só posso adicionar funci
 
 As pesquisas seguem diretamente para os boorus selecionados. Os endereços dos pedidos podem incluir termos de pesquisa e chaves de API. As imagens e os vídeos podem vir de servidores externos. Oculte as credenciais antes de partilhar registos ou capturas de ecrã.
 
-- O navegador guarda registos de pesquisa e preferências em IndexedDB (JsStore) e localStorage. Ajuste a cache de imagens de cada separador em **Definições → Aplicação e armazenamento**. Os limites predefinidos são 48 imagens e 32 MiB. [Armazenamento e privacidade](../public/project.md#storage-and-privacy)
+- O navegador guarda registos de pesquisa e preferências em IndexedDB (JsStore) e localStorage. Ajuste a cache de imagens de cada separador em **Definições → Aplicação e armazenamento**. Os limites predefinidos são 50 imagens e 32 MiB. [Armazenamento e privacidade](../public/project.md#storage-and-privacy)
 - **[Biblioteca offline · OPFS](../public/project.md#offline-library-opfs)** — Guardar offline · Guardar originais ao abrir (requer armazenamento persistente) · 100 MB / Sem limite da aplicação.
 - As suas chaves de API ficam guardadas no navegador e a responsabilidade por protegê-las é sua. Cuide da segurança do navegador e do dispositivo e nunca partilhe dados exportados que contenham as suas chaves.
 

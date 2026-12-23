@@ -1,14 +1,34 @@
-import { useEffect, useRef, useState } from 'react';
-import { requestImage } from '../../services/imageMemory.js';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  isImageMemoryEnabled,
+  requestImage,
+  subscribeImageMemory,
+} from '../../services/imageMemory.js';
 
 const transparentPixel =
   'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
 /**
- * Displays an image through the shared loader.
- * @param {import('react').ComponentPropsWithoutRef<'img'> & {blankWhileLoading?: boolean}} props - Image attributes and source URL.
+ * Native image attributes with an optional viewer placeholder.
+ * @typedef {import('react').ComponentPropsWithoutRef<'img'> & {blankWhileLoading?: boolean}} ImageProps - Set blankWhileLoading to hide the image until the shared loader supplies a URL.
  */
-export function ManagedImage({ src, loading, blankWhileLoading, ...props }) {
+
+/**
+ * Uses browser loading directly when image memory is disabled.
+ * @param {ImageProps} props - Image attributes and placeholder preference.
+ */
+export function ManagedImage(props) {
+  const enabled = useSyncExternalStore(subscribeImageMemory, isImageMemoryEnabled);
+  if (enabled) return <CachedImage {...props} />;
+  const { blankWhileLoading, ...attributes } = props;
+  return <img {...attributes} />;
+}
+
+/**
+ * Releases the shared image when offscreen or unmounted.
+ * @param {ImageProps} props - Image attributes and placeholder preference.
+ */
+function CachedImage({ src, loading, blankWhileLoading, ...props }) {
   const ref = useRef(
     /** Visibility target. @type {HTMLImageElement|null} - Image element tracked by the observer. */ (
       null

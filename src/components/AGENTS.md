@@ -13,6 +13,6 @@ Use [localized dialogs](../dialogs.js) for alerts and confirmations. The `player
 
 [ReactRouter.jsx](utils/ReactRouter.jsx) coordinates worker registration and favicon updates. App owns route handling. Clean up timers, listeners and pending media requests when switching views.
 
-Use [ManagedImage.jsx](utils/ManagedImage.jsx) for images, including avatars and comment previews. Use lazy loading for fixed-size slots so releasing an offscreen source preserves layout. Check scrolling, zoom, navigation and hosts that block cross-origin fetch.
+Use [ManagedImage.jsx](utils/ManagedImage.jsx) for images, including avatars and comment previews. Verify that disabling image memory passes the original URL and loading attribute directly to the browser. Use lazy loading for fixed-size slots so releasing an offscreen source preserves layout. Check scrolling, zoom, navigation and hosts that block cross-origin fetch.
 
 [Offline.jsx](settings/Offline.jsx) supplies the viewer save button and OPFS settings. Verify offline previews, filtered deletion across pages and updates between tabs with a disposable profile.

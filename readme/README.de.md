@@ -34,7 +34,7 @@ Die App hängt vollständig von den öffentlichen Philomena-APIs ab. Ich kann nu
 
 Suchanfragen gehen direkt an die ausgewählten Boorus. Die URLs können Suchbegriffe und API-Schlüssel enthalten. Bilder und Videos können von externen Servern stammen. Schwärze Zugangsdaten, bevor du Protokolle oder Screenshots teilst.
 
-- Der Browser speichert Suchdaten und Einstellungen in IndexedDB (JsStore) und localStorage. Den Bildcache pro Tab konfigurierst du unter **Einstellungen → App und Speicher**. Standardmäßig gelten 48 Bilder und 32 MiB als Obergrenzen. [Speicher und Datenschutz](../public/project.md#storage-and-privacy)
+- Der Browser speichert Suchdaten und Einstellungen in IndexedDB (JsStore) und localStorage. Den Bildcache pro Tab konfigurierst du unter **Einstellungen → App und Speicher**. Standardmäßig gelten 50 Bilder und 32 MiB als Obergrenzen. [Speicher und Datenschutz](../public/project.md#storage-and-privacy)
 - **[Offline-Bibliothek · OPFS](../public/project.md#offline-library-opfs)** — Offline speichern · Originale beim Öffnen speichern (dauerhafter Speicher erforderlich) · 100 MB / Kein App-Limit.
 - Deine API-Schlüssel liegen im Browser. Du bist für ihre Sicherheit verantwortlich. Schütze Browser und Gerät und teile niemals exportierte Daten, die Schlüssel enthalten.
 
