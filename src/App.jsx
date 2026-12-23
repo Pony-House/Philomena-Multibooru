@@ -1662,29 +1662,26 @@ const App = () => {
                             className="dropdown-item d-flex align-items-center justify-content-between gap-2 px-3"
                           >
                             {/* Main toggle area for the Booru selection */}
-                            <div
+                            <label
                               className="d-flex align-items-center gap-2 flex-grow-1"
                               style={{ cursor: 'pointer' }}
-                              onClick={(e) => {
-                                e.preventDefault();
-                                if (isVisible) {
-                                  setVisibleBoorus(
-                                    visibleBoorus.filter((url) => url !== acc.booruUrl),
-                                  );
-                                } else {
-                                  setVisibleBoorus([...visibleBoorus, acc.booruUrl]);
-                                }
-                              }}
                             >
                               <input
                                 type="checkbox"
                                 className="form-check-input m-0"
                                 style={{ cursor: 'pointer' }}
                                 checked={isVisible}
-                                readOnly
+                                onChange={(event) => {
+                                  const checked = event.currentTarget.checked;
+                                  setVisibleBoorus((current) =>
+                                    checked
+                                      ? [...current, acc.booruUrl]
+                                      : current.filter((url) => url !== acc.booruUrl),
+                                  );
+                                }}
                               />
                               <span className="text-truncate">{booruHostname}</span>
-                            </div>
+                            </label>
 
                             {/* Direct external link to the Booru instance */}
                             <a
