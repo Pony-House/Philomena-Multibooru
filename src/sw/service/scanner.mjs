@@ -40,7 +40,7 @@ tinySw.addMessageListener('REQUEST_START_SCANNER', async ({ clientId, data, repl
 
   if (isDuplicate || activeScanners.has(clientId)) {
     reply('SCANNER_DUPLICATE_QUERY');
-  } else if (activeScanners.size > 3) {
+  } else if (activeScanners.size >= 3) {
     reply('SCANNER_LIMIT_REACHED');
   } else {
     activeScanners.set(clientId, queryKey);

@@ -2,21 +2,29 @@ import { useState, useEffect, useRef } from 'react';
 import { logger } from '../../Console.mjs';
 import { searchImagesApi } from '../../services/api/Images.js';
 import { geString, parseQueryResults } from '../../queries/globalTags.js';
+import { runScanner } from './scannerLock.js';
 import { swManager } from '../../sw/browser/sw.mjs';
+
+// Browser timers use a signed 32-bit delay in milliseconds.
+const maxMinutes = Math.floor(2147483647 / 60000);
+/** @param {number} value */
+const clampMinutes = (value) =>
+  Number.isFinite(value) ? Math.min(maxMinutes, Math.max(30, Math.floor(value))) : 30;
+const readPermission = () =>
+  typeof Notification === 'undefined' ? 'unsupported' : Notification.permission;
 
 /**
  * @param {{ accounts: import('../../services/api/System.js').Account[], visibleBoorus: string[], onClose: () => void, onGoHome: () => void }} props
  * @returns {import('react').JSX.Element}
  */
 export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }) => {
-  /** @type {UseStateTemplate<NotificationPermission>} */
-  const [permission, setPermission] = useState(Notification.permission);
+  const [permission, setPermission] = useState(readPermission);
 
   /** @type {UseStateTemplate<number>} */
   const [intervalMinutes, setIntervalMinutes] = useState(() => {
     /** @type {string | null} */
     const saved = localStorage.getItem('app_notifInterval');
-    return saved ? Math.max(30, parseInt(saved, 10)) : 30;
+    return clampMinutes(Number(saved));
   });
 
   /** @type {UseStateTemplate<'app' | 'booru'>} */
@@ -51,12 +59,21 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
   const [lastChecked, setLastChecked] = useState(/** @type {Date | null} */ (null));
 
   /** @type {UseStateTemplate<string>} */
-  const [swError, setSwError] = useState('');
+  const [scanError, setScanError] = useState('');
 
   /** @type {UseStateTemplate<boolean>} */
-  const [isWaitingSw, setIsWaitingSw] = useState(false);
+  const [isStarting, setIsStarting] = useState(false);
 
-  const lastSeenIds = useRef(/** @type {Record<string, number>} */ ({}));
+  const session = useRef(/** @type {AbortController | null} */ (null));
+  const hasBoard = accounts.some((account) => visibleBoorus.includes(account.booruUrl));
+  const query = parseQueryResults(
+    searchType === 'custom'
+      ? customQuery.trim()
+      : searchType === 'watched'
+        ? 'my:watched'
+        : geString,
+  );
+  const canStart = hasBoard && (searchType !== 'custom' || !!customQuery.trim());
 
   useEffect(() => {
     localStorage.setItem('app_notifInterval', intervalMinutes.toString());
@@ -79,77 +96,51 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
   }, [customQuery]);
 
   useEffect(() => {
-    const onScannerLimit = () => {
-      setSwError('Security lock: A maximum of 3 tabs can run the scanner simultaneously.');
-      setIsActive(false);
-      setIsWaitingSw(false);
-    };
-
-    const onScannerDuplicate = () => {
-      setSwError('Security lock: Another tab is already running a scanner with this exact query.');
-      setIsActive(false);
-      setIsWaitingSw(false);
-    };
-
-    const onScannerStart = () => {
-      setIsActive(true);
-      setSwError('');
-      setIsWaitingSw(false);
-    };
-
-    const onScannerStop = () => {
-      setIsActive(false);
-      setIsWaitingSw(false);
-    };
-
-    swManager.on('SCANNER_LIMIT_REACHED', onScannerLimit);
-    swManager.on('SCANNER_DUPLICATE_QUERY', onScannerDuplicate);
-    swManager.on('SCANNER_STARTED', onScannerStart);
-    swManager.on('SCANNER_STOPPED', onScannerStop);
-
+    const refresh = () => setPermission(readPermission());
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
     return () => {
-      swManager.off('SCANNER_LIMIT_REACHED', onScannerLimit);
-      swManager.off('SCANNER_DUPLICATE_QUERY', onScannerDuplicate);
-      swManager.off('SCANNER_STARTED', onScannerStart);
-      swManager.off('SCANNER_STOPPED', onScannerStop);
+      session.current?.abort();
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
     };
   }, []);
 
   useEffect(() => {
-    return () => {
-      if (isActive) {
-        swManager.emitMessage('STOP_SCANNER');
-      }
-    };
-  }, [isActive]);
+    if (permission !== 'granted' || !canStart) session.current?.abort();
+  }, [permission, canStart]);
 
-  /** @returns {Promise<void>} */
   const requestPermission = async () => {
-    /** @type {NotificationPermission} */
-    const result = await Notification.requestPermission();
-    setPermission(result);
+    setScanError('');
+    try {
+      setPermission(await Notification.requestPermission());
+    } catch {
+      setScanError('Could not request permission. Check your browser settings.');
+    }
   };
 
-  /** @returns {void} */
-  const toggleScanner = () => {
-    setIsWaitingSw(true);
-
-    if (!isActive) {
-      if (swManager.isSwAvailable) {
-        /** @type {string} */
-        const queryKey = searchType === 'custom' ? `custom|${customQuery}` : searchType;
-        swManager.emitMessage('REQUEST_START_SCANNER', { queryKey });
-      } else {
+  const toggleScanner = async () => {
+    if (session.current) {
+      session.current.abort();
+      return;
+    }
+    const controller = new AbortController();
+    session.current = controller;
+    setIsStarting(true);
+    setLastChecked(null);
+    setScanError('');
+    try {
+      await runScanner(query, controller.signal, () => {
         setIsActive(true);
-        setIsWaitingSw(false);
-      }
-    } else {
-      if (swManager.isSwAvailable) {
-        swManager.emitMessage('STOP_SCANNER');
-      } else {
-        setIsActive(false);
-        setIsWaitingSw(false);
-      }
+        setIsStarting(false);
+      });
+    } catch (error) {
+      if (!controller.signal.aborted)
+        setScanError(error instanceof Error ? error.message : 'Unable to start scanning.');
+    } finally {
+      session.current = null;
+      setIsActive(false);
+      setIsStarting(false);
     }
   };
 
@@ -160,6 +151,8 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
    * @returns {void}
    */
   const sendNotification = (booruUrl, title, body) => {
+    if (readPermission() !== 'granted') return;
+    const notification = new Notification(title, { body, icon: '/icon/512.png', silent: true });
     if (enableSound) {
       try {
         /** @type {HTMLAudioElement} */
@@ -169,11 +162,6 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
         logger.error('Failed to play notification sound:', err);
       }
     }
-
-    if (Notification.permission !== 'granted') return;
-
-    /** @type {Notification} */
-    const notification = new Notification(title, { body, icon: '/icon/512.png' });
 
     /**
      * @param {Event} e
@@ -192,84 +180,70 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
   };
 
   useEffect(() => {
-    if (!isActive || permission !== 'granted') return;
-
+    const scan = session.current;
+    if (!isActive || !scan || permission !== 'granted') return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const cancel = () => controller.abort();
+    scan.signal.addEventListener('abort', cancel, { once: true });
+    const selected = accounts.filter((account) => visibleBoorus.includes(account.booruUrl));
+    /** @type {Map<string, number>} */
+    const lastSeen = new Map();
+    /** @type {ReturnType<typeof setTimeout> | undefined} */
+    let timer;
     const checkNewImages = async () => {
-      if (visibleBoorus.length === 0 || accounts.length === 0) return;
-
-      /** @type {import('../../services/api/System.js').Account[]} */
-      const activeAccounts = accounts.filter((a) => visibleBoorus.includes(a.booruUrl));
-
-      /** @type {string} */
-      const query =
-        searchType === 'custom' ? customQuery : searchType === 'watched' ? 'my:watched' : geString;
-
-      for (const acc of activeAccounts) {
+      if (signal.aborted || scan.signal.aborted) return;
+      if (readPermission() !== 'granted') {
+        setPermission(readPermission());
+        return;
+      }
+      const failures = [];
+      for (const acc of selected) {
+        const host = new URL(acc.booruUrl).hostname;
         try {
           const data = await searchImagesApi(
             acc.booruUrl,
             acc.apiKey,
-            parseQueryResults(query),
+            query,
             1,
             1,
             'desc',
             'created_at',
+            undefined,
+            signal,
           );
-
-          if (data && data.images && data.images.length > 0) {
-            /** @type {any} */
-            const latestImage = data.images[0];
-
-            /** @type {string} */
-            const trackerKey = `${acc.booruUrl}_${searchType}`;
-
-            /** @type {number | undefined} */
-            const previousId = lastSeenIds.current[trackerKey];
-
-            if (previousId && latestImage.id > previousId) {
-              /** @type {string} */
-              const booruName = new URL(acc.booruUrl).hostname;
-
-              /** @type {string} */
-              let title = `New Images on ${booruName}!`;
-              /** @type {string} */
-              let body = `Yay! Fresh new images have just landed in the gallery!`;
-
-              if (searchType === 'watched') {
-                title = `New Watched Images on ${booruName}!`;
-                body = `Yaaaaaaay! Fresh new images have just landed in the gallery matching your watched tags!`;
-              } else if (searchType === 'custom') {
-                body = `Yaaaaaaay! Fresh new images matching your custom query have landed!`;
-              }
-
-              sendNotification(acc.booruUrl, title, body);
-
-              // Tell the Service Worker to broadcast the alert icon to all tabs
-              swManager.emitMessage('FAVICON_UPDATE', { icon: 'alert' });
-            }
-
-            lastSeenIds.current[trackerKey] = latestImage.id;
+          if (signal.aborted) return;
+          const latest = data.images[0]?.id ?? 0;
+          const previous = lastSeen.get(acc.booruUrl);
+          lastSeen.set(acc.booruUrl, Math.max(previous ?? 0, latest));
+          if (previous !== undefined && latest > previous) {
+            sendNotification(
+              acc.booruUrl,
+              `New images on ${host}`,
+              searchType === 'watched'
+                ? 'New images match your watched tags.'
+                : searchType === 'custom'
+                  ? 'New images match your custom query.'
+                  : 'New images are available in the gallery.',
+            );
+            if (swManager.isSwAvailable) swManager.emitMessage('FAVICON_UPDATE', { icon: 'alert' });
           }
-        } catch (error) {
-          logger.error(`Failed to check notifications for ${acc.booruUrl}:`, error);
+        } catch {
+          if (signal.aborted) return;
+          failures.push(host);
         }
       }
-
+      setScanError(failures.length ? 'Could not check or notify for: ' + failures.join(', ') : '');
       setLastChecked(new Date());
+      timer = setTimeout(checkNewImages, clampMinutes(intervalMinutes) * 60000);
     };
-
-    // Check immediately when activated, so we have a baseline ID
     checkNewImages();
-
-    // Set the interval
-    /** @type {number} */
-    const ms = Math.max(30, intervalMinutes) * 60 * 1000;
-
-    /** @type {NodeJS.Timeout} */
-    const intervalId = setInterval(checkNewImages, ms);
-
-    return () => clearInterval(intervalId);
-  }, [isActive, intervalMinutes, permission, visibleBoorus, accounts, searchType, customQuery]);
+    return () => {
+      clearTimeout(timer);
+      scan.signal.removeEventListener('abort', cancel);
+      cancel();
+    };
+  }, [isActive, intervalMinutes, permission, visibleBoorus, accounts, query, searchType]);
 
   /**
    * @param {import('react').ChangeEvent<HTMLInputElement>} e
@@ -283,7 +257,7 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
   };
 
   const enforceMinimum = () => {
-    if (intervalMinutes < 30) setIntervalMinutes(30);
+    setIntervalMinutes(clampMinutes(intervalMinutes));
   };
 
   return (
@@ -300,6 +274,16 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
         </div>
         <h2 className="fw-bold mb-4">Notifications Mode</h2>
 
+        {permission === 'unsupported' && (
+          <div role="alert" className="alert alert-warning">
+            Notifications are unavailable in this browser or connection.
+          </div>
+        )}
+        {!hasBoard && (
+          <div role="status" className="alert alert-info">
+            Add an active board in Settings and select it in the gallery to start scanning.
+          </div>
+        )}
         {permission === 'denied' && (
           <div className="alert alert-danger fw-semibold small mb-4">
             You have denied notification permissions. Please click the padlock icon in your
@@ -318,9 +302,9 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
           </div>
         )}
 
-        {swError && (
+        {scanError && (
           <div className="alert alert-danger py-2 px-3 text-sm fw-bold" role="alert">
-            {swError}
+            {scanError}
           </div>
         )}
 
@@ -333,9 +317,9 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
             onChange={(e) =>
               setSearchType(/** @type {'default' | 'watched' | 'custom'} */ (e.target.value))
             }
-            disabled={isActive || isWaitingSw}
+            disabled={isActive || isStarting}
           >
-            <option value="default">Default Gallery (*)</option>
+            <option value="default">Default Gallery ({geString})</option>
             <option value="watched">Watched List (my:watched)</option>
             <option value="custom">Custom Query</option>
           </select>
@@ -350,7 +334,7 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
               style={{ backgroundColor: 'var(--app-bg)', color: 'var(--app-text)' }}
               value={customQuery}
               onChange={(e) => setCustomQuery(e.target.value)}
-              disabled={isActive || isWaitingSw}
+              disabled={isActive || isStarting}
               placeholder="Ex: pony AND pudding"
             />
             <div className="form-text text-danger small mt-2 fw-bold">
@@ -372,7 +356,8 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
               onChange={handleIntervalChange}
               onBlur={enforceMinimum}
               min="30"
-              disabled={isActive || isWaitingSw}
+              max={maxMinutes}
+              disabled={isActive || isStarting}
             />
           </div>
           <div className="form-text small" style={{ color: 'var(--app-text)' }}>
@@ -387,7 +372,7 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
             style={{ backgroundColor: 'var(--app-bg)', color: 'var(--app-text)' }}
             value={clickAction}
             onChange={(e) => setClickAction(/** @type {'app' | 'booru'} */ (e.target.value))}
-            disabled={isActive || isWaitingSw}
+            disabled={isActive || isStarting}
           >
             <option value="app">Open in App Homepage</option>
             <option value="booru">Open natively in the Booru</option>
@@ -402,7 +387,7 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
               id="enableSoundSwitch"
               checked={enableSound}
               onChange={(e) => setEnableSound(e.target.checked)}
-              disabled={isActive || isWaitingSw}
+              disabled={isActive || isStarting}
             />
             <label className="form-check-label fw-bold" htmlFor="enableSoundSwitch">
               Play Sound Alert
@@ -414,9 +399,9 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
           <button
             className={`btn fw-bold w-100 py-2 ${isActive ? 'btn-danger' : 'btn-success'}`}
             onClick={toggleScanner}
-            disabled={isWaitingSw}
+            disabled={isStarting || (!isActive && !canStart)}
           >
-            {isWaitingSw ? (
+            {isStarting ? (
               <>
                 <span
                   className="spinner-border spinner-border-sm me-2"
@@ -460,11 +445,7 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
 
         <hr className="my-4" style={{ borderColor: 'var(--app-border)' }} />
 
-        <button
-          className="btn btn-outline-secondary btn-sm fw-bold w-100"
-          onClick={onClose}
-          disabled={isWaitingSw}
-        >
+        <button className="btn btn-outline-secondary btn-sm fw-bold w-100" onClick={onClose}>
           Close Notifications Mode
         </button>
       </div>

@@ -734,7 +734,12 @@ const App = () => {
         setIsDbReady(true);
       }
 
-      if (!showSettings && !showNotifications && isDbReady && !hasSynced.current) {
+      if (
+        !showSettings &&
+        (!showNotifications || isFirstLoad.current) &&
+        isDbReady &&
+        !hasSynced.current
+      ) {
         hasSynced.current = true;
         setIsSearching(true);
 
@@ -1277,11 +1282,6 @@ const App = () => {
     hasSynced.current = false;
   };
 
-  const handleCloseNotifications = () => {
-    setShowNotifications(false);
-    hasSynced.current = false;
-  };
-
   /**
    * Submits the search query.
    *
@@ -1473,6 +1473,11 @@ const App = () => {
   const backPage = async (alternativeCallback = () => goToHome()) => {
     const result = router.current ? await router.current.back() : false;
     if (!result) alternativeCallback();
+  };
+
+  const closeNotifications = () => {
+    if (window.history.state?.fromGallery) backPage();
+    else goToHome();
   };
 
   // Page loaded
@@ -1704,6 +1709,7 @@ const App = () => {
 
                 <button
                   disabled={showSettings}
+                  data-bs-dismiss="offcanvas"
                   className={`btn btn-sm text-nowrap w-100 w-lg-auto me-lg-2 mb-2 mb-lg-0 fw-bold ${showNotifications ? 'btn-warning' : 'btn-outline-warning'}`}
                   onClick={() => {
                     if (is404) return open('/notifications', '_self');
@@ -1711,8 +1717,9 @@ const App = () => {
                     if (!showNotifications) {
                       setShowSettings(false);
                     }
-                    if (!showNotifications) router.current?.navigate('/notifications');
-                    else backPage();
+                    if (!showNotifications)
+                      router.current?.navigate('/notifications', { fromGallery: true });
+                    else closeNotifications();
                   }}
                 >
                   {showNotifications ? (
@@ -1753,7 +1760,7 @@ const App = () => {
         <NotificationsMode
           accounts={connectedAccounts || []}
           visibleBoorus={visibleBoorus}
-          onClose={handleCloseNotifications}
+          onClose={closeNotifications}
           onGoHome={goToHome}
         />
       ) : showSettings ? (

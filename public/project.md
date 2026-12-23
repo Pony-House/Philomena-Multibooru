@@ -26,7 +26,10 @@ Local favorites are separate from favorites on a board account. A local search c
 - **Gallery cards** show the source board, uploader and full tag list on hover. In Settings, disable this panel or set the delay from 0 to 5 seconds. The default is 1 second.
 - **Images and videos** open in the viewer when in-app viewing is enabled. Video cards use animated GIF previews with a play icon and a Video label. Playback settings include autoplay, mute and loop. After moving between results, press Escape or click Back to return to the current card.
 - **Profiles and discovery** let you explore uploaders, comments and recommended images. Settings include options for in-app profile viewing, recommendations and theme colors.
-- **Notifications** periodically check for new results from the default search, a watched list or a custom query. Allow browser notifications and keep the Notifications page open. Watched lists depend on the board account.
+- **Notifications** periodically check for new results from the default search, a watched list or a custom query. Select at least one active board, allow browser notifications and choose **Start Scanning**. Watched lists depend on the board account.
+  - The first check records the latest result on each board without sending alerts. Later checks run at intervals of at least 30 minutes, including when the first search found no matches.
+  - Keep the Notifications page open. Stopping a scan or leaving the page cancels pending checks. Starting again establishes a new baseline.
+  - When the browser can coordinate tabs, up to three tabs can scan different queries at once. A second tab cannot scan the same query.
 
 ## Links and routes
 
