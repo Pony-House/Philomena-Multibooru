@@ -1,13 +1,24 @@
 # Philomena Multi-Booru
 
-> A browser-based gallery viewer that searches multiple Philomena-compatible image boards in one interface. The boards supply the media and API data. Hover over a gallery card to see the source board, uploader and full tag list. Settings lets you disable this panel or adjust its delay from 0 to 5 seconds (default 1 second). Gallery cards show GIF previews of videos with a play icon and a Video label. Playback is available in the viewer. Press Escape or click Back to return to the gallery at the image currently in view.
+> A browser-based gallery for searching multiple Philomena-compatible image boards, including Derpibooru. Users choose which boards to query, browse combined results, view images and videos, and search favorites saved in their browser.
 
-## Project documentation
+Start with the product guide for questions about the app. The guide and this index are static text files readable without JavaScript.
 
-- [Product guide](/project.md): Features, search flow, routes, privacy and limitations. Read this without running the app.
-- [Web app manifest](/manifest.json): Installable app identity, icons and display settings.
+## Product guide
 
-## Source and development
+- [Getting started](/project.md#getting-started) covers board setup, anonymous access and API keys.
+- [Search and results](/project.md#search-and-results) explains remote searches, local favorites, pagination and partial failures.
+- [Gallery and notifications](/project.md#gallery-and-notifications) covers previews, playback, profiles and when alerts run.
+- [Links and routes](/project.md#links-and-routes) documents the app's URL parameters and board-specific identifiers.
+- [Storage and privacy](/project.md#storage-and-privacy) describes browser data, external requests, backups and cache settings.
 
-- [Repository](https://github.com/JasminDreasond/Philomena-Multibooru): Source, README, license and release history.
-- [Contributor guide](https://github.com/JasminDreasond/Philomena-Multibooru/blob/HEAD/AGENTS.md): Code map, development commands and verification steps.
+## Interpreting results
+
+The site serves a static web app. Its routes open interactive views and do not provide a public search API. Live results come from the user's selected boards. A search link cannot reproduce another browser's accounts, filters or local favorites. Identify an image by both its board hostname and numeric ID. Never include API keys in examples.
+
+## Project references
+
+- [Web app manifest](/manifest.json) lists the app identity, icons and display settings.
+- [Source and setup](https://github.com/JasminDreasond/Philomena-Multibooru) includes the README and license.
+- [Release history](https://github.com/JasminDreasond/Philomena-Multibooru/tree/HEAD/changelog) records changes by version.
+- [Contributor guide](https://github.com/JasminDreasond/Philomena-Multibooru/blob/HEAD/AGENTS.md) maps the codebase and explains verification steps.

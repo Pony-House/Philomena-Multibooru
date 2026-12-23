@@ -4,6 +4,14 @@ Start with [the product guide](public/project.md) for behavior, data boundaries 
 Read [README.md](README.md) for setup and [changelog/](changelog/) for release history.
 Check the working tree before editing and preserve unrelated changes.
 
+## Keep public documentation current
+
+- Review [llms.txt](public/llms.txt) and [project.md](public/project.md) during every task. Update affected content in the same change, without waiting for a separate request. Recheck both against the final diff before finishing.
+- Keep `llms.txt` concise. Summarize the purpose, data sources and limitations, then link to the relevant guide sections and project references. Update its anchors whenever headings move or change.
+- Keep `project.md` accurate for the current app. Document important changes to setup, supported features, defaults, routes and query parameters, board requirements, storage, privacy, external requests and limitations. Verify claims against the implementation. Use English and credential-free examples.
+- Check related README text, `index.html` metadata and the changelog for consistency. Keep internal instructions in the contributor guides. If an internal change leaves the public description accurate, leave the public files unchanged.
+- After documentation changes, build and request `/llms.txt` and `/project.md` from the preview root without JavaScript. Check for HTTP 200, the expected text instead of fallback HTML, and valid local links and section anchors.
+
 ## Keep the changelog current
 
 - Update the changelog as part of every task that adds a feature, changes behavior, fixes a bug or improves development tooling or workflows. Do this without waiting for a separate request.
@@ -38,5 +46,5 @@ Use [package.json](package.json) for tasks and dependencies, [tsconfig.json](tsc
 1. Install with `yarn` using the committed lockfile. Run `yarn dev` (default port 5174).
 2. Exercise the changed flow in a disposable browser profile. For search changes, check empty results, switching pages and browser Back. For settings, reload to verify persistence.
 3. Run `yarn typecheck` to check the app and service worker in strict mode, then run `yarn build`. There is no dedicated test script. Use `yarn preview` to check production behavior, including a direct reload of any changed route. The Pages workflow publishes `dist/`.
-4. Edit sources, never generated bundles. Keep `public/llms.txt`, `public/project.md` and metadata in `index.html` aligned with public behavior. Verify both documents under the preview root return readable text without executing JavaScript. Keep private notes and configuration outside `public/`.
+4. Edit sources, never generated bundles. Follow the public documentation checks above. Keep private notes and configuration outside `public/`.
 5. Before marking each task list complete, run `./node_modules/.bin/prettier --check <paths>` on all supported, non-ignored files created or edited for that list, including the changelog. Use explicit file paths. Avoid `yarn prettier` for verification because it rewrites files across the project. Fix formatting issues introduced by your changes, preserve unrelated edits and rerun the check. Report any remaining failures or blockers.

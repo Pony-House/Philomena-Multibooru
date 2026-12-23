@@ -1,35 +1,57 @@
 # Philomena Multi-Booru
 
-Philomena Multi-Booru is a React web app for browsing several Philomena-based image boards, such as Derpibooru, from one gallery. Users can search by tags, page through results, open images and videos, read comments, view profiles, manage local favorites and customize themes and playback. Hover over a gallery card to see the source board, uploader and full tag list. Settings lets you disable this panel or adjust its delay from 0 to 5 seconds (default 1 second). Gallery cards show GIF previews of videos with a play icon and a Video label. Playback is available in the viewer. Press Escape or click Back to return to the gallery at the image currently in view.
+Philomena Multi-Booru brings several Philomena-compatible image boards, such as Derpibooru, into one gallery. You can search across boards, compare results, watch videos, read comments, explore profiles and keep a collection of local favorites.
 
-## How a search works
+## Getting started
 
-1. The user configures boards in Settings and chooses active accounts.
-2. The browser uses the search query and sorting options to request results from the selected boards through their Philomena APIs.
-3. The app combines results for display and caches data in the browser to support pagination. Local favorites can also be searched locally.
-4. Opening a result identifies the source board as well as the image ID. Two boards can use the same numeric ID for different images.
+1. Open **Settings → Accounts** and enter the URL of a board you trust.
+2. Leave the API key blank for anonymous access, or enter a key issued by that board to use features available to your account. Select **Save Account**.
+3. Repeat for other boards. Choose which active boards to include in the gallery, then enter a tag such as `landscape` in the search bar.
 
-## Data and limitations
+Each board determines which content and account features its API makes available. If a search returns fewer results than expected, check the selected boards, filters and account permissions.
 
-The deployment serves a static web app. Live results depend on the selected boards, their API capabilities, availability, filters and account permissions. A search URL alone cannot reproduce another user's gallery.
+## Search and results
 
-The app uses IndexedDB through JsStore and localStorage for browser-side data such as caches and preferences. Requests to external boards can include search terms and configured API keys. Media loads can also contact external hosts. Treat browser data and account exports as sensitive.
+| Search mode     | Where results come from                                                         | How matching works                                                                                                                                                           |
+| --------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Board search    | The browser requests results from selected boards through their Philomena APIs. | Each board evaluates the query using its supported syntax, filters and permissions.                                                                                          |
+| Local favorites | The app searches records saved in this browser.                                 | A comma-separated list such as `landscape, sunset` matches records containing both tags, ignoring case. An empty local query lists all favorites within the selected boards. |
 
-In Settings → Accounts, you can request persistent storage manually or when saving an API key. Declining still saves the account. Automatic cache cleanup is a separate app setting.
+The app combines board results and caches records in the browser for pagination. If a board request fails, the gallery identifies the affected board and can still show results from other boards. A failed request leaves a gap in the results even when the gallery contains images.
 
-## Navigation
+Local favorites are separate from favorites on a board account. A local search can find a saved record even when its original image or video is no longer available. Loading the media can still require a network connection.
 
-| Application path      | Purpose                  |
-| --------------------- | ------------------------ |
-| `/`                   | Home                     |
-| `/search?q=landscape` | Example tag search       |
-| `/:host/images/:id`   | Image viewer             |
-| `/:host/profiles/:id` | User profile             |
-| `/settings`           | Accounts and preferences |
-| `/notifications`      | Notifications            |
+## Gallery and notifications
 
-The placeholders represent a board host and a board-specific identifier. These paths open JavaScript views. For project research, the [documentation index](/llms.txt) and this guide are static files. The deployment provides no public search API of its own.
+- **Gallery cards** show the source board, uploader and full tag list on hover. In Settings, disable this panel or set the delay from 0 to 5 seconds. The default is 1 second.
+- **Images and videos** open in the viewer when in-app viewing is enabled. Video cards use animated GIF previews with a play icon and a Video label. Playback settings include autoplay, mute and loop. After moving between results, press Escape or click Back to return to the current card.
+- **Profiles and discovery** let you explore uploaders, comments and recommended images. Settings include options for in-app profile viewing, recommendations and theme colors.
+- **Notifications** periodically check for new results from the default search, a watched list or a custom query. Allow browser notifications and keep the Notifications page open. Watched lists depend on the board account.
 
-## Implementation
+## Links and routes
 
-Vite builds the React application and its service worker for static hosting. The [source repository](https://github.com/JasminDreasond/Philomena-Multibooru) includes build instructions, a code map in AGENTS.md and the GNU Affero General Public License v3 text. The repository may contain changes newer than this deployment.
+| Application path                     | Purpose                                                    |
+| ------------------------------------ | ---------------------------------------------------------- |
+| `/`                                  | Home and initial setup                                     |
+| `/search?q=landscape`                | Search selected boards for a tag                           |
+| `/search?mode=local_fav&q=landscape` | Search local favorites for the same tag                    |
+| `/:host/images/:id`                  | Open an image from a specific board                        |
+| `/:host/profiles/:id`                | Open a profile on a specific board                         |
+| `/settings`                          | Manage accounts, filters, storage, appearance and playback |
+| `/notifications`                     | Configure and run notification checks                      |
+
+A search link can specify the query (`q`), sort field (`sf`), direction (`sd`), page (`page`) and mode (`api` or `local_fav`). For example, `/search?q=landscape&sf=score&sd=desc&page=2` requests the second page sorted by descending score. The link omits active accounts, board selection, filters and browser data, so results may differ between users.
+
+Replace `:host` with the configured board's hostname, without the URL scheme, and `:id` with the identifier on that board. Two boards can assign the same numeric ID to different images. Keep both parts when sharing a link.
+
+## Storage and privacy
+
+- **In the browser**, the app uses IndexedDB through JsStore and localStorage for account details, configured API keys, local favorites, cached records and preferences. Clearing site data can remove these records. Use **Settings → App & Storage** to export local favorites before clearing data and to import a saved collection.
+- **Across the network**, the browser sends requests directly to the selected boards. Request URLs can contain search terms and API keys. Images, videos and avatars can load from external hosts. Redact credentials and sensitive queries before sharing logs, screenshots or exports.
+- **Persistent storage** can be requested in **Settings → Accounts** or when saving an API key. Declining still saves the account. The browser decides whether to grant persistence. The app separately controls automatic cache cleanup and the maximum number of cached items. Skipping automatic cleanup requires persistent storage.
+
+## Deployment and source
+
+Vite builds the React app and its service worker for static hosting. The routes above require JavaScript. The deployment provides no public search API of its own. This guide and the [documentation index](/llms.txt) are readable without running the app.
+
+The [source repository](https://github.com/JasminDreasond/Philomena-Multibooru) includes setup instructions, a [code map](https://github.com/JasminDreasond/Philomena-Multibooru/blob/HEAD/AGENTS.md), [release history](https://github.com/JasminDreasond/Philomena-Multibooru/tree/HEAD/changelog) and the GNU Affero General Public License v3. Repository changes may be newer than the deployed app.
