@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import { nodePolyfills } from 'vite-plugin-node-polyfills';
 import react from '@vitejs/plugin-react';
@@ -28,6 +29,17 @@ const manifest = {
 };
 
 export default defineConfig({
+  // tiny-essentials 1.30.15 ships the format but omits its package export.
+  resolve: {
+    alias: {
+      'tiny-essentials/libs/html/loader/formats/TinyImageLoader': fileURLToPath(
+        new URL(
+          './formats/TinyImageLoader.mjs',
+          import.meta.resolve('tiny-essentials/libs/html/loader/TinyMediaLoader'),
+        ),
+      ),
+    },
+  },
   server: {
     port: 5174,
   },

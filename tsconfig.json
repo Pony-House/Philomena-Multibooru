@@ -1,6 +1,11 @@
 {
   "compilerOptions": {
     "strict": true,
+    "paths": {
+      "tiny-essentials/libs/html/loader/formats/TinyImageLoader": [
+        "./node_modules/tiny-essentials/dist/v1/libs/html/loader/formats/TinyImageLoader.d.mts"
+      ]
+    },
     "allowJs": true,
     "checkJs": true,
     "noEmit": true,
