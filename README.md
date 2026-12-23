@@ -1,5 +1,5 @@
 <div align="center">
-<img src="./img/logo/original//transparent.png" height="300" alt="banner" />
+<img src="./img/logo/original/transparent.png" height="300" alt="Philomena Multi-Booru" />
 <p>
     <a href="https://www.patreon.com/JasminDreasond"><img src="https://img.shields.io/badge/donate-patreon-F96854.svg?logo=patreon" alt="Patreon" /></a>
     <a href="https://ko-fi.com/jasmindreasond"><img src="https://img.shields.io/badge/donate-ko%20fi-29ABE0.svg?logo=ko-fi" alt="Ko-Fi" /></a>
@@ -9,6 +9,8 @@
 </div>
 
 # Philomena Multi-Booru 🦄
+
+**🇺🇸 English (United States)** · [🇬🇧 English (United Kingdom)](readme/README.en-GB.md) · [🇧🇷 Português (Brasil)](readme/README.pt-BR.md) · [🇵🇹 Português (Portugal)](readme/README.pt-PT.md) · [🇷🇺 Русский](readme/README.ru.md) · [🇪🇸 Español](readme/README.es.md) · [🇮🇱 עברית](readme/README.he.md) · [🇺🇦 Українська](readme/README.uk.md) · [🇮🇹 Italiano](readme/README.it.md) · [🇫🇷 Français](readme/README.fr.md) · [🇸🇦 العربية](readme/README.ar.md) · [🇨🇳 简体中文](readme/README.zh.md) · [🇹🇼 繁體中文](readme/README.zh-TW.md) · [🇯🇵 日本語](readme/README.ja.md) · [🇰🇷 한국어](readme/README.ko.md) · [🇩🇪 Deutsch](readme/README.de.md) · [🇵🇱 Polski](readme/README.pl.md) · [🇹🇷 Türkçe](readme/README.tr.md) · [🇮🇩 Bahasa Indonesia](readme/README.id.md)
 
 Welcome to **Philomena Multi-Booru**! This is an advanced and highly customizable gallery viewer built specifically to run multiple instances of Derpibooru (and other Philomena-based boorus) in a single, unified interface.
 
@@ -28,53 +30,53 @@ Use [AGENTS.md](AGENTS.md) to navigate the codebase. For project research, start
 
 ## 🚧 Philomena API Limitations
 
-This entire application is built around and strictly limited by the capabilities of the official **Philomena API**. 
+This entire application is built around and strictly limited by the capabilities of the official **Philomena API**.
 
 Because we rely entirely on the endpoints provided by the platform, not every native website feature can be brought into this app right now. However, the project is actively maintained! Whenever the Philomena API receives updates that open the door for new functionalities, they will be implemented here as soon as possible.
 
 ## 🔒 Privacy & Security First
 
-Your data is *yours*. **Philomena Multi-Booru does not collect, track, or send any of your personal information to external servers.** 
+Your preferences and accounts stay in your browser. Searches go directly to the boards you select. Request URLs can include search terms and API keys, and external hosts may serve images and videos. Redact credentials before sharing logs or screenshots.
 
 * **Local Storage:** The app stores search records and preferences in IndexedDB (JsStore) and localStorage. Adjust the separate per-tab image cache in **Settings → App & Storage**. It defaults to 48 images and 32 MiB. See [Storage and privacy](public/project.md#storage-and-privacy) for limits and browser behavior.
 * **API Key Responsibility:** Because your API keys are saved directly within your browser's local environment, keeping them secure is entirely your responsibility. Treat your browser and device security with care, and never share your exported app data if it contains your keys.
 
 ## 🚀 Getting Started
 
-1. Clone this repository:
+1. Clone this repository and enter its directory.
+
 ```bash
 git clone https://github.com/Pony-House/Philomena-Multibooru.git
+cd Philomena-Multibooru
 ```
 
+2. Install the dependencies.
 
-2. Install the dependencies:
 ```bash
 yarn
 ```
 
+3. Start the development server with hot reload.
 
-3. Development mode:
-To run the app with hot-reload for development:
 ```bash
 yarn dev
 ```
 
+4. Build the production site.
 
-4. Building for production:
-To generate a production-ready version of the app:
 ```bash
 yarn build
 ```
 
-
-This command will create a `/dist` folder containing all the optimized website files.
+This command will create a `dist/` folder containing all the optimized website files.
 
 ### 🌐 Deployment Note
 
-The project includes a pre-configured Service Worker at `dist/sw.js`. This script is essential for the application's routing, as it ensures that all URL paths are correctly redirected to `index.html`. This allows the Single Page Application (SPA) to handle deep linking and navigation seamlessly without needing complex server-side rewrites.
+Deploy the contents of `dist/` at the site root over HTTPS. The service worker at `dist/sw.js` handles app routes once active. Configure the host to serve `index.html` for direct visits to app routes. The build includes `404.html` for GitHub Pages.
 
-5. **Final Setup:**
-Open the app in your browser, head to the **Settings** panel, and add your favorite Booru URLs along with your API keys to start syncing!
+### Connect a board
+
+Open **Settings → Accounts** and enter a trusted board URL. Leave the API key blank for anonymous access or enter a key from that board. Select **Save Account**. To change the interface language, go to **Settings → App & Storage → Language**.
 
 ## 🛠️ Built With
 
@@ -85,7 +87,7 @@ Open the app in your browser, head to the **Settings** panel, and add your favor
 
 ### Available tasks in the project
 
-- Arts to replace AI Images in the project.
+- Contribute original artwork to replace the AI-generated images in the project.
 
 ## 🦄 Note to the Philomena Team
 
@@ -93,9 +95,9 @@ You are completely free to copy, adapt, or implement any part of this project in
 
 ---
 
-Enjoy your unified browsing experience! If you run into any issues or have feature requests (that the API allows!), feel free to open an issue.
+Enjoy your unified browsing experience! If you run into any issues or have feature requests (that the API allows!), feel free to [open an issue](https://github.com/Pony-House/Philomena-Multibooru/issues).
 
-> 🧠 **Note**: This documentation was written by [Gemini](https://gemini.google.com), an AI assistant developed by Google, based on the project structure and descriptions provided by the repository author.  
+> 🧠 **Note**: The original README was written by [Gemini](https://gemini.google.com), an AI assistant developed by Google, based on the project structure and descriptions provided by the repository author.
 > If you find any inaccuracies or need improvements, feel free to contribute or open an issue!
 
 <div align="center">

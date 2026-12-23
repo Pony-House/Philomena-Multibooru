@@ -20,6 +20,6 @@ The site serves a static web app. Its routes open interactive views and do not p
 
 - [Crawler rules](/robots.txt) identify which interactive views crawlers should skip.
 - [Default US English app manifest](/manifest.json) lists the app identity, icons and display settings.
-- [Source and setup](https://github.com/JasminDreasond/Philomena-Multibooru) includes the README and license.
-- [Release history](https://github.com/JasminDreasond/Philomena-Multibooru/tree/HEAD/changelog) records changes by version.
-- [Contributor guide](https://github.com/JasminDreasond/Philomena-Multibooru/blob/HEAD/AGENTS.md) maps the codebase and explains verification steps.
+- [Source and setup](https://github.com/Pony-House/Philomena-Multibooru) includes the license and README editions in all supported interface languages.
+- [Release history](https://github.com/Pony-House/Philomena-Multibooru/tree/HEAD/changelog) records changes by version.
+- [Contributor guide](https://github.com/Pony-House/Philomena-Multibooru/blob/HEAD/AGENTS.md) maps the codebase and explains verification steps.

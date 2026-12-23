@@ -15,6 +15,7 @@ Check the working tree before editing and preserve unrelated changes.
 - Review [llms.txt](public/llms.txt) and [project.md](public/project.md) during every task. Update affected content in the same change, without waiting for a separate request. Recheck both against the final diff before finishing.
 - Keep `llms.txt` concise. Summarize the purpose, data sources and limitations, then link to the relevant guide sections and project references. Update its anchors whenever headings move or change.
 - Keep `project.md` accurate for the current app. Document important changes to setup, supported features, defaults, routes and query parameters, board requirements, storage, privacy, external requests and limitations. Verify claims against the implementation. Use English and credential-free examples.
+- Keep the US English [README](README.md) and [translated editions](readme/) in sync. Use `readme/README.<tag>.md` for each other locale in [the language registry](src/languages.js). Check all language menus, relative paths, translated settings labels and setup commands after changes.
 - Check related README text, `index.html` metadata and the changelog for consistency. Keep internal instructions in the contributor guides. If an internal change leaves the public description accurate, leave the public files unchanged.
 - After documentation changes, build and request `/llms.txt` and `/project.md` from the preview root without JavaScript. Check for HTTP 200, the expected text instead of fallback HTML, and valid local links and section anchors.
 

@@ -68,4 +68,4 @@ The [crawler rules](/robots.txt) allow the home page and public documentation. T
 
 Vite builds the React app and its service worker for static hosting. The routes above require JavaScript. The deployment provides no public search API of its own. This guide and the [documentation index](/llms.txt) are readable without running the app.
 
-The [source repository](https://github.com/JasminDreasond/Philomena-Multibooru) includes setup instructions, a [code map](https://github.com/JasminDreasond/Philomena-Multibooru/blob/HEAD/AGENTS.md), [release history](https://github.com/JasminDreasond/Philomena-Multibooru/tree/HEAD/changelog) and the GNU Affero General Public License v3. Repository changes may be newer than the deployed app.
+The [source repository](https://github.com/Pony-House/Philomena-Multibooru) includes setup instructions, a [code map](https://github.com/Pony-House/Philomena-Multibooru/blob/HEAD/AGENTS.md), [release history](https://github.com/Pony-House/Philomena-Multibooru/tree/HEAD/changelog) and the GNU Affero General Public License v3. Repository changes may be newer than the deployed app.
