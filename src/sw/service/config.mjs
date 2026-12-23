@@ -41,7 +41,7 @@ tinySw.installPlugin(RegisterGlobCachePlugin, {
 });
 
 tinySw.installPlugin(GlobBypassPlugin, {
-  patterns: workerFiles,
+  patterns: [...workerFiles, '/llms.txt', '/project.md', '/robots.txt'],
 });
 
 [
