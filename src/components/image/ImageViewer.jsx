@@ -96,6 +96,10 @@ export const ImageViewer = ({
   /** @type {UseStateTemplate<boolean>} */
   const [isZoomed, setIsZoomed] = useState(false);
 
+  const [zoomPlaceholder, setZoomPlaceholder] = useState(
+    /** @type {{width: number, height: number} | null} */ (null),
+  );
+
   const [comments, setComments] = useState(/** @type {CommentData[]} */ ([]));
 
   /** @type {UseStateTemplate<boolean>} */
@@ -300,6 +304,7 @@ export const ImageViewer = ({
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setIsMediaLoaded(false);
+    setZoomPlaceholder(null);
     setRecommendations([]);
     setRecPage(1);
     setHasMoreRecs(true);
@@ -887,16 +892,31 @@ export const ImageViewer = ({
             e.preventDefault();
             e.stopPropagation();
             setRevealed(true);
-          } else if (!isVideo) setIsZoomed(!isZoomed);
+          } else if (!isVideo && isMediaLoaded) {
+            const { large, full } = image.representations;
+            const current = e.currentTarget.querySelector('img');
+            if (current && large && large !== full) {
+              const { width, height } = current.getBoundingClientRect();
+              setZoomPlaceholder({ width, height });
+            }
+            setIsZoomed(!isZoomed);
+          }
         }}
       >
         {/* Visual Loading State overlay for the media box */}
-        {!isMediaLoaded && (
+        {(!isMediaLoaded || zoomPlaceholder) && (
           <div
             className="position-absolute top-0 start-0 w-100 h-100 d-flex justify-content-center align-items-center bg-black"
             style={{ zIndex: 5 }}
           >
-            <div className="spinner-border text-primary" role="status"></div>
+            <div role="status" className="d-flex align-items-center gap-2 text-white">
+              <span className="spinner-border text-primary" aria-hidden="true" />
+              {zoomPlaceholder ? (
+                'Loading new image size…'
+              ) : (
+                <span className="visually-hidden">Loading…</span>
+              )}
+            </div>
           </div>
         )}
 
@@ -922,12 +942,18 @@ export const ImageViewer = ({
         ) : (
           <ManagedImage
             key={`${image.id}:${image.spoilered}:${imageSrc}`}
+            blankWhileLoading
             src={imageSrc}
             alt={image.tags?.join(', ')}
-            onLoad={() => setIsMediaLoaded(true)}
+            onLoad={() => {
+              setZoomPlaceholder(null);
+              setIsMediaLoaded(true);
+            }}
+            onError={() => setZoomPlaceholder(null)}
             style={{
               maxWidth: '100%',
-              maxHeight: isZoomed ? 'none' : '85vh',
+              ...zoomPlaceholder,
+              maxHeight: zoomPlaceholder || isZoomed ? 'none' : '85vh',
               objectFit: 'contain',
               transition: 'max-height 0.2s ease-in-out, opacity 0.2s ease-in',
               opacity: isMediaLoaded ? 1 : 0,
