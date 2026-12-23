@@ -27,6 +27,17 @@ export const tinySw = new TinyServiceWorkerEngine(MY_CONFIG, {
  */
 export const logger = tinySw.toConsole();
 
+// Leave external requests to the browser so fetch failures reach the caller directly.
+// Production handles versioned manifests through the offline interface cache.
+tinySw.on('fetchRequested', ({ url, result }) => {
+  if (
+    url.origin !== sw.location.origin ||
+    (import.meta.env.DEV && /^\/manifest(?:\.[\w-]+)?\.json$/.test(url.pathname))
+  ) {
+    result.canStart = false;
+  }
+});
+
 // Worker files
 const workerFiles = ['**/sw.js', '**/worker.js', '**/sw.js?*', '**/worker.js?*'];
 
