@@ -1,3 +1,4 @@
+import { ManagedImage } from './ManagedImage.jsx';
 import ReactMarkdown from 'react-markdown';
 import { openImageLink } from '../../tools/utils.js';
 
@@ -70,7 +71,7 @@ export const CommentBody = ({
                     className="d-inline-block mt-2 mb-2"
                     onClick={handleRefClick}
                   >
-                    <img
+                    <ManagedImage
                       src={targetThumb}
                       alt={`>>${refId}${sizeType}`}
                       className="rounded shadow-sm"

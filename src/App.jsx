@@ -1,3 +1,4 @@
+import { ManagedImage } from './components/utils/ManagedImage.jsx';
 import { useEffect, useState, useRef } from 'react';
 import TinySimpleDice from 'tiny-essentials/libs/math/TinySimpleDice';
 import { shuffleArray } from 'tiny-essentials/basics/array';
@@ -1518,7 +1519,7 @@ const App = () => {
             className="navbar-brand mb-0 fw-bold d-flex align-items-center text-decoration-none"
             style={{ color: 'var(--app-navbar-text)' }}
           >
-            <img src="/icon/512.png" alt="Logo" className="app-logo" />
+            <ManagedImage src="/icon/512.png" alt="Logo" className="app-logo" />
             Philomena Multi-Booru
           </a>
 

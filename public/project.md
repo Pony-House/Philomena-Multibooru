@@ -51,6 +51,8 @@ Replace `:host` with the configured board's hostname, without the URL scheme, an
 
 - **In the browser**, the app uses IndexedDB through JsStore and localStorage for account details, configured API keys, local favorites, cached records and preferences. Clearing site data can remove these records. Use **Settings → App & Storage** to export local favorites before clearing data and to import a saved collection.
 - **Across the network**, the browser sends requests directly to the selected boards. Request URLs can contain search terms and API keys. Images, videos and avatars can load from external hosts. Redact credentials and sensitive queries before sharing logs, screenshots or exports.
+- **Image memory** is separate from cached search records. In **Settings → App & Storage → Keep images in memory**, turn reuse off or adjust the limits from 1 to 128 images and 4 to 64 MiB. Each tab defaults to 48 images and 32 MiB. Preferences persist across reloads. The app discards the least recently used inactive images first and releases distant gallery thumbnails as you scroll.
+- **Memory limits** cover cached file bytes. Images in use can exceed either limit. Decoded pixels, animations, video, browser caches and other tabs also use memory. The app runs up to four image fetches at once. If a host blocks fetch, a download fails or a file exceeds 16 MiB, the browser can request it directly outside the app cache.
 - **Persistent storage** can be requested in **Settings → Accounts** or when saving an API key. Declining still saves the account. The browser decides whether to grant persistence. The app separately controls automatic cache cleanup and the maximum number of cached items. Skipping automatic cleanup requires persistent storage.
 
 ## Deployment and source

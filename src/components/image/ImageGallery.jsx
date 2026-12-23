@@ -1,3 +1,4 @@
+import { ManagedImage } from '../utils/ManagedImage.jsx';
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -575,10 +576,10 @@ export const Image = ({ img, className, onOpenImage }) => {
               }}
             >
               {thumbnailUrl && (
-                <img
+                <ManagedImage
                   key={thumbnailUrl}
                   src={thumbnailUrl}
-                  loading={isVideo ? 'lazy' : undefined}
+                  loading="lazy"
                   onError={(event) => {
                     if (isVideo) event.currentTarget.hidden = true;
                   }}

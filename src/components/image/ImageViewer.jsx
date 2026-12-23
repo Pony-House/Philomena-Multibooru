@@ -1,3 +1,4 @@
+import { ManagedImage } from '../utils/ManagedImage.jsx';
 import { useState, useEffect, useRef } from 'react';
 import { shuffleArray } from 'tiny-essentials/basics/array';
 
@@ -129,8 +130,6 @@ export const ImageViewer = ({
 
   /** @type {Ref<MediaPlayerInstance>} */
   const videoRef = useRef(null);
-  /** @type {Ref<HTMLImageElement>} */
-  const imgRef = useRef(null);
 
   /** @type {Ref<string>} */
   const currentRecQuery = useRef('');
@@ -320,11 +319,6 @@ export const ImageViewer = ({
       pendingNavigation.current = false;
     } else {
       setIsInteractionReady(true);
-    }
-
-    // Detect content loaded
-    if (imgRef.current && imgRef.current.complete) {
-      setIsMediaLoaded(true);
     }
   }, [image?.id, image?.spoilered]);
 
@@ -926,8 +920,8 @@ export const ImageViewer = ({
             <DefaultVideoLayout icons={defaultLayoutIcons} />
           </MediaPlayer>
         ) : (
-          <img
-            ref={imgRef}
+          <ManagedImage
+            key={`${image.id}:${image.spoilered}:${imageSrc}`}
             src={imageSrc}
             alt={image.tags?.join(', ')}
             onLoad={() => setIsMediaLoaded(true)}
@@ -1203,16 +1197,17 @@ export const ImageViewer = ({
                           className="me-3 mb-2 mb-sm-0 text-center"
                           style={{ width: '80px', flexShrink: 0 }}
                         >
-                          <div
+                          <ManagedImage
+                            loading="lazy"
+                            alt=""
+                            src={comment.avatar || undefined}
                             className="bg-secondary rounded mb-1"
                             style={{
                               width: '80px',
                               height: '80px',
-                              backgroundImage: `url(${comment.avatar})`,
-                              backgroundSize: 'cover',
-                              backgroundPosition: 'center',
+                              objectFit: 'cover',
                             }}
-                          ></div>
+                          />
                         </div>
 
                         {/* Comment Content */}

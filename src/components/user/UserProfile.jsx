@@ -1,3 +1,4 @@
+import { ManagedImage } from '../utils/ManagedImage.jsx';
 import { useState, useEffect, useRef } from 'react';
 
 import { logger } from '../../Console.mjs';
@@ -196,18 +197,19 @@ export const UserProfile = ({
       <div className="container-fluid px-2 px-md-4" style={{ maxWidth: '1400px' }}>
         {/* Profile Header */}
         <div className="d-flex flex-column flex-md-row gap-3 mb-4 align-items-md-end">
-          <div
+          <ManagedImage
+            loading="lazy"
+            alt=""
+            src={profile.avatarUrl || undefined}
             className="rounded shadow-sm border border-secondary"
             style={{
               width: '120px',
               height: '120px',
-              backgroundImage: profile.avatarUrl ? `url(${profile.avatarUrl})` : undefined,
-              backgroundSize: 'cover',
-              backgroundPosition: 'center',
+              objectFit: 'cover',
               backgroundColor: profile.avatarUrl ? 'transparent' : 'var(--app-primary)',
               flexShrink: 0,
             }}
-          ></div>
+          />
           <div className="flex-grow-1">
             <h2 className="fw-bold mb-1 d-flex align-items-center gap-2">
               {profile.name}'s profile
@@ -343,7 +345,8 @@ export const UserProfile = ({
                       profile.awards.map((award, i) => (
                         <tr key={i}>
                           <td className="text-center py-2 px-3">
-                            <img
+                            <ManagedImage
+                              loading="lazy"
                               src={award.imageUrl}
                               alt={award.title}
                               title={award.title}
@@ -503,16 +506,17 @@ export const UserProfile = ({
                         style={{ borderColor: 'var(--app-border)' }}
                       >
                         <div style={{ width: '60px', flexShrink: 0 }}>
-                          <div
+                          <ManagedImage
+                            loading="lazy"
+                            alt=""
+                            src={comment.avatar || undefined}
                             className="bg-secondary rounded"
                             style={{
                               width: '60px',
                               height: '60px',
-                              backgroundImage: `url(${comment.avatar})`,
-                              backgroundSize: 'cover',
-                              backgroundPosition: 'center',
+                              objectFit: 'cover',
                             }}
-                          ></div>
+                          />
                         </div>
                         <div className="flex-grow-1">
                           <div className="fw-bold mb-1 d-flex justify-content-between">

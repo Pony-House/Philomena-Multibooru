@@ -1,3 +1,4 @@
+import { getImageMemory, saveImageMemory, imageLimits } from '../../services/imageMemory.js';
 import { useState, useEffect, useRef } from 'react';
 import { alert, confirm } from 'tiny-essentials/webTemplates/bootstrap/5.3/html/BootstrapDialogs';
 
@@ -39,6 +40,17 @@ export const AppSettings = ({
     localStorage.getItem('app_inAppViewer') === 'true',
   );
 
+  const [memory, setMemory] = useState(getImageMemory);
+  useEffect(() => {
+    const syncMemory = () => setMemory(getImageMemory());
+    window.addEventListener('storage', syncMemory);
+    return () => window.removeEventListener('storage', syncMemory);
+  }, []);
+  /** @param {Partial<typeof memory>} change */
+  const updateMemory = (change) => {
+    saveImageMemory({ ...getImageMemory(), ...change });
+    setMemory(getImageMemory());
+  };
   const [hoverEnabled, setHoverEnabled] = useState(isHoverEnabled);
   const [hoverDelay, setHoverDelay] = useState(getHoverDelay);
 
@@ -286,6 +298,47 @@ export const AppSettings = ({
               Skip automatic cache cleanup (requires persistent storage)
             </label>
           </div>
+          <fieldset className="mt-3 pt-3 border-top">
+            <div className="form-check form-switch">
+              <input
+                className="form-check-input"
+                id="imageMemory"
+                type="checkbox"
+                role="switch"
+                checked={memory.enabled}
+                onChange={(event) => updateMemory({ enabled: event.target.checked })}
+              />
+              <label className="form-check-label fw-semibold" htmlFor="imageMemory">
+                Keep images in memory
+              </label>
+            </div>
+            <small className="text-muted">
+              Each tab reuses recently viewed images until either limit is reached. Visible images
+              stay loaded. Decoding and playback can use extra memory.
+            </small>
+            {
+              /** @type {const} */ (['count', 'size']).map((field) => {
+                const limit = imageLimits[field];
+                return (
+                  <div className="mt-2" key={field}>
+                    <label htmlFor={'imageMemory-' + field}>
+                      {limit.label} ({limit.min}–{limit.max}) · <strong>{memory[field]}</strong>
+                    </label>
+                    <input
+                      type="range"
+                      className="form-range"
+                      id={'imageMemory-' + field}
+                      min={limit.min}
+                      max={limit.max}
+                      disabled={!memory.enabled}
+                      value={memory[field]}
+                      onChange={(event) => updateMemory({ [field]: event.target.valueAsNumber })}
+                    />
+                  </div>
+                );
+              })
+            }
+          </fieldset>
           <div className="form-check form-switch mt-3 pt-3 border-top">
             <input
               className="form-check-input"

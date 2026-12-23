@@ -36,7 +36,7 @@ Because we rely entirely on the endpoints provided by the platform, not every na
 
 Your data is *yours*. **Philomena Multi-Booru does not collect, track, or send any of your personal information to external servers.** 
 
-* **Local Storage Only:** Everything—from your cached images and search history to your custom themes—is stored locally in your browser using IndexedDB (JsStore) and LocalStorage.
+* **Local Storage:** The app stores search records and preferences in IndexedDB (JsStore) and localStorage. Adjust the separate per-tab image cache in **Settings → App & Storage**. It defaults to 48 images and 32 MiB. See [Storage and privacy](public/project.md#storage-and-privacy) for limits and browser behavior.
 * **API Key Responsibility:** Because your API keys are saved directly within your browser's local environment, keeping them secure is entirely your responsibility. Treat your browser and device security with care, and never share your exported app data if it contains your keys.
 
 ## 🚀 Getting Started

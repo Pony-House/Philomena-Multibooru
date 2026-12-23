@@ -1,3 +1,4 @@
+import { ManagedImage } from '../utils/ManagedImage.jsx';
 import './404.css';
 
 /**
@@ -6,7 +7,7 @@ import './404.css';
 export const Error404 = () => {
   return (
     <div className="error-container text-center fade-in">
-      <img
+      <ManagedImage
         src="/img/error404.png"
         alt="Confused ponies at a broken machine"
         className="pony-image mb-4"

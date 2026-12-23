@@ -1,3 +1,4 @@
+import { ManagedImage } from '../utils/ManagedImage.jsx';
 /**
  * @param {{ onClick: () => void }} props
  */
@@ -47,7 +48,7 @@ export const Welcome = ({ onClick }) => {
               `}</style>
 
       <div className="position-relative mb-4">
-        <img
+        <ManagedImage
           src="/icon/icon.png"
           height={350}
           alt="Magical icon"
