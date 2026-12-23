@@ -13,12 +13,13 @@ import {
 } from '../../services/api/LocalFaves.js';
 
 /**
- * @param {Object} config
- * @param {boolean} config.isLoading
- * @param {number} config.maxItemsLimit
- * @param {boolean} config.isPersistent
- * @param {Dispatch<SetStateAction<boolean>>} config.setIsPersistent
- * @param {Dispatch<SetStateAction<number>>} config.setMaxItemsLimit
+ * Renders application preferences.
+ * @param {Object} config - Storage settings and update callbacks.
+ * @param {boolean} config.isLoading - Whether settings are being loaded.
+ * @param {number} config.maxItemsLimit - Maximum cached item count.
+ * @param {boolean} config.isPersistent - Whether persistence is enabled.
+ * @param {Dispatch<SetStateAction<boolean>>} config.setIsPersistent - Updates the persistence flag.
+ * @param {Dispatch<SetStateAction<number>>} config.setMaxItemsLimit - Updates the cache limit.
  */
 export const AppSettings = ({
   isPersistent,
@@ -27,7 +28,10 @@ export const AppSettings = ({
   setMaxItemsLimit,
   isLoading,
 }) => {
-  /** @type {UseStateTemplate<boolean>} */
+  /**
+   * Refresh preference.
+   * @type {UseStateTemplate<boolean>} - Whether automatic updates are enabled.
+   */
   const [autoRefreshEnabled, setAutoRefreshEnabled] = useState(
     localStorage.getItem('app_autoRefreshEnabled') === 'true',
   );
@@ -46,7 +50,10 @@ export const AppSettings = ({
     window.addEventListener('storage', syncMemory);
     return () => window.removeEventListener('storage', syncMemory);
   }, []);
-  /** @param {Partial<typeof memory>} change */
+  /**
+   * Applies image memory preferences.
+   * @param {Partial<typeof memory>} change - Changed limits or enablement flag.
+   */
   const updateMemory = (change) => {
     saveImageMemory({ ...getImageMemory(), ...change });
     setMemory(getImageMemory());
@@ -59,7 +66,10 @@ export const AppSettings = ({
     localStorage.getItem('app_plyrAutoplay') !== 'false',
   );
 
-  /** @type {UseStateTemplate<boolean>} */
+  /**
+   * Video preference.
+   * @type {UseStateTemplate<boolean>} - Whether to use video mode for recommendations.
+   */
   const [recVideoMode, setRecVideoMode] = useState(() => {
     return localStorage.getItem('app_recVideoMode') === 'true';
   });
@@ -73,16 +83,28 @@ export const AppSettings = ({
     localStorage.getItem('app_plyrStorage') === 'true',
   );
 
-  /** @type {UseStateTemplate<boolean>} */
+  /**
+   * Favorites preference.
+   * @type {UseStateTemplate<boolean>} - Whether browser favorites are enabled.
+   */
   const [localFavesEnabled, setLocalFavesEnabled] = useState(false);
 
-  /** @type {Ref<HTMLInputElement | null>} */
+  /**
+   * Import control.
+   * @type {Ref<HTMLInputElement | null>} - File input for a favorites backup.
+   */
   const fileInputRef = useRef(null);
 
-  /** @type {UseStateTemplate<boolean>} */
+  /**
+   * Permission progress.
+   * @type {UseStateTemplate<boolean>} - Whether the browser is considering persistence.
+   */
   const [isRequestingStorage, setIsRequestingStorage] = useState(false);
 
-  /** @type {UseStateTemplate<boolean>} */
+  /**
+   * Backup progress.
+   * @type {UseStateTemplate<boolean>} - Whether a favorites operation is underway.
+   */
   const [isProcessingFaves, setIsProcessingFaves] = useState(false);
 
   /**
@@ -90,18 +112,28 @@ export const AppSettings = ({
    */
   useEffect(() => {
     /**
-     * @returns {Promise<void>}
+     * Initializes browser favorites.
+     * @returns {Promise<void>} - Resolves once the initial preference is determined.
      */
     const initLocalFavesSetting = async () => {
-      /** @type {string | null} */
+      /**
+       * Saved preference.
+       * @type {string | null} - Previously stored local favorites flag.
+       */
       const storedVal = localStorage.getItem('app_localFavesEnabled');
 
       if (storedVal !== null) {
         setLocalFavesEnabled(storedVal === 'true');
       } else {
-        /** @type {any[]} */
+        /**
+         * Account lookup.
+         * @type {any[]} - Connections checked for anonymous access.
+         */
         const accounts = await getActiveAccounts();
-        /** @type {boolean} */
+        /**
+         * Anonymous mode.
+         * @type {boolean} - Whether all accounts lack credentials.
+         */
         const onlyAnonymous =
           accounts.length > 0 && accounts.every((acc) => !acc.apiKey || acc.apiKey.trim() === '');
 
@@ -114,16 +146,23 @@ export const AppSettings = ({
   }, []);
 
   /**
-   * @param {import('react').ChangeEvent<HTMLInputElement>} e
+   * Switches local favorites.
+   * @param {import('react').ChangeEvent<HTMLInputElement>} e - Change to the favorites checkbox.
    */
   const handleToggleLocalFaves = (e) => {
-    /** @type {boolean} */
+    /**
+     * Requested preference.
+     * @type {boolean} - New checkbox state.
+     */
     const isChecked = e.target.checked;
     setLocalFavesEnabled(isChecked);
     localStorage.setItem('app_localFavesEnabled', isChecked.toString());
   };
 
-  /** @param {React.ChangeEvent<HTMLInputElement>} e */
+  /**
+   * Switches automatic refresh.
+   * @param {React.ChangeEvent<HTMLInputElement>} e - Change to the refresh checkbox.
+   */
   const handleToggleAutoRefresh = (e) => {
     const isChecked = e.target.checked;
     setAutoRefreshEnabled(isChecked);
@@ -131,9 +170,10 @@ export const AppSettings = ({
   };
 
   /**
-   * @param {string} key
-   * @param {Dispatch<SetStateAction<boolean>>} setter
-   * @param {boolean} value
+   * Saves a player option.
+   * @param {string} key - Storage key for the option.
+   * @param {Dispatch<SetStateAction<boolean>>} setter - Updates the corresponding control.
+   * @param {boolean} value - New enabled state.
    */
   const handlePlyrSettingChange = (key, setter, value) => {
     setter(value);
@@ -141,10 +181,14 @@ export const AppSettings = ({
   };
 
   /**
-   * @param {import('react').ChangeEvent<HTMLInputElement>} event
+   * Updates storage preferences.
+   * @param {import('react').ChangeEvent<HTMLInputElement>} event - Change to the storage checkbox.
    */
   const handleSettingsChange = async (event) => {
-    /** @type {boolean} */
+    /**
+     * Requested preference.
+     * @type {boolean} - New checkbox state.
+     */
     const isChecked = event.target.checked;
     setIsRequestingStorage(true);
     try {
@@ -159,10 +203,14 @@ export const AppSettings = ({
   };
 
   /**
-   * @param {import('react').ChangeEvent<HTMLInputElement>} event
+   * Changes the cache limit.
+   * @param {import('react').ChangeEvent<HTMLInputElement>} event - Edit to the item count input.
    */
   const handleLimitChange = async (event) => {
-    /** @type {number} */
+    /**
+     * Requested capacity.
+     * @type {number} - Item limit parsed from the input.
+     */
     const val = parseInt(event.target.value, 10);
     setMaxItemsLimit(val);
     await updateSystemSettings(val, isPersistent ? 1 : 0);
@@ -201,7 +249,7 @@ export const AppSettings = ({
 
   /**
    * It handles importing a favorites list from a JSON file.
-   * @param {import('react').ChangeEvent<HTMLInputElement>} event
+   * @param {import('react').ChangeEvent<HTMLInputElement>} event - File selection containing exported favorites.
    */
   const handleImportLocalFaves = async (event) => {
     const file = event.target.files?.[0];
@@ -317,7 +365,10 @@ export const AppSettings = ({
               stay loaded. Decoding and playback can use extra memory.
             </small>
             {
-              /** @type {const} */ (['count', 'size']).map((field) => {
+              /**
+               * Memory controls.
+               * @type {const} - Keys for entry count and size limits.
+               */ (['count', 'size']).map((field) => {
                 const limit = imageLimits[field];
                 return (
                   <div className="mt-2" key={field}>

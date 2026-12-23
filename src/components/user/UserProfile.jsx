@@ -13,14 +13,16 @@ import { openImageLink } from '../../tools/utils.js';
 import { parseQueryResults } from '../../queries/globalTags.js';
 
 /**
- * @typedef {import('../../services/api/Profile.js').UserProfileData} UserProfileData
- * @typedef {import('../../services/api/Images.js').ImageResult} ImageResult
- * @typedef {import('../../services/api/Images.js').CommentData} CommentData
+ * Profile records.
+ * @typedef {import('../../services/api/Profile.js').UserProfileData} UserProfileData - Board user details.
+ * @typedef {import('../../services/api/Images.js').ImageResult} ImageResult - Gallery entry in a profile feed.
+ * @typedef {import('../../services/api/Images.js').CommentData} CommentData - Comment by the user.
  */
 
 /**
- * @param {Date|string} date
- * @returns {string}
+ * Formats elapsed time.
+ * @param {Date|string} date - Timestamp of the event.
+ * @returns {string} - Relative age for display.
  */
 const timeSince = (date) => {
   const d = new Date(date).valueOf();
@@ -39,7 +41,8 @@ const timeSince = (date) => {
 };
 
 /**
- * @param {{ booruUrl: string, username: string, userId: number, handleQuickLinkClick: import('../../App.jsx').HandleQuickLinkClick, onClose: () => void, onOpenImage: (img: ImageResult) => void, onOpenProfile: (booruUrl: string, username: string, id: number) => void }} props
+ * Displays a board profile.
+ * @param {{ booruUrl: string, username: string, userId: number, handleQuickLinkClick: import('../../App.jsx').HandleQuickLinkClick, onClose: () => void, onOpenImage: (img: ImageResult) => void, onOpenProfile: (booruUrl: string, username: string, id: number) => void }} props - User identity and navigation callbacks.
  */
 export const UserProfile = ({
   booruUrl,
@@ -50,21 +53,38 @@ export const UserProfile = ({
   onOpenProfile,
   handleQuickLinkClick,
 }) => {
-  const [pf, setProfile] = useState(/** @type {UserProfileData|null} */ (null));
+  const [pf, setProfile] = useState(
+    /** Profile state. @type {UserProfileData|null} - User details when available. */ (null),
+  );
 
-  /** @type {UseStateTemplate<boolean>} */
+  /**
+   * Profile progress.
+   * @type {UseStateTemplate<boolean>} - Whether user data is loading.
+   */
   const [isLoading, setIsLoading] = useState(true);
 
-  const [recentUploads, setRecentUploads] = useState(/** @type {ImageResult[]} */ ([]));
+  const [recentUploads, setRecentUploads] = useState(
+    /** Upload history. @type {ImageResult[]} - Latest images submitted by the user. */ ([]),
+  );
 
-  const [recentFaves, setRecentFaves] = useState(/** @type {ImageResult[]} */ ([]));
+  const [recentFaves, setRecentFaves] = useState(
+    /** Favorite history. @type {ImageResult[]} - Latest board favorites for this user. */ ([]),
+  );
 
-  const [recentComments, setRecentComments] = useState(/** @type {CommentData[]} */ ([]));
+  const [recentComments, setRecentComments] = useState(
+    /** Comment history. @type {CommentData[]} - Recent posts by the profile owner. */ ([]),
+  );
 
-  /** @type {UseStateTemplate<number>} */
+  /**
+   * Reload counter.
+   * @type {UseStateTemplate<number>} - Change that triggers another fetch.
+   */
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
-  /** @type {Ref<{ url: string|null, id: number|null, trigger: number|null, isMounted: boolean|null }>} */
+  /**
+   * Duplicate request guard.
+   * @type {Ref<{ url: string|null, id: number|null, trigger: number|null, isMounted: boolean|null }>} - Board, user and refresh state of the latest load.
+   */
   const lastFetched = useRef({ url: null, id: null, trigger: null, isMounted: null });
 
   // Smart Auto Refresh Listener
@@ -171,7 +191,10 @@ export const UserProfile = ({
     );
   }
 
-  /** @type {UserProfileData} */
+  /**
+   * Display record.
+   * @type {UserProfileData} - Loaded profile used to render the page.
+   */
   const profile = pf;
   const openImagesInApp = localStorage.getItem('app_inAppViewer') === 'true';
 

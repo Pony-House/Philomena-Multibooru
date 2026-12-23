@@ -4,6 +4,12 @@ Start with [the product guide](public/project.md) for behavior, data boundaries 
 Read [README.md](README.md) for setup and [changelog/](changelog/) for release history.
 Check the working tree before editing and preserve unrelated changes.
 
+## Write useful JSDoc
+
+- Start each JSDoc block with a short English description of its purpose, including inline type annotations. Explain behavior, side effects or constraints that matter to the reader.
+- Describe every tag that accepts prose, including `@type`, `@typedef`, `@template`, `@param`, `@property`, `@returns` and `@throws`. Cover nested fields, units, defaults and missing values where relevant. Keep marker tags such as `@private` standalone.
+- Check descriptions against the implementation when editing code. Preserve type expressions and the placement of inline casts, then run `yarn typecheck`.
+
 ## Keep public documentation current
 
 - Review [llms.txt](public/llms.txt) and [project.md](public/project.md) during every task. Update affected content in the same change, without waiting for a separate request. Recheck both against the final diff before finishing.

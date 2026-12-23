@@ -1,10 +1,14 @@
 import { useEffect, useState } from 'react';
 
 /**
- * @param {{ currentPage: number, isHomepage: boolean, totalPages: number, onPageChange: (page: number) => void, className?: string }} props
+ * Displays page navigation.
+ * @param {{ currentPage: number, isHomepage: boolean, totalPages: number, onPageChange: (page: number) => void, className?: string }} props - Page bounds, route state and navigation callbacks.
  */
 export const PaginationBar = ({ currentPage, isHomepage, totalPages, onPageChange, className }) => {
-  /** @type {UseStateTemplate<string>} */
+  /**
+   * Page draft.
+   * @type {UseStateTemplate<string>} - Destination entered in the jump control.
+   */
   const [jumpValue, setJumpValue] = useState(currentPage.toString());
 
   useEffect(() => {
@@ -13,9 +17,10 @@ export const PaginationBar = ({ currentPage, isHomepage, totalPages, onPageChang
   }, [currentPage]);
 
   /**
-   * @param {number} total
-   * @param {number} current
-   * @returns {(number|string)[]}
+   * Builds a compact page range.
+   * @param {number} total - Number of available pages.
+   * @param {number} current - Active one-based page.
+   * @returns {(number|string)[]} - Page numbers with gaps marked by ellipses.
    */
   const getPageNumbers = (total, current) => {
     if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
@@ -25,7 +30,10 @@ export const PaginationBar = ({ currentPage, isHomepage, totalPages, onPageChang
   };
 
   const handleJump = () => {
-    /** @type {number} */
+    /**
+     * Jump destination.
+     * @type {number} - Page number parsed from the input.
+     */
     const val = parseInt(jumpValue, 10);
     if (!isNaN(val) && val >= 1 && val <= totalPages) {
       onPageChange(val);
@@ -34,7 +42,10 @@ export const PaginationBar = ({ currentPage, isHomepage, totalPages, onPageChang
     }
   };
 
-  /** @type {(number|string)[]} */
+  /**
+   * Navigation entries.
+   * @type {(number|string)[]} - Page buttons and gap markers.
+   */
   const pages = getPageNumbers(totalPages, currentPage);
 
   return (

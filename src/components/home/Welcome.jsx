@@ -1,6 +1,7 @@
 import { ManagedImage } from '../utils/ManagedImage.jsx';
 /**
- * @param {{ onClick: () => void }} props
+ * Displays the welcome panel.
+ * @param {{ onClick: () => void }} props - Action offered to new users.
  */
 export const Welcome = ({ onClick }) => {
   return (

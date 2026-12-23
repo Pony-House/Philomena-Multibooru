@@ -33,15 +33,21 @@ const ServiceWorkerSync = () => {
   useEffect(() => {
     /**
      * Handle incoming broadcasts from the Service Worker.
-     * @param {{data: {icon: string}}} event
+     * @param {{data: {icon: string}}} event - Worker message with the requested icon state.
      */
     const onIconUpdate = ({ data }) => {
       // Change the URL depending on the requested state.
       // Note: You need a notification version of your icon here!
-      /** @type {string} */
+      /**
+       * Icon asset.
+       * @type {string} - Path for the normal or alert favicon.
+       */
       const targetIcon = data.icon === 'alert' ? '/icon/512-alert.png' : '/icon/512.png';
 
-      /** @type {HTMLLinkElement | null} */
+      /**
+       * Document icon.
+       * @type {HTMLLinkElement | null} - Existing favicon link or null before creation.
+       */
       let link = document.querySelector("link[rel~='icon']");
 
       if (!link) {
@@ -54,7 +60,7 @@ const ServiceWorkerSync = () => {
 
     /**
      * Notify the Service Worker to reset the favicon when the user looks at the app.
-     * @returns {void}
+     * @returns {void} - Updates the notification indicator in place.
      */
     const handleVisibilityAndFocus = () => {
       if (!document.hidden) swManager.emitMessage('FAVICON_UPDATE', { icon: 'default' });

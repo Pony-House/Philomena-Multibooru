@@ -1,14 +1,21 @@
 import { ImageGallery } from '../image/ImageGallery.jsx';
 
-/** @typedef {import('../../services/api/Images.js').ImageResult} ImageResult */
-/** @typedef {import('react').MouseEvent} MouseEvent */
+/**
+ * Gallery result.
+ * @typedef {import('../../services/api/Images.js').ImageResult} ImageResult - Image with board interaction data.
+ */
+/**
+ * Link activation.
+ * @typedef {import('react').MouseEvent} MouseEvent - React mouse event from a clickable element.
+ */
 
 /**
- * @param {Object} options
- * @param {ImageResult[]} options.watchedImages
- * @param {boolean} options.showSpecialContent
- * @param {(img: ImageResult) => void} options.handleOpenImage
- * @param {(e: MouseEvent, query: string, sf: string, sd: string) => void} options.handleQuickLinkClick
+ * Displays watched images.
+ * @param {Object} options - Watch feed and navigation callbacks.
+ * @param {ImageResult[]} options.watchedImages - Results from watched tags.
+ * @param {boolean} options.showSpecialContent - Whether the home feed is visible.
+ * @param {(img: ImageResult) => void} options.handleOpenImage - Opens a selected card.
+ * @param {(e: MouseEvent, query: string, sf: string, sd: string) => void} options.handleQuickLinkClick - Runs the watch feed shortcut.
  */
 export const WatchedImages = ({
   showSpecialContent,

@@ -3,9 +3,15 @@ import RegisterGlobCachePlugin from 'tiny-essentials/libs/sw/service/plugins/Glo
 import ViteFileDetectorPlugin from 'tiny-essentials/libs/sw/service/plugins/ViteFileDetector';
 import GlobBypassPlugin from 'tiny-essentials/libs/sw/service/plugins/GlobBypassPlugin';
 
-export const sw = /** @type {ServiceWorkerGlobalScope & typeof globalThis} */ (self);
+export const sw =
+  /** Worker context. @type {ServiceWorkerGlobalScope & typeof globalThis} - Global scope exposing service worker APIs. */ (
+    self
+  );
 
-/** @type {Partial<import('tiny-essentials/libs/sw/service/TinyServiceWorkerEngine').PartialServiceWorkerSettings>} */
+/**
+ * Worker options.
+ * @type {Partial<import('tiny-essentials/libs/sw/service/TinyServiceWorkerEngine').PartialServiceWorkerSettings>} - Fetch routing overrides for the engine.
+ */
 const MY_CONFIG = { fetch: { router: { enabled: true } } };
 /**
  * A TinyServiceWorker instance.

@@ -28,14 +28,15 @@ import tagsPrefixCssList from '../../queries/tagsPrefixCssList.js';
 import { parseQueryResults } from '../../queries/globalTags.js';
 
 /**
- * @typedef {import('../../services/api/Images.js').ImageResult} ImageResult
- * @typedef {import('../../services/api/Images.js').CommentData} CommentData
+ * Viewer records.
+ * @typedef {import('../../services/api/Images.js').ImageResult} ImageResult - Image and interaction data.
+ * @typedef {import('../../services/api/Images.js').CommentData} CommentData - Individual board comment.
  */
 
 /**
  * Calculates a relative time string (e.g., "11 years ago")
- * @param {Date|number} date
- * @returns {string}
+ * @param {Date|number} date - Timestamp of the event.
+ * @returns {string} - Relative age for display.
  */
 const timeSince = (date) => {
   const seconds = Math.floor(
@@ -56,8 +57,9 @@ const timeSince = (date) => {
 };
 
 /**
- * @param {number} bytes
- * @returns {string}
+ * Formats media size.
+ * @param {number} bytes - File length in bytes.
+ * @returns {string} - Size with a readable unit.
  */
 const formatBytes = (bytes) => {
   if (!bytes || bytes === 0) return '0 Bytes';
@@ -68,13 +70,14 @@ const formatBytes = (bytes) => {
 };
 
 /**
- * @param {object} props
- * @param {ImageResult|null} props.image
- * @param {() => void} props.onClose
- * @param {(query: string) => void} props.onSearch
- * @param {(img: ImageResult) => void} props.onOpenImage
- * @param {(booruUrl: string, username: string, id: number) => void} props.onOpenProfile
- * @param {(direction: 'prev'|'next') => Promise<void>} props.onNavigateImage
+ * Displays media and related activity.
+ * @param {object} props - Viewer data and navigation callbacks.
+ * @param {ImageResult|null} props.image - Selected result or null while closed.
+ * @param {() => void} props.onClose - Dismisses the viewer.
+ * @param {(query: string) => void} props.onSearch - Starts a tag search.
+ * @param {(img: ImageResult) => void} props.onOpenImage - Opens another result.
+ * @param {(booruUrl: string, username: string, id: number) => void} props.onOpenProfile - Shows a board user.
+ * @param {(direction: 'prev'|'next') => Promise<void>} props.onNavigateImage - Moves to a neighboring result.
  */
 export const ImageViewer = ({
   image,
@@ -84,72 +87,145 @@ export const ImageViewer = ({
   onOpenImage,
   onNavigateImage,
 }) => {
-  /** @type {UseStateTemplate<boolean>} */
+  /**
+   * Viewer progress.
+   * @type {UseStateTemplate<boolean>} - Whether content is still loading.
+   */
   const [isLoading, setIsLoading] = useState(false);
 
-  /** @type {UseStateTemplate<boolean>} */
+  /**
+   * Navigation guard.
+   * @type {UseStateTemplate<boolean>} - Whether an image transition is underway.
+   */
   const [isNavigating, setIsNavigating] = useState(false);
 
-  /** @type {UseStateTemplate<boolean>} */
+  /**
+   * Input readiness.
+   * @type {UseStateTemplate<boolean>} - Whether viewer interactions can begin.
+   */
   const [isInteractionReady, setIsInteractionReady] = useState(true);
 
-  /** @type {UseStateTemplate<boolean>} */
+  /**
+   * Zoom state.
+   * @type {UseStateTemplate<boolean>} - Whether the media is enlarged.
+   */
   const [isZoomed, setIsZoomed] = useState(false);
 
   const [zoomPlaceholder, setZoomPlaceholder] = useState(
-    /** @type {{width: number, height: number} | null} */ (null),
+    /**
+     * Zoom layout.
+     * @type {{width: number, height: number} | null} - Placeholder geometry while changing scale.
+     */ (null),
   );
 
-  const [comments, setComments] = useState(/** @type {CommentData[]} */ ([]));
+  const [comments, setComments] = useState(
+    /** Discussion. @type {CommentData[]} - Comments retrieved for this image. */ ([]),
+  );
 
-  /** @type {UseStateTemplate<boolean>} */
+  /**
+   * Discussion progress.
+   * @type {UseStateTemplate<boolean>} - Whether comments are being fetched.
+   */
   const [isLoadingComments, setIsLoadingComments] = useState(true);
 
-  /** @type {UseStateTemplate<boolean>} */
+  /**
+   * Sharing controls.
+   * @type {UseStateTemplate<boolean>} - Whether the share menu is visible.
+   */
   const [showShare, setShowShare] = useState(false);
 
-  /** @type {UseStateTemplate<number>} */
+  /**
+   * Reload counter.
+   * @type {UseStateTemplate<number>} - Change that triggers another fetch.
+   */
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   // State to control the loading visual of the main image/video
-  /** @type {UseStateTemplate<boolean>} */
+  /**
+   * Media readiness.
+   * @type {UseStateTemplate<boolean>} - Whether the preview can be replaced.
+   */
   const [isMediaLoaded, setIsMediaLoaded] = useState(false);
 
   // Recommendations States
-  const [recommendations, setRecommendations] = useState(/** @type {ImageResult[]} */ ([]));
-  /** @type {UseStateTemplate<boolean>} */
+  const [recommendations, setRecommendations] = useState(
+    /** Related images. @type {ImageResult[]} - Results collected for the recommendation feed. */ ([]),
+  );
+  /**
+   * Recommendation progress.
+   * @type {UseStateTemplate<boolean>} - Whether another page is loading.
+   */
   const [isLoadingRecs, setIsLoadingRecs] = useState(false);
-  /** @type {UseStateTemplate<number>} */
+  /**
+   * Recommendation position.
+   * @type {UseStateTemplate<number>} - Page requested for related images.
+   */
   const [recPage, setRecPage] = useState(1);
-  /** @type {UseStateTemplate<boolean>} */
+  /**
+   * Feed continuation.
+   * @type {UseStateTemplate<boolean>} - Whether more recommendations may exist.
+   */
   const [hasMoreRecs, setHasMoreRecs] = useState(true);
-  /** @type {UseStateTemplate<boolean>} */
+  /**
+   * Request gate.
+   * @type {UseStateTemplate<boolean>} - Whether recommendation fetching can proceed.
+   */
   const [isAllowedToFetch, setIsAllowedToFetch] = useState(false);
-  /** @type {UseStateTemplate<number>} */
+  /**
+   * Retry counter.
+   * @type {UseStateTemplate<number>} - Attempts to reload recommendations.
+   */
   const [retryRecsCount, setRetryRecsCount] = useState(0);
 
   // Security Anti-Spam State
-  /** @type {UseStateTemplate<boolean>} */
+  /**
+   * Board throttle.
+   * @type {UseStateTemplate<boolean>} - Whether rate limiting blocks recommendations.
+   */
   const [isRateLimited, setIsRateLimited] = useState(false);
 
-  /** @type {Ref<MediaPlayerInstance>} */
+  /**
+   * Playback target.
+   * @type {Ref<MediaPlayerInstance>} - Mounted video element when available.
+   */
   const videoRef = useRef(null);
 
-  /** @type {Ref<string>} */
+  /**
+   * Recommendation filter.
+   * @type {Ref<string>} - Query associated with the current feed.
+   */
   const currentRecQuery = useRef('');
-  /** @type {Ref<HTMLDivElement|null>} */
+  /**
+   * Feed sentinel.
+   * @type {Ref<HTMLDivElement|null>} - Observed element near the end of recommendations.
+   */
   const observerTarget = useRef(null);
-  /** @type {Ref<number>} */
+  /**
+   * Request timing.
+   * @type {Ref<number>} - Timestamp used to space fetches.
+   */
   const lastFetchTime = useRef(0); // Tracks the timestamp of the last fetch start
-  /** @type {Ref<boolean>} */
+  /**
+   * Navigation tracking.
+   * @type {Ref<boolean>} - Whether a viewer transition awaits completion.
+   */
   const pendingNavigation = useRef(false);
-  /** @type {Ref<number>} */
+  /**
+   * Input timing.
+   * @type {Ref<number>} - Last navigation action used for throttling.
+   */
   const lastNavActionTime = useRef(0); // Security cooldown for keyboard events
 
-  /** @type {UseStateTemplate<boolean>} */
+  /**
+   * Saved status.
+   * @type {UseStateTemplate<boolean>} - Whether this card is a local favorite.
+   */
   const [isLocalFaved, setIsLocalFaved] = useState(false);
 
-  /** @type {boolean} */
+  /**
+   * Favorites preference.
+   * @type {boolean} - Whether browser favorites are enabled.
+   */
   const localFavesEnabled = localStorage.getItem('app_localFavesEnabled') === 'true';
 
   useEffect(() => {
@@ -157,10 +233,14 @@ export const ImageViewer = ({
     let isMounted = true;
 
     /**
-     * @returns {Promise<void>}
+     * Reads the local favorite flag.
+     * @returns {Promise<void>} - Resolves after checking browser storage.
      */
     const verifyLocalFave = async () => {
-      /** @type {boolean} */
+      /**
+       * Favorite lookup.
+       * @type {boolean} - Whether the image was found locally.
+       */
       const status = await checkLocalFave(image.id, image.booruUrl);
       if (!isMounted) return;
       setIsLocalFaved(status);
@@ -177,10 +257,14 @@ export const ImageViewer = ({
     let isMounted = true;
 
     /**
-     * @returns {Promise<void>}
+     * Refreshes local favorite data.
+     * @returns {Promise<void>} - Resolves after checking and updating the saved record.
      */
     const verifyAndUpdateLocalFave = async () => {
-      /** @type {boolean} */
+      /**
+       * Favorite lookup.
+       * @type {boolean} - Whether the image was found locally.
+       */
       const status = await checkLocalFave(image.id, image.booruUrl);
       if (!isMounted) return;
       setIsLocalFaved(status);
@@ -197,11 +281,15 @@ export const ImageViewer = ({
   }, [image]);
 
   /**
-   * @returns {Promise<void>}
+   * Toggles the viewer favorite.
+   * @returns {Promise<void>} - Resolves after the local update attempt.
    */
   const handleToggleFave = async () => {
     if (!image || !localFavesEnabled) return;
-    /** @type {boolean} */
+    /**
+     * Updated favorite state.
+     * @type {boolean} - Whether the image remains saved.
+     */
     const newStatus = await toggleLocalFave(image);
     setIsLocalFaved(newStatus);
   };
@@ -209,7 +297,10 @@ export const ImageViewer = ({
   // Initial Spoiler check
   const isImageSpoiler = image?.spoilered;
 
-  /** @type {UseStateTemplate<boolean>} */
+  /**
+   * Spoiler visibility.
+   * @type {UseStateTemplate<boolean>} - Whether the original media can be shown.
+   */
   const [revealed, setRevealed] = useState(!isImageSpoiler);
 
   const enableRecs = localStorage.getItem('app_enableRecs') === 'true';
@@ -252,7 +343,10 @@ export const ImageViewer = ({
   }, []);
 
   // Quick Navigation Handler
-  /** @param {'prev'|'next'} dir */
+  /**
+   * Requests a neighboring image.
+   * @param {'prev'|'next'} dir - Direction through the gallery.
+   */
   const handleNavigation = async (dir) => {
     if (isNavigating) return;
     setIsNavigating(true);
@@ -264,7 +358,8 @@ export const ImageViewer = ({
   // Setup Keyboard Shortcuts for Fast Navigation
   useEffect(() => {
     /**
-     * @param {KeyboardEvent} e
+     * Handles viewer shortcuts.
+     * @param {KeyboardEvent} e - Keyboard input received by the viewer.
      */
     const handleKeyDown = (e) => {
       // Ignore key events originating from form elements like <input> or <textarea>
@@ -463,23 +558,41 @@ export const ImageViewer = ({
       try {
         // Generate query ONLY on the first page to keep pagination stable
         if (recPage === 1 && !currentRecQuery.current) {
-          /** @type {string[]} */
+          /**
+           * Recommendation inputs.
+           * @type {string[]} - All tags attached to the current image.
+           */
           const allTags = image.tags || [];
 
           // 1. Extract rating tags (Static)
-          /** @type {string[]} */
+          /**
+           * Rating vocabulary.
+           * @type {string[]} - Tags that classify content ratings.
+           */
           const staticRatings = allTags.filter((tag) =>
             CORE_TAGS.includes(tag.toLowerCase().trim()),
           );
 
           // 2. Filter out blacklisted metadata tags and ratings to get pure content
-          /** @type {string[]} */
+          /**
+           * Candidate topics.
+           * @type {string[]} - Tags eligible for recommendation sampling.
+           */
           const contentTags = allTags.filter((tag) => {
-            /** @type {string} */
+            /**
+             * Comparison key.
+             * @type {string} - Lowercase form of the candidate tag.
+             */
             const lowerTag = tag.toLowerCase().trim();
-            /** @type {boolean} */
+            /**
+             * Rating test.
+             * @type {boolean} - Whether this tag describes a rating.
+             */
             const isRating = CORE_TAGS.includes(lowerTag);
-            /** @type {boolean} */
+            /**
+             * Exclusion test.
+             * @type {boolean} - Whether recommendation rules reject this tag.
+             */
             const isBlacklisted =
               BLACKLIST_PREFIXES.some((prefix) => lowerTag.startsWith(prefix)) ||
               BLACKLIST_TAGS.some((tag) => lowerTag === tag);
@@ -488,10 +601,16 @@ export const ImageViewer = ({
           });
 
           // 3. Shuffle and pick content tags for the "OR" group
-          /** @type {string[]} */
+          /**
+           * Sampled topics.
+           * @type {string[]} - Content tags selected for the query.
+           */
           const selectedContent = shuffleArray(contentTags).slice(0, recTagLimit);
 
-          /** @type {string[]} */
+          /**
+           * Recommendation clauses.
+           * @type {string[]} - Parts combined into a search expression.
+           */
           let queryParts = [];
 
           // Add ratings (AND)
@@ -546,9 +665,15 @@ export const ImageViewer = ({
 
           setRecommendations((prev) => {
             // Using composite key (booruUrl + id) to prevent dupes across platforms
-            /** @type {Set<string>} */
+            /**
+             * Duplicate detection.
+             * @type {Set<string>} - Identifiers already present in the feed.
+             */
             const prevIds = new Set(prev.map((p) => `${p.booruUrl}_${p.id}`));
-            /** @type {ImageResult[]} */
+            /**
+             * Feed additions.
+             * @type {ImageResult[]} - New recommendations after removing duplicates.
+             */
             const uniqueNew = formatted.filter((f) => !prevIds.has(`${f.booruUrl}_${f.id}`));
             return [...prev, ...uniqueNew];
           });
@@ -619,8 +744,8 @@ export const ImageViewer = ({
 
   /**
    * Formats tags according to Philomena's URL standards.
-   * @param {string[]} tags
-   * @returns {string}
+   * @param {string[]} tags - Image tags to encode.
+   * @returns {string} - Tag slug for the download path.
    */
   const formatPhilomenaTags = (tags) => {
     return tags
@@ -629,8 +754,9 @@ export const ImageViewer = ({
   };
 
   /**
-   * @param {string} url
-   * @returns {string}
+   * Builds a direct download link.
+   * @param {string} url - Original media URL.
+   * @returns {string} - URL targeting the download endpoint.
    */
   const getDownloadUrl = (url) => {
     return url.replace('/img/view/', '/img/download/');
@@ -638,31 +764,55 @@ export const ImageViewer = ({
 
   /**
    * Generates a full download URL with ID and tags.
-   * @param {string} url
-   * @param {string[]} tags
-   * @returns {string}
+   * @param {string} url - Original media URL.
+   * @param {string[]} tags - Tags to include in the filename.
+   * @returns {string} - Download URL with the image ID and tag slug.
    */
   const getFullDownloadUrl = (url, tags) => {
-    /** @type {string} */
+    /**
+     * Download endpoint.
+     * @type {string} - Media path after replacing the URL prefix.
+     */
     const baseSwapped = getDownloadUrl(url);
 
     // Separate the extension from the path
-    /** @type {number} */
+    /**
+     * Extension boundary.
+     * @type {number} - Position of the last period in the path.
+     */
     const lastDotIndex = baseSwapped.lastIndexOf('.');
-    /** @type {string} */
+    /**
+     * File suffix.
+     * @type {string} - Extension preserved in the download name.
+     */
     const extension = baseSwapped.substring(lastDotIndex);
-    /** @type {string} */
+    /**
+     * Filename stem.
+     * @type {string} - Media path without its extension.
+     */
     const pathWithoutExt = baseSwapped.substring(0, lastDotIndex);
 
     // Isolate the ID
-    /** @type {string[]} */
+    /**
+     * URL segments.
+     * @type {string[]} - Path components used to isolate the image ID.
+     */
     const pathParts = pathWithoutExt.split('/');
-    /** @type {string} */
+    /**
+     * Filename identifier.
+     * @type {string} - Image number extracted from the media URL.
+     */
     const id = pathParts.pop() ?? '';
-    /** @type {string} */
+    /**
+     * Parent path.
+     * @type {string} - Download URL without the filename.
+     */
     const baseUrl = pathParts.join('/');
 
-    /** @type {string} */
+    /**
+     * Filename tags.
+     * @type {string} - Formatted text appended to the image number.
+     */
     const slug = formatPhilomenaTags(tags);
 
     // Pattern: {base}/{id}__{tags}.{ext}
@@ -670,11 +820,15 @@ export const ImageViewer = ({
   };
 
   /**
-   * @param {string} downloadUrl
-   * @returns {void}
+   * Starts a browser download.
+   * @param {string} downloadUrl - Media link to activate.
+   * @returns {void} - Triggers the link without waiting for transfer.
    */
   const handleDownloadTemplate = (downloadUrl) => {
-    /** @type {HTMLAnchorElement} */
+    /**
+     * Download control.
+     * @type {HTMLAnchorElement} - Temporary anchor used to start the transfer.
+     */
     const link = document.createElement('a');
 
     link.href = downloadUrl;
@@ -686,19 +840,22 @@ export const ImageViewer = ({
   };
 
   /**
-   * @returns {void}
+   * Downloads with tags.
+   * @returns {void} - Starts a transfer with a descriptive filename.
    */
   const handleDownloadWithTags = () =>
     handleDownloadTemplate(getFullDownloadUrl(image.representations.full, image.tags));
 
   /**
-   * @returns {void}
+   * Downloads by image ID.
+   * @returns {void} - Activates the direct download link.
    */
   const handleDownload = () => handleDownloadTemplate(getDownloadUrl(image.representations.full));
 
   /**
-   * @param {string} text
-   * @returns {void}
+   * Copies viewer text.
+   * @param {string} text - Content to place on the clipboard.
+   * @returns {void} - Starts the copy operation without awaiting it.
    */
   const copyToClipboard = (text) => {
     navigator.clipboard.writeText(text);
@@ -706,8 +863,9 @@ export const ImageViewer = ({
   };
 
   /**
-   * @param {string} tag
-   * @returns {string}
+   * Selects tag styling.
+   * @param {string} tag - Tag name including any namespace.
+   * @returns {string} - CSS class for the tag category.
    */
   const getTagClass = (tag) => {
     const extraTag = tagsPrefixCssList.find((i) => tag.startsWith(i.prefix));
@@ -720,10 +878,11 @@ export const ImageViewer = ({
   };
 
   /**
-   * @param {import('react').MouseEvent} e
-   * @param {string} booruUrl
-   * @param {string} username
-   * @param {number} id
+   * Routes a profile click.
+   * @param {import('react').MouseEvent} e - Click on the author link.
+   * @param {string} booruUrl - Board hosting the account.
+   * @param {string} username - Author display name.
+   * @param {number} id - Board-specific author ID.
    */
   const handleProfileClick = (e, booruUrl, username, id) => {
     if (localStorage.getItem('app_inAppProfileViewer') === 'true') {

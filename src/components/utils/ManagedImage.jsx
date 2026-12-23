@@ -4,11 +4,22 @@ import { requestImage } from '../../services/imageMemory.js';
 const transparentPixel =
   'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
-/** @param {import('react').ComponentPropsWithoutRef<'img'> & {blankWhileLoading?: boolean}} props */
+/**
+ * Displays an image through the shared loader.
+ * @param {import('react').ComponentPropsWithoutRef<'img'> & {blankWhileLoading?: boolean}} props - Image attributes and source URL.
+ */
 export function ManagedImage({ src, loading, blankWhileLoading, ...props }) {
-  const ref = useRef(/** @type {HTMLImageElement|null} */ (null));
+  const ref = useRef(
+    /** Visibility target. @type {HTMLImageElement|null} - Image element tracked by the observer. */ (
+      null
+    ),
+  );
   const [visible, setVisible] = useState(loading !== 'lazy');
-  const [image, setImage] = useState(/** @type {{src:string,url:string}|null} */ (null));
+  const [image, setImage] = useState(
+    /** Resolved media. @type {{src:string,url:string}|null} - Original source paired with its display URL. */ (
+      null
+    ),
+  );
 
   useEffect(() => {
     if (loading !== 'lazy' || !ref.current || !window.IntersectionObserver) {

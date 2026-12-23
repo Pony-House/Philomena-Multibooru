@@ -6,11 +6,14 @@ import { fetchPhilomena, throwApiError } from './Philomena.js';
 import { enforceStorageLimit, getActiveAccounts } from './System.js';
 import { checkArray, checkItem } from './utils.js';
 
-/** @typedef {import('./System.js').Account} Account */
+/**
+ * Board connection.
+ * @typedef {import('./System.js').Account} Account - Account used to query a Philomena instance.
+ */
 
 /**
  * Represents a single user comment retrieved from the booru.
- * @typedef {Object} CommentData
+ * @typedef {Object} CommentData - Author, text and metadata for one post.
  * @property {string} author - The username of the commenter.
  * @property {string} avatar - The URL to the commenter's avatar.
  * @property {string} body - The markdown content of the comment.
@@ -25,7 +28,7 @@ import { checkArray, checkItem } from './utils.js';
 
 /**
  * A wrapper object containing a paginated list of comments and the total count.
- * @typedef {Object} CommentObj
+ * @typedef {Object} CommentObj - Matching posts and total count.
  * @property {number} total - The total number of comments matching the query.
  * @property {CommentData[]} comments - The list of comment data objects.
  */
@@ -36,7 +39,7 @@ import { checkArray, checkItem } from './utils.js';
  * @param {string} apiKey - User API key.
  * @param {string} [query='*'] - Search query for comments.
  * @param {number} [page=1] - Page number for pagination.
- * @param {AbortSignal} [signal]
+ * @param {AbortSignal} [signal] - Optional cancellation signal for comment loading.
  * @returns {Promise<CommentObj>} Parsed comments and metadata.
  */
 export const fetchComments = async (
@@ -60,45 +63,49 @@ export const fetchComments = async (
 
   return {
     total: result.total,
-    comments: result.comments.map((/** @type {Record<string, unknown>} */ comment) => {
-      if (typeof comment.author !== 'string') throwApiError(ctx, 'comment.author');
-      if (typeof comment.avatar !== 'string') throwApiError(ctx, 'comment.avatar');
-      if (typeof comment.body !== 'string') throwApiError(ctx, 'comment.body');
-      if (typeof comment.created_at !== 'string') throwApiError(ctx, 'comment.created_at');
-      if (typeof comment.edit_reason !== 'string' && comment.edit_reason !== null)
-        throwApiError(ctx, 'comment.edit_reason');
-      if (typeof comment.edited_at !== 'string' && comment.edited_at !== null)
-        throwApiError(ctx, 'comment.edited_at');
-      if (typeof comment.id !== 'number') throwApiError(ctx, 'comment.id');
-      if (typeof comment.image_id !== 'number') throwApiError(ctx, 'comment.image_id');
-      if (typeof comment.updated_at !== 'string') throwApiError(ctx, 'comment.updated_at');
-      if (typeof comment.user_id !== 'number' && comment.user_id !== null)
-        throwApiError(ctx, 'comment.user_id');
+    comments: result.comments.map(
+      (
+        /** Raw comment. @type {Record<string, unknown>} - Response fields awaiting validation. */ comment,
+      ) => {
+        if (typeof comment.author !== 'string') throwApiError(ctx, 'comment.author');
+        if (typeof comment.avatar !== 'string') throwApiError(ctx, 'comment.avatar');
+        if (typeof comment.body !== 'string') throwApiError(ctx, 'comment.body');
+        if (typeof comment.created_at !== 'string') throwApiError(ctx, 'comment.created_at');
+        if (typeof comment.edit_reason !== 'string' && comment.edit_reason !== null)
+          throwApiError(ctx, 'comment.edit_reason');
+        if (typeof comment.edited_at !== 'string' && comment.edited_at !== null)
+          throwApiError(ctx, 'comment.edited_at');
+        if (typeof comment.id !== 'number') throwApiError(ctx, 'comment.id');
+        if (typeof comment.image_id !== 'number') throwApiError(ctx, 'comment.image_id');
+        if (typeof comment.updated_at !== 'string') throwApiError(ctx, 'comment.updated_at');
+        if (typeof comment.user_id !== 'number' && comment.user_id !== null)
+          throwApiError(ctx, 'comment.user_id');
 
-      return {
-        author: comment.author,
-        avatar: comment.avatar,
-        body: comment.body,
-        createdAt: new Date(comment.created_at),
-        editReason: comment.edit_reason,
-        editedAt: comment.edited_at ? new Date(comment.edited_at) : null,
-        id: comment.id,
-        imageId: comment.image_id,
-        updatedAt: new Date(comment.updated_at),
-        userId: comment.user_id,
-      };
-    }),
+        return {
+          author: comment.author,
+          avatar: comment.avatar,
+          body: comment.body,
+          createdAt: new Date(comment.created_at),
+          editReason: comment.edit_reason,
+          editedAt: comment.edited_at ? new Date(comment.edited_at) : null,
+          id: comment.id,
+          imageId: comment.image_id,
+          updatedAt: new Date(comment.updated_at),
+          userId: comment.user_id,
+        };
+      },
+    ),
   };
 };
 
 /**
  * Represents the type of interaction a user had with an image.
- * @typedef {'faved'|'upVote'|'downVote'|null} InteractionValue
+ * @typedef {'faved'|'upVote'|'downVote'|null} InteractionValue - Favorite or vote, or null when absent.
  */
 
 /**
  * Represents a user's interaction record for a specific image on a specific booru.
- * @typedef {Object} InteractionObj
+ * @typedef {Object} InteractionObj - Activity keyed by image and board.
  * @property {string} id - Unique composite key for the interaction.
  * @property {string} booruUrl - The source booru URL.
  * @property {number} imageId - The ID of the image.
@@ -107,7 +114,7 @@ export const fetchComments = async (
 
 /**
  * Contains URLs for various sizes and formats of a processed image.
- * @typedef {Object} ImageRepresentations
+ * @typedef {Object} ImageRepresentations - Original and resized media URLs.
  * @property {string} full - Original full-size image URL.
  * @property {string} small - Small version URL.
  * @property {string} thumb_tiny - Tiny thumbnail URL.
@@ -120,7 +127,7 @@ export const fetchComments = async (
 
 /**
  * Represents the color or light intensity values for different quadrants of an image.
- * @typedef {Object} ImageIntensities
+ * @typedef {Object} ImageIntensities - Intensity values by quadrant.
  * @property {number} ne - Northeast quadrant intensity.
  * @property {number} nw - Northwest quadrant intensity.
  * @property {number} se - Southeast quadrant intensity.
@@ -129,7 +136,7 @@ export const fetchComments = async (
 
 /**
  * Represents the comprehensive data of a single image parsed from the API.
- * @typedef {Object} ImageObj
+ * @typedef {Object} ImageObj - Media and metadata shared by search and favorites.
  * @property {string} format - File format.
  * @property {number} commentCount - Number of comments.
  * @property {number} id - The image's unique ID.
@@ -171,7 +178,7 @@ export const fetchComments = async (
 
 /**
  * Extends the ImageObj to include the current user's interaction state with the image.
- * @typedef {ImageObj & { interaction: InteractionValue }} ImageResult
+ * @typedef {ImageObj & { interaction: InteractionValue }} ImageResult - Image with board interaction data.
  */
 
 /**
@@ -184,7 +191,7 @@ export const fetchComments = async (
  * @param {string} [sd] - Sort direction ('asc' or 'desc').
  * @param {string} [sf] - Sort field (e.g., 'created_at').
  * @param {number|null} [limit=null] - Content limit.
- * @param {AbortSignal} [signal]
+ * @param {AbortSignal} [signal] - Optional cancellation signal for the search request.
  * @returns {Promise<{ total: number; interactions: any[]; images: any[] }>} Raw API response data.
  */
 export const searchImagesApi = async (
@@ -198,7 +205,10 @@ export const searchImagesApi = async (
   limit,
   signal = undefined,
 ) => {
-  /** @type {Record<string, any>} */
+  /**
+   * Request parameters.
+   * @type {Record<string, any>} - Search expression and optional API controls.
+   */
   const data = { q: query };
 
   if (typeof page === 'number') data.page = page;
@@ -239,7 +249,7 @@ const normalizeQueryString = (rawQuery) => {
 
 /**
  * Internal tracking for total images per query to manage pagination.
- * @typedef {Object} TotalImagesCounter
+ * @typedef {Object} TotalImagesCounter - Result total associated with a board query.
  * @property {string} id Unique identifier for the counter (booru + query).
  * @property {string} booruUrl The associated booru URL.
  * @property {string} query The normalized search query.
@@ -249,7 +259,7 @@ const normalizeQueryString = (rawQuery) => {
 
 /**
  * Represents a cached search query linked to specific images in the database.
- * @typedef {Object} QueryItem
+ * @typedef {Object} QueryItem - Association between a query and a board image.
  * @property {string} id Unique key for the query-image relationship.
  * @property {number} imageId The ID of the associated image.
  * @property {number} createdAt The timestamp when the image was created (for sorting).
@@ -322,9 +332,9 @@ export const parseImageData = (booruUrl, img) => ({
  * Normalizes an Image object restoring boolean fields.
  *
  * The argument is database image record (using 0/1).
- * @template {ImageObj} T
- * @param {T} img
- * @returns {T}
+ * @template {ImageObj} T - Image subtype preserved during conversion.
+ * @param {T} img - Record whose numeric flags are converted in place.
+ * @returns {T} - Same record with boolean flags.
  */
 export const fixImageObj = (img) => {
   img.animated = img.animated ? true : false;
@@ -335,7 +345,10 @@ export const fixImageObj = (img) => {
   return img;
 };
 
-/** @type {Record<string, number>} Internal counter for sync operations per booru. */
+/**
+ * Tracks sync attempts by board.
+ * @type {Record<string, number>} Internal counter for sync operations per booru.
+ */
 const syncTimes = {};
 
 /**
@@ -345,10 +358,16 @@ const syncTimes = {};
  * @returns {InteractionObj[]} List of formatted interactions.
  */
 const getInteractions = (booruUrl, data) => {
-  /** @type {InteractionObj[]} */
+  /**
+   * Activity mapping.
+   * @type {InteractionObj[]} - Interaction records prepared for storage.
+   */
   const formattedInteractions = [];
 
-  /** @type {InteractionObj[]} */
+  /**
+   * Incoming activity.
+   * @type {InteractionObj[]} - Board interactions to normalize.
+   */
   data.interactions.forEach((int) => {
     const value =
       int.interaction_type === 'faved'
@@ -379,12 +398,15 @@ const getInteractions = (booruUrl, data) => {
   return formattedInteractions;
 };
 
-/** @typedef {{ hostname: string, message: string }} GalleryFailure */
+/**
+ * Board error.
+ * @typedef {{ hostname: string, message: string }} GalleryFailure - Hostname and display message for a failed search.
+ */
 
 /**
  * Only expose known messages. Browser errors can include the URL and API key.
- * @param {unknown} error
- * @returns {string}
+ * @param {unknown} error - Caught request or parsing failure.
+ * @returns {string} - Short diagnostic that omits request URLs.
  */
 const galleryErrorMessage = (error) => {
   if (error instanceof Error) {
@@ -437,7 +459,10 @@ const syncGalleryPage = async (
 
   try {
     const data = await searchImagesApi(booruUrl, apiKey, query, page, perPage, sd, sf, limit);
-    /** @type {string} */
+    /**
+     * Query identity.
+     * @type {string} - Normalized search expression used for cache lookups.
+     */
     const normalizedQuery = normalizeQueryString(query);
 
     // Grab the local images that currently map to this page range BEFORE upserting
@@ -450,9 +475,15 @@ const syncGalleryPage = async (
       sf,
     });
 
-    /** @type {number[]} */
+    /**
+     * Existing records.
+     * @type {number[]} - Image IDs found in local storage.
+     */
     const localImageIds = localPageImages.map((img) => img.id);
-    /** @type {number[]} */
+    /**
+     * Incoming records.
+     * @type {number[]} - Image IDs returned by the board.
+     */
     const fetchedImageIds = data.images.map((img) => img.id);
 
     // Identify images that were previously on this page but vanished (hidden, deleted or shifted)
@@ -473,7 +504,10 @@ const syncGalleryPage = async (
       });
     }
 
-    /** @type {ImageObj[]} */
+    /**
+     * Cache writes.
+     * @type {ImageObj[]} - Image rows prepared from the API response.
+     */
     const formattedImages = data.images.map((img) => parseImageData(booruUrl, img));
     const formattedInteractions = getInteractions(booruUrl, data);
 
@@ -487,13 +521,22 @@ const syncGalleryPage = async (
       });
     }
 
-    /** @type {number[]} */
+    /**
+     * Active interactions.
+     * @type {number[]} - IDs of images with account activity.
+     */
     const interactedImageIds = data.interactions.map((int) => int.image_id);
-    /** @type {number[]} */
+    /**
+     * Missing interactions.
+     * @type {number[]} - Fetched image IDs without current activity.
+     */
     const nonInteractedImageIds = fetchedImageIds.filter((id) => !interactedImageIds.includes(id));
 
     if (nonInteractedImageIds.length > 0) {
-      /** @type {string[]} */
+      /**
+       * Stale activity.
+       * @type {string[]} - Interaction keys to delete from storage.
+       */
       const interactionIdsToRemove = nonInteractedImageIds.map((id) => `${booruUrl}_${id}`);
       await dbConnection.remove({
         from: 'Interactions',
@@ -502,7 +545,10 @@ const syncGalleryPage = async (
     }
 
     if (normalizedQuery !== '*') {
-      /** @type {QueryItem[]} */
+      /**
+       * Query membership.
+       * @type {QueryItem[]} - Rows linking fetched images to the search.
+       */
       const queryEntries = formattedImages.map((img) => ({
         id: `${booruUrl}_${img.id}_${normalizedQuery}`,
         imageId: img.id,
@@ -604,15 +650,24 @@ export const searchImages = async ({
 }) => {
   if (allowedBoorus && allowedBoorus.length === 0) return [];
 
-  /** @type {number} */
+  /**
+   * Effective page size.
+   * @type {number} - Requested limit capped at 1000 images.
+   */
   const fixedLimit = limit > 1000 ? 1000 : limit;
-  /** @type {string} */
+  /**
+   * Query identity.
+   * @type {string} - Normalized search expression used for cache lookups.
+   */
   const normalizedQuery = normalizeQueryString(query);
 
   // Calculate total cached items to adjust pagination gracefully when deep-linking
   const totalCached = await countImages(query, allowedBoorus);
 
-  /** @type {number} */
+  /**
+   * Pagination offset.
+   * @type {number} - Matching records to skip before this page.
+   */
   let skipCount = (page - 1) * fixedLimit;
 
   // Clamps the skip count to the maximum available items if user jumped to a far page
@@ -620,7 +675,10 @@ export const searchImages = async ({
     skipCount = Math.max(0, Math.floor((totalCached - 1) / fixedLimit) * fixedLimit);
   }
 
-  /** @type {string} */
+  /**
+   * Database ordering.
+   * @type {string} - Column corresponding to the requested sort field.
+   */
   let sortField = 'createdAt';
   switch (sf) {
     case 'updated_at':
@@ -660,14 +718,23 @@ export const searchImages = async ({
       break;
   }
 
-  /** @type {string} */
+  /**
+   * Sort direction.
+   * @type {string} - Ascending when requested and descending otherwise.
+   */
   const sortType = sd && sd.toLowerCase() === 'asc' ? 'asc' : 'desc';
 
-  /** @type {ImageResult[]} */
+  /**
+   * Search output.
+   * @type {ImageResult[]} - Images collected for the requested page.
+   */
   let results = [];
 
   if (normalizedQuery === '*') {
-    /** @type {object|undefined} */
+    /**
+     * Board restriction.
+     * @type {object|undefined} - Optional criteria narrowing the query.
+     */
     const whereClause = allowedBoorus ? { booruUrl: { in: allowedBoorus } } : undefined;
 
     results = await dbConnection.select({
@@ -678,17 +745,32 @@ export const searchImages = async ({
       order: { by: sortField, type: sortType },
     });
   } else {
-    /** @typedef {Omit<ImageObj, 'id' | 'booruUrl'> & {imageId:number, imgBooruUrl:string, imgCreatedAt:number, query:string}} JoinedImage */
-    /** @type {JoinedImage[]} */
+    /**
+     * Search join.
+     * @typedef {Omit<ImageObj, 'id' | 'booruUrl'> & {imageId:number, imgBooruUrl:string, imgCreatedAt:number, query:string}} JoinedImage - Image and query fields with aliases for overlapping column names.
+     */
+    /**
+     * Candidate rows.
+     * @type {JoinedImage[]} - Joined records accumulated for pagination.
+     */
     const gatheredResults = [];
-    /** @type {number} */
+    /**
+     * Batch offset.
+     * @type {number} - Number of source rows already scanned.
+     */
     let currentSkip = skipCount;
-    /** @type {number} */
+    /**
+     * Read size.
+     * @type {number} - Maximum rows requested per batch.
+     */
     const batchSize = fixedLimit;
 
     // Loop to keep fetching until we fill the requested limit or run out of data
     while (gatheredResults.length < fixedLimit) {
-      /** @type {JoinedImage[]} */
+      /**
+       * Database batch.
+       * @type {JoinedImage[]} - Joined rows before filtering.
+       */
       const batch = await dbConnection.select({
         from: 'Queries',
         where: { query: normalizedQuery },
@@ -706,14 +788,20 @@ export const searchImages = async ({
       // Stop if the database has no more records for this query
       if (batch.length === 0) break;
 
-      /** @type {JoinedImage[]} */
+      /**
+       * Accepted rows.
+       * @type {JoinedImage[]} - Batch entries passing the search criteria.
+       */
       let filteredBatch = batch;
       if (allowedBoorus) {
         filteredBatch = batch.filter((item) => allowedBoorus.includes(item.imgBooruUrl));
       }
 
       gatheredResults.push(...filteredBatch);
-      /** @type {number} */
+      /**
+       * Offset increment.
+       * @type {number} - Number of rows read before filtering.
+       */
       currentSkip += batch.length;
 
       // If the DB returned less than the batch size, we reached the end of the records
@@ -729,10 +817,16 @@ export const searchImages = async ({
   }
 
   if (results.length > 0) {
-    /** @type {number[]} */
+    /**
+     * Activity lookup.
+     * @type {number[]} - Image IDs represented in the result page.
+     */
     const imageIds = results.map((img) => img.id);
 
-    /** @type {InteractionObj[]} */
+    /**
+     * Account activity.
+     * @type {InteractionObj[]} - Interaction records to match by board and image.
+     */
     const interactions = await dbConnection.select({
       from: 'Interactions',
       where: { imageId: { in: imageIds } },
@@ -757,7 +851,10 @@ export const searchImages = async ({
  * @returns {Promise<number>} Total items count.
  */
 export const countImages = async (query = '*', allowedBoorus = null) => {
-  /** @type {string} */
+  /**
+   * Query identity.
+   * @type {string} - Normalized search expression used for cache lookups.
+   */
   const normalizedQuery = normalizeQueryString(query);
   const whereClause = allowedBoorus ? { booruUrl: { in: allowedBoorus } } : undefined;
 
@@ -788,11 +885,17 @@ export const fetchSingleImage = async (booruUrl, apiKey, imageId) => {
 
     if (!result.image) throwApiError(ctx, 'image');
 
-    /** @type {ImageObj} */
+    /**
+     * Mapped image.
+     * @type {ImageObj} - Board media converted to the app schema.
+     */
     const formattedImage = parseImageData(booruUrl, result.image);
     const formattedInteractions = getInteractions(booruUrl, result);
 
-    /** @type {ImageResult} */
+    /**
+     * Viewer record.
+     * @type {ImageResult} - Mapped image with interaction state.
+     */
     const imageResult = { ...formattedImage, interaction: null };
     imageResult.interaction =
       formattedInteractions.find((int) => int.imageId === formattedImage.id)?.value ?? null;
@@ -830,7 +933,10 @@ export const getFeaturedImage = async (booruUrl, apiKey) => {
       });
     }
 
-    /** @type {ImageResult} */
+    /**
+     * Viewer record.
+     * @type {ImageResult} - Mapped image with interaction state.
+     */
     const imageResult = { ...formattedImage, interaction: null };
     imageResult.interaction =
       formattedInteractions.find((int) => int.imageId === formattedImage.id)?.value ?? null;
@@ -852,26 +958,41 @@ export const randomImage = async (accounts, query = '*') => {
   const allAccounts = !accounts ? await getActiveAccounts() : accounts;
   if (!Array.isArray(allAccounts) || allAccounts.length === 0) return null;
 
-  /** @type {string} */
+  /**
+   * Query identity.
+   * @type {string} - Normalized search expression used for cache lookups.
+   */
   const normalizedQuery = normalizeQueryString(query);
 
-  /** @type {{ account: Account, total: number }[]} */
+  /**
+   * Random selection pool.
+   * @type {{ account: Account, total: number }[]} - Accounts paired with their result counts.
+   */
   const validBoorus = [];
 
   for (const account of allAccounts) {
     try {
       const data = await searchImagesApi(account.booruUrl, account.apiKey, query, 1, 1);
-      /** @type {number} */
+      /**
+       * Remote count.
+       * @type {number} - Total reported by the board.
+       */
       const apiTotal = data.total;
 
-      /** @type {TotalImagesCounter[]} */
+      /**
+       * Stored counts.
+       * @type {TotalImagesCounter[]} - Cached counters for the board query.
+       */
       const cachedData = await dbConnection.select({
         from: 'TotalImagesCounter',
         where: { id: `${account.booruUrl}_${normalizedQuery}` },
       });
 
       if (cachedData.length > 0) {
-        /** @type {number} */
+        /**
+         * Local count.
+         * @type {number} - Previously recorded total for comparison.
+         */
         const cachedTotal = cachedData[0].total;
 
         if (apiTotal !== cachedTotal) {
@@ -909,18 +1030,30 @@ export const randomImage = async (accounts, query = '*') => {
 
   if (validBoorus.length === 0) return null;
 
-  /** @type {number} */
+  /**
+   * Board draw.
+   * @type {number} - Index of the selected account.
+   */
   const selectedBooruIndex = TinySimpleDice.rollArrayIndex(validBoorus);
   const selectedData = validBoorus[selectedBooruIndex];
 
   const dice = new TinySimpleDice({ maxValue: selectedData.total, allowZero: false });
-  /** @type {number} */
+  /**
+   * Image draw.
+   * @type {number} - One-based position in the selected result set.
+   */
   const selectedImageNumber = dice.roll();
 
   // Extreme optimization: We take only 1 item (per_page=1) and the page is the number selected
-  /** @type {number} */
+  /**
+   * Random lookup.
+   * @type {number} - Page corresponding to the chosen position.
+   */
   const targetPage = selectedImageNumber;
-  /** @type {number} */
+  /**
+   * Single result request.
+   * @type {number} - One image per page for direct selection.
+   */
   const perPage = 1;
 
   try {
@@ -935,11 +1068,17 @@ export const randomImage = async (accounts, query = '*') => {
     if (result && Array.isArray(result.images) && result.images.length > 0) {
       const rawImage = result.images[0];
 
-      /** @type {ImageObj} */
+      /**
+       * Mapped image.
+       * @type {ImageObj} - Board media converted to the app schema.
+       */
       const formattedImage = parseImageData(selectedData.account.booruUrl, rawImage);
       const formattedInteractions = getInteractions(selectedData.account.booruUrl, result);
 
-      /** @type {ImageResult} */
+      /**
+       * Viewer record.
+       * @type {ImageResult} - Mapped image with interaction state.
+       */
       const imageResult = { ...formattedImage, interaction: null };
 
       const specificInteraction = formattedInteractions.find(
@@ -961,7 +1100,7 @@ export const randomImage = async (accounts, query = '*') => {
 
 /**
  * Wipes out all cached images, queries, and interaction data.
- * @returns {Promise<void>}
+ * @returns {Promise<void>} - Resolves when image cache cleanup finishes.
  */
 export const clearImageCache = async () => {
   try {

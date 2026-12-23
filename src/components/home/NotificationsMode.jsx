@@ -7,64 +7,110 @@ import { swManager } from '../../sw/browser/sw.mjs';
 
 // Browser timers use a signed 32-bit delay in milliseconds.
 const maxMinutes = Math.floor(2147483647 / 60000);
-/** @param {number} value */
+/**
+ * Bounds the scan interval.
+ * @param {number} value - Requested delay in minutes.
+ */
 const clampMinutes = (value) =>
   Number.isFinite(value) ? Math.min(maxMinutes, Math.max(30, Math.floor(value))) : 30;
 const readPermission = () =>
   typeof Notification === 'undefined' ? 'unsupported' : Notification.permission;
 
 /**
- * @param {{ accounts: import('../../services/api/System.js').Account[], visibleBoorus: string[], onClose: () => void, onGoHome: () => void }} props
- * @returns {import('react').JSX.Element}
+ * Renders notification controls.
+ * @param {{ accounts: import('../../services/api/System.js').Account[], visibleBoorus: string[], onClose: () => void, onGoHome: () => void }} props - Accounts available for scanning.
+ * @returns {import('react').JSX.Element} - Scanner settings and status panel.
  */
 export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }) => {
   const [permission, setPermission] = useState(readPermission);
 
-  /** @type {UseStateTemplate<number>} */
+  /**
+   * Scan frequency.
+   * @type {UseStateTemplate<number>} - Minutes between checks.
+   */
   const [intervalMinutes, setIntervalMinutes] = useState(() => {
-    /** @type {string | null} */
+    /**
+     * Stored interval.
+     * @type {string | null} - Previous delay read from browser storage.
+     */
     const saved = localStorage.getItem('app_notifInterval');
     return clampMinutes(Number(saved));
   });
 
-  /** @type {UseStateTemplate<'app' | 'booru'>} */
+  /**
+   * Notification destination.
+   * @type {UseStateTemplate<'app' | 'booru'>} - Where a click opens the match.
+   */
   const [clickAction, setClickAction] = useState(
-    /** @type {() => 'booru'|'app'} */ () => {
+    /**
+     * Persisted destination.
+     * @type {() => 'booru'|'app'} - Saved click preference.
+     */ () => {
       return localStorage.getItem('app_notifAction') === 'booru' ? 'booru' : 'app';
     },
   );
 
-  /** @type {UseStateTemplate<'default' | 'watched' | 'custom'>} */
+  /**
+   * Scanner mode.
+   * @type {UseStateTemplate<'default' | 'watched' | 'custom'>} - Preset or custom query selection.
+   */
   const [searchType, setSearchType] = useState(
-    /** @type {() => 'default' | 'watched' | 'custom'} */ () => {
-      /** @type {string | null} */
+    /**
+     * Stored mode.
+     * @type {() => 'default' | 'watched' | 'custom'} - Previously selected search type.
+     */ () => {
+      /**
+       * Saved search preference.
+       * @type {string | null} - Value read during scanner initialization.
+       */
       const saved = localStorage.getItem('app_notifSearchType');
       return saved === 'watched' || saved === 'custom' ? saved : 'default';
     },
   );
 
-  /** @type {UseStateTemplate<string>} */
+  /**
+   * Custom scan.
+   * @type {UseStateTemplate<string>} - User-supplied tag expression.
+   */
   const [customQuery, setCustomQuery] = useState(() => {
     return localStorage.getItem('app_notifCustomQuery') || '';
   });
 
-  /** @type {UseStateTemplate<boolean>} */
+  /**
+   * Audio preference.
+   * @type {UseStateTemplate<boolean>} - Whether matches trigger a sound.
+   */
   const [enableSound, setEnableSound] = useState(() => {
     return localStorage.getItem('app_notifSound') !== 'false';
   });
 
-  /** @type {UseStateTemplate<boolean>} */
+  /**
+   * Scanner status.
+   * @type {UseStateTemplate<boolean>} - Whether periodic checks are running.
+   */
   const [isActive, setIsActive] = useState(false);
 
-  const [lastChecked, setLastChecked] = useState(/** @type {Date | null} */ (null));
+  const [lastChecked, setLastChecked] = useState(
+    /** Scan history. @type {Date | null} - Time of the latest check. */ (null),
+  );
 
-  /** @type {UseStateTemplate<string>} */
+  /**
+   * Failure notice.
+   * @type {UseStateTemplate<string>} - Problem reported by the scanner.
+   */
   const [scanError, setScanError] = useState('');
 
-  /** @type {UseStateTemplate<boolean>} */
+  /**
+   * Startup progress.
+   * @type {UseStateTemplate<boolean>} - Whether scanner activation is pending.
+   */
   const [isStarting, setIsStarting] = useState(false);
 
-  const session = useRef(/** @type {AbortController | null} */ (null));
+  const session = useRef(
+    /** Cancellation handle. @type {AbortController | null} - Controller for the current scanning session. */ (
+      null
+    ),
+  );
   const hasBoard = accounts.some((account) => visibleBoorus.includes(account.booruUrl));
   const query = parseQueryResults(
     searchType === 'custom'
@@ -145,17 +191,21 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
   };
 
   /**
-   * @param {string} booruUrl
-   * @param {string} title
-   * @param {string} body
-   * @returns {void}
+   * Announces new matches.
+   * @param {string} booruUrl - Board that produced the matches.
+   * @param {string} title - Notification heading.
+   * @param {string} body - Message describing the matches.
+   * @returns {void} - Dispatches the notification without returning a value.
    */
   const sendNotification = (booruUrl, title, body) => {
     if (readPermission() !== 'granted') return;
     const notification = new Notification(title, { body, icon: '/icon/512.png', silent: true });
     if (enableSound) {
       try {
-        /** @type {HTMLAudioElement} */
+        /**
+         * Alert sound.
+         * @type {HTMLAudioElement} - Audio object used for new matches.
+         */
         const audio = new Audio('/sounds/notification.mp3');
         audio.play().catch((err) => logger.warn('Audio playback prevented by browser:', err));
       } catch (err) {
@@ -164,7 +214,8 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
     }
 
     /**
-     * @param {Event} e
+     * Handles notification activation.
+     * @param {Event} e - Browser click event on the notification.
      */
     notification.onclick = (e) => {
       e.preventDefault();
@@ -187,9 +238,15 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
     const cancel = () => controller.abort();
     scan.signal.addEventListener('abort', cancel, { once: true });
     const selected = accounts.filter((account) => visibleBoorus.includes(account.booruUrl));
-    /** @type {Map<string, number>} */
+    /**
+     * Scan baseline.
+     * @type {Map<string, number>} - Last observed result per board.
+     */
     const lastSeen = new Map();
-    /** @type {ReturnType<typeof setTimeout> | undefined} */
+    /**
+     * Scheduled check.
+     * @type {ReturnType<typeof setTimeout> | undefined} - Timer handle used during cleanup.
+     */
     let timer;
     const checkNewImages = async () => {
       if (signal.aborted || scan.signal.aborted) return;
@@ -246,11 +303,15 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
   }, [isActive, intervalMinutes, permission, visibleBoorus, accounts, query, searchType]);
 
   /**
-   * @param {import('react').ChangeEvent<HTMLInputElement>} e
-   * @returns {void}
+   * Updates the polling interval.
+   * @param {import('react').ChangeEvent<HTMLInputElement>} e - Change to the minutes input.
+   * @returns {void} - Updates the interval in place.
    */
   const handleIntervalChange = (e) => {
-    /** @type {number} */
+    /**
+     * Parsed delay.
+     * @type {number} - Minutes entered in the scanner controls.
+     */
     let val = parseInt(e.target.value, 10);
     if (isNaN(val)) val = 30;
     setIntervalMinutes(val);
@@ -315,7 +376,11 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
             style={{ backgroundColor: 'var(--app-bg)', color: 'var(--app-text)' }}
             value={searchType}
             onChange={(e) =>
-              setSearchType(/** @type {'default' | 'watched' | 'custom'} */ (e.target.value))
+              setSearchType(
+                /** Query selection. @type {'default' | 'watched' | 'custom'} - Search type chosen in the menu. */ (
+                  e.target.value
+                ),
+              )
             }
             disabled={isActive || isStarting}
           >
@@ -371,7 +436,13 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
             className="form-select fw-semibold"
             style={{ backgroundColor: 'var(--app-bg)', color: 'var(--app-text)' }}
             value={clickAction}
-            onChange={(e) => setClickAction(/** @type {'app' | 'booru'} */ (e.target.value))}
+            onChange={(e) =>
+              setClickAction(
+                /** Destination selection. @type {'app' | 'booru'} - Click action chosen in the menu. */ (
+                  e.target.value
+                ),
+              )
+            }
             disabled={isActive || isStarting}
           >
             <option value="app">Open in App Homepage</option>

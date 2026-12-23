@@ -5,9 +5,9 @@ const limit = 'Up to three tabs can check for notifications at once.';
 
 /**
  * Hold both locks for the lifetime of the page's scan, even if the worker goes idle.
- * @param {string} query
- * @param {AbortSignal} signal
- * @param {() => void} start
+ * @param {string} query - Expression identifying competing scans.
+ * @param {AbortSignal} signal - Cancellation signal for this session.
+ * @param {() => void} start - Starts polling once the lock is acquired.
  */
 export async function runScanner(query, signal, start) {
   if (signal.aborted) return;

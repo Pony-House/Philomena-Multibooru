@@ -7,20 +7,25 @@ import { logger } from '../../Console.mjs';
 import { checkLocalFave, toggleLocalFave } from '../../services/api/LocalFaves.js';
 
 /**
- * @typedef {import('../../services/api/Images.js').ImageResult} ImageResult
- * @typedef {import('../../services/api/Images.js').ImageObj} ImageObj
+ * Gallery data types.
+ * @typedef {import('../../services/api/Images.js').ImageResult} ImageResult - Result displayed on a card.
+ * @typedef {import('../../services/api/Images.js').ImageObj} ImageObj - Underlying board image record.
  */
 
 /**
  * Helper component to render a grouped submenu for URLs.
- * @param {{ id: string, icon: string, label: string, url: string, openLeft: boolean, onActionRecord: (id: string, actionType: string) => void, onClose: () => void }} props
+ * @param {{ id: string, icon: string, label: string, url: string, openLeft: boolean, onActionRecord: (id: string, actionType: string) => void, onClose: () => void }} props - Group identity, presentation and actions.
  */
 const ContextMenuGroup = ({ id, icon, label, url, openLeft, onActionRecord, onClose }) => {
-  /** @type {UseStateTemplate<boolean>} */
+  /**
+   * Submenu visibility.
+   * @type {UseStateTemplate<boolean>} - Whether this group is expanded.
+   */
   const [isOpen, setIsOpen] = useState(false);
 
   /**
-   * @param {string} type
+   * Runs a menu command.
+   * @param {string} type - Action selected in this group.
    */
   const handleAction = (type) => {
     if (type === 'copy') navigator.clipboard.writeText(url);
@@ -106,31 +111,56 @@ const ContextMenuGroup = ({ id, icon, label, url, openLeft, onActionRecord, onCl
 };
 
 /**
- * @param {{ x: number, y: number, img: ImageResult, onClose: () => void, onOpenImage?: (img: ImageResult) => void, hostname: string }} props
+ * Builds the image context menu.
+ * @param {{ x: number, y: number, img: ImageResult, onClose: () => void, onOpenImage?: (img: ImageResult) => void, hostname: string }} props - Pointer position, image and menu callbacks.
  */
 const ContextMenu = ({ x, y, img, onClose, onOpenImage, hostname }) => {
-  /** @type {string} */
+  /**
+   * Internal permalink.
+   * @type {string} - Image route in this app.
+   */
   const appImageUrl = `${location.origin}/${hostname}/images/${img.id}`;
-  /** @type {string} */
+  /**
+   * Original permalink.
+   * @type {string} - Image page on the source board.
+   */
   const booruImageUrl = `${img.booruUrl}/images/${img.id}`;
-  /** @type {string | undefined} */
+  /**
+   * Media link.
+   * @type {string | undefined} - Direct URL of the full representation.
+   */
   const fullImageUrl = img.representations?.full;
-  /** @type {string | undefined} */
+  /**
+   * Attribution link.
+   * @type {string | undefined} - Original source associated with the image.
+   */
   const sourceUrl = img.sourceUrl;
-  /** @type {boolean} */
+  /**
+   * Profile availability.
+   * @type {boolean} - Whether the uploader can be linked.
+   */
   const hasProfile = img.uploaderId ? true : false;
 
-  /** @type {string} */
+  /**
+   * Internal profile.
+   * @type {string} - User route in this app.
+   */
   const appProfileUrl = hasProfile
     ? `${location.origin}/${hostname}/profiles/${img.uploaderId || img.uploader}`
     : '';
 
-  /** @type {string} */
+  /**
+   * External profile.
+   * @type {string} - User page on the original board.
+   */
   const booruProfileUrl = hasProfile
     ? `${img.booruUrl}/profiles/${encodeURIComponent((img.uploader ?? '').replace(/ /g, '+'))}`
     : '';
 
-  /** @type {Array<{ id: string, icon: string, label: string, url: string }>} */
+  /**
+   * Menu structure.
+   * @type {Array<{ id: string, icon: string, label: string, url: string }>} - Related actions grouped by destination.
+   */
   const groups = [
     { id: 'appImage', icon: 'fa-solid fa-image', label: 'Image Page', url: appImageUrl },
     {
@@ -171,39 +201,70 @@ const ContextMenu = ({ x, y, img, onClose, onOpenImage, hostname }) => {
     });
   }
 
-  /** @type {boolean} */
+  /**
+   * Horizontal placement.
+   * @type {boolean} - Whether to expand toward the left.
+   */
   const openLeft = x > window.innerWidth - 380;
-  /** @type {number} */
+  /**
+   * Horizontal offset.
+   * @type {number} - Menu position adjusted to the viewport.
+   */
   const safeX = Math.min(x, window.innerWidth - 220);
 
-  /** @type {number} */
+  /**
+   * Menu height estimate.
+   * @type {number} - Number of entries used for positioning.
+   */
   const totalItemsCount = (onOpenImage ? 1 : 0) + groups.length + 2;
-  /** @type {number} */
+  /**
+   * Vertical offset.
+   * @type {number} - Menu position adjusted to the viewport.
+   */
   const safeY = Math.min(y, window.innerHeight - totalItemsCount * 40);
-  /** @type {boolean} */
+  /**
+   * Image navigation preference.
+   * @type {boolean} - Whether to open results in the viewer.
+   */
   const openImagesInApp = localStorage.getItem('app_inAppViewer') === 'true';
 
-  /** @type {string} */
+  /**
+   * Preference key.
+   * @type {string} - Storage entry for the last menu command.
+   */
   const ACTION_KEY = 'app_lastImageMenuAction';
 
   /**
-   * @param {string} groupId
-   * @param {string} actionType
+   * Remembers a menu choice.
+   * @param {string} groupId - Group containing the chosen command.
+   * @param {string} actionType - Command to reuse.
    */
   const handleActionRecord = (groupId, actionType) => {
     localStorage.setItem(ACTION_KEY, JSON.stringify({ groupId, actionType }));
   };
 
-  /** @type {string | null} */
+  /**
+   * Saved command.
+   * @type {string | null} - Serialized menu preference.
+   */
   const lastActionStr = localStorage.getItem(ACTION_KEY);
-  /** @type {{ groupId: string, actionType: string, group: { id: string, icon: string, label: string, url: string } } | null} */
+  /**
+   * Previous choice.
+   * @type {{ groupId: string, actionType: string, group: { id: string, icon: string, label: string, url: string } } | null} - Last action available for reuse.
+   */
   let lastAction = null;
 
   if (lastActionStr) {
     try {
-      /** @type {{ groupId: string, actionType: string }} */
+      /**
+       * Decoded preference.
+       * @type {{ groupId: string, actionType: string }} - Group and command read from storage.
+       */
       const parsed = JSON.parse(lastActionStr);
-      /** @type {{ id: string, icon: string, label: string, url: string } | undefined} */
+      /**
+       * Matching section.
+       * @type {{ id: string, icon: string, label: string, url: string } | undefined} - Menu group containing the saved action.
+       */
       const targetGroup = groups.find((g) => g.id === parsed.groupId);
       if (targetGroup && targetGroup.url) {
         lastAction = { ...parsed, group: targetGroup };
@@ -215,8 +276,9 @@ const ContextMenu = ({ x, y, img, onClose, onOpenImage, hostname }) => {
   }
 
   /**
-   * @param {string} type
-   * @returns {{ label: string, icon: string }}
+   * Looks up command presentation.
+   * @param {string} type - Action identifier.
+   * @returns {{ label: string, icon: string }} - Label and icon for the menu entry.
    */
   const getActionDetails = (type) => {
     if (type === 'copy') return { label: 'Copy', icon: 'fa-solid fa-copy' };
@@ -266,9 +328,15 @@ const ContextMenu = ({ x, y, img, onClose, onOpenImage, hostname }) => {
               }}
               onClick={(e) => {
                 e.preventDefault();
-                /** @type {string} */
+                /**
+                 * Menu command.
+                 * @type {string} - Action associated with this entry.
+                 */
                 const type = lastAction.actionType;
-                /** @type {string} */
+                /**
+                 * Command destination.
+                 * @type {string} - Link used by the selected action.
+                 */
                 const url = lastAction.group.url;
 
                 if (type === 'copy') navigator.clipboard.writeText(url);
@@ -335,31 +403,50 @@ const ContextMenu = ({ x, y, img, onClose, onOpenImage, hostname }) => {
 };
 
 /**
- * @param {{ img: ImageResult; className?: string; onOpenImage?: (img: ImageResult) => void }} props
+ * Renders an individual gallery card.
+ * @param {{ img: ImageResult; className?: string; onOpenImage?: (img: ImageResult) => void }} props - Image, display options and interaction callbacks.
  */
 export const Image = ({ img, className, onOpenImage }) => {
-  const [unspoileredIds, setUnspoileredIds] = useState(/** @type {Set<number>} */ (new Set()));
-
-  const [contextMenu, setContextMenu] = useState(
-    /** @type {{ visible: boolean, x: number, y: number }} */ ({ visible: false, x: 0, y: 0 }),
+  const [unspoileredIds, setUnspoileredIds] = useState(
+    /** Spoiler exceptions. @type {Set<number>} - IDs revealed during this session. */ (new Set()),
   );
 
-  /** @type {boolean} */
+  const [contextMenu, setContextMenu] = useState(
+    /**
+     * Card menu.
+     * @type {{ visible: boolean, x: number, y: number }} - Active context menu state.
+     */ ({ visible: false, x: 0, y: 0 }),
+  );
+
+  /**
+   * Image navigation preference.
+   * @type {boolean} - Whether to open results in the viewer.
+   */
   const openImagesInApp = localStorage.getItem('app_inAppViewer') === 'true';
 
-  /** @type {boolean} */
+  /**
+   * Favorites preference.
+   * @type {boolean} - Whether browser favorites are enabled.
+   */
   const localFavesEnabled = localStorage.getItem('app_localFavesEnabled') === 'true';
 
-  /** @type {UseStateTemplate<boolean>} */
+  /**
+   * Saved status.
+   * @type {UseStateTemplate<boolean>} - Whether this card is a local favorite.
+   */
   const [isLocal, setIsLocal] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
     /**
-     * @returns {Promise<void>}
+     * Reads the local favorite flag.
+     * @returns {Promise<void>} - Resolves after checking browser storage.
      */
     const fetchLocalState = async () => {
-      /** @type {boolean} */
+      /**
+       * Favorite lookup.
+       * @type {boolean} - Whether the image was found locally.
+       */
       const status = await checkLocalFave(img.id, img.booruUrl);
       if (!isMounted) return;
       setIsLocal(status);
@@ -380,7 +467,8 @@ export const Image = ({ img, className, onOpenImage }) => {
   }, [contextMenu.visible]);
 
   /**
-   * @param {import('react').MouseEvent} e
+   * Opens the card menu.
+   * @param {import('react').MouseEvent} e - Secondary click on the card.
    */
   const handleContextMenu = (e) => {
     setHoverCard(null);
@@ -397,14 +485,18 @@ export const Image = ({ img, className, onOpenImage }) => {
   };
 
   /**
-   * @param {import('react').MouseEvent<HTMLAnchorElement>} event
-   * @param {number} imageId
-   * @param {boolean} isSpoilered
+   * Handles card activation.
+   * @param {import('react').MouseEvent<HTMLAnchorElement>} event - Click on the image link.
+   * @param {number} imageId - Board image identifier.
+   * @param {boolean} isSpoilered - Whether the preview requires revealing.
    */
   const handleImageClick = (event, imageId, isSpoilered) => {
     if (isSpoilered && !unspoileredIds.has(imageId)) {
       event.preventDefault();
-      /** @type {Set<number>} */
+      /**
+       * Updated exceptions.
+       * @type {Set<number>} - Revealed IDs including the selected card.
+       */
       const newSet = new Set(unspoileredIds);
       newSet.add(imageId);
       setUnspoileredIds(newSet);
@@ -419,23 +511,32 @@ export const Image = ({ img, className, onOpenImage }) => {
 
   /**
    * Toggles the local favorite state without triggering the image link.
-   * @param {import('react').MouseEvent} e
+   * @param {import('react').MouseEvent} e - Click on the favorite control.
    */
   const handleToggleLocalFave = async (e) => {
     e.preventDefault();
     e.stopPropagation();
     if (!localFavesEnabled) return;
 
-    /** @type {boolean} */
+    /**
+     * Updated favorite state.
+     * @type {boolean} - Whether the image remains saved.
+     */
     const newStatus = await toggleLocalFave(img);
     setIsLocal(newStatus);
   };
 
   const hostname = new URL(img.booruUrl).hostname;
 
-  /** @type {string} */
+  /**
+   * Card destination.
+   * @type {string} - Image link selected by navigation preferences.
+   */
   const targetUrl = `${img.booruUrl}/images/${img.id}`;
-  /** @type {boolean} */
+  /**
+   * Media format.
+   * @type {boolean} - Whether the card represents a video.
+   */
   const isVideo = img.mimeType && img.mimeType.startsWith('video/') ? true : false;
   const thumbnail =
     img.representations.thumb ||
@@ -445,28 +546,56 @@ export const Image = ({ img, className, onOpenImage }) => {
   const thumbnailUrl = isVideo
     ? thumbnail?.replace(/\.(?:webm|mp4)(?=[?#]|$)/i, '.gif')
     : thumbnail;
-  /** @type {number} */
+  /**
+   * Vote balance.
+   * @type {number} - Score displayed on the card.
+   */
   const score = img.upvotes - img.downvotes;
-  /** @type {boolean} */
+  /**
+   * Board favorite.
+   * @type {boolean} - Whether the account favorited the image.
+   */
   const isFav = img.interaction === 'faved';
-  /** @type {boolean} */
+  /**
+   * Positive vote.
+   * @type {boolean} - Whether the account upvoted or favorited the image.
+   */
   const isUp = isFav || img.interaction === 'upVote';
-  /** @type {boolean} */
+  /**
+   * Negative vote.
+   * @type {boolean} - Whether the account downvoted the image.
+   */
   const isDown = !isFav && img.interaction === 'downVote';
-  /** @type {boolean} */
+  /**
+   * Processing state.
+   * @type {boolean} - Whether board processing is incomplete.
+   */
   const isProcessing = !img.processed || !img.thumbnailsGenerated ? true : false;
-  /** @type {boolean} */
+  /**
+   * Preview protection.
+   * @type {boolean} - Whether to blur the thumbnail.
+   */
   const isBlurry = img.spoilered && !unspoileredIds.has(img.id) ? true : false;
-  const [hoverCard, setHoverCard] = useState(/** @type {HTMLDivElement | null} */ (null));
+  const [hoverCard, setHoverCard] = useState(
+    /** Hover details. @type {HTMLDivElement | null} - Preview element for the active card. */ (
+      null
+    ),
+  );
   const [panelStyle, setPanelStyle] = useState(
-    /** @type {import('react').CSSProperties | null} */ (null),
+    /**
+     * Overlay layout.
+     * @type {import('react').CSSProperties | null} - Styles applied to the hover panel.
+     */ (null),
   );
 
   useEffect(() => {
     if (!hoverCard) return;
 
     const dismiss = () => setHoverCard(null);
-    /** @param {KeyboardEvent} event */
+    /**
+     * Handles preview shortcuts.
+     * @param {KeyboardEvent} event - Key pressed while the preview is active.
+     */
     const handleKey = (event) => {
       if (event.key === 'Escape') dismiss();
     };
@@ -685,14 +814,18 @@ export const Image = ({ img, className, onOpenImage }) => {
 };
 
 /**
- * @param {{ imagesList: ImageResult[], gridClass?: string, onOpenImage?: (img: ImageResult) => void }} props
+ * Renders the gallery grid.
+ * @param {{ imagesList: ImageResult[], gridClass?: string, onOpenImage?: (img: ImageResult) => void }} props - Results, layout and card callbacks.
  */
 export const ImageGallery = ({
   imagesList,
   gridClass = 'row-cols-1 row-cols-sm-2 row-cols-md-4 row-cols-lg-4 row-cols-xl-4 row-cols-xxl-6 g-2',
   onOpenImage,
 }) => {
-  /** @type {boolean} */
+  /**
+   * Empty state check.
+   * @type {boolean} - Whether any cards can be displayed.
+   */
   const hasImages = imagesList.length > 0;
 
   if (!hasImages) {

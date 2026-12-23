@@ -4,7 +4,7 @@ import { fetchPhilomena, throwApiError } from './Philomena.js';
 
 /**
  * Represents a content filter configuration from the Philomena API.
- * @typedef {Object} FilterItem
+ * @typedef {Object} FilterItem - Tags and expressions to hide or obscure.
  * @property {string} description Markdown description of the filter.
  * @property {string|null} hiddenComplex Complex search string for hidden content.
  * @property {number[]} hiddenTagIds List of tag IDs to hide.
@@ -20,7 +20,7 @@ import { fetchPhilomena, throwApiError } from './Philomena.js';
 
 /**
  * A wrapper object containing a paginated list of filters and the total count.
- * @typedef {Object} FilterObj
+ * @typedef {Object} FilterObj - Available choices and total count.
  * @property {FilterItem[]} filters List of filters.
  * @property {number} total Total available filters.
  */
@@ -46,14 +46,22 @@ const parseFilterList = (result) => {
 
       if (
         !Array.isArray(filter.hidden_tag_ids) ||
-        !filter.hidden_tag_ids.every((/** @type {unknown} */ tagId) => typeof tagId === 'number')
+        !filter.hidden_tag_ids.every(
+          (
+            /** Hidden tag validation. @type {unknown} - Candidate ID checked before hiding content. */ tagId,
+          ) => typeof tagId === 'number',
+        )
       ) {
         throwApiError(ctx, 'filter.hidden_tag_ids');
       }
 
       if (
         !Array.isArray(filter.spoilered_tag_ids) ||
-        !filter.spoilered_tag_ids.every((/** @type {unknown} */ tagId) => typeof tagId === 'number')
+        !filter.spoilered_tag_ids.every(
+          (
+            /** Spoiler tag validation. @type {unknown} - Candidate ID checked before obscuring content. */ tagId,
+          ) => typeof tagId === 'number',
+        )
       ) {
         throwApiError(ctx, 'filter.spoilered_tag_ids');
       }
@@ -112,7 +120,10 @@ export const fetchUserFilters = async (booruUrl, apiKey, page = 1) => {
  * @returns {Promise<number|null>} The active filter ID.
  */
 export const getBooruFilterId = async (booruUrl) => {
-  /** @type {Record<string, number>} */
+  /**
+   * Filter preferences.
+   * @type {Record<string, number>} - Stored choices indexed by board.
+   */
   const storedFilters = JSON.parse(localStorage.getItem('app_booruFilters') || '{}');
 
   if (storedFilters[booruUrl]) {
@@ -121,11 +132,17 @@ export const getBooruFilterId = async (booruUrl) => {
 
   // Auto-defines default system filter if none is set
   try {
-    /** @type {FilterObj} */
+    /**
+     * Default filter lookup.
+     * @type {FilterObj} - First page of system filters.
+     */
     const result = await fetchSystemFilters(booruUrl, 1);
 
     if (result && Array.isArray(result.filters) && result.filters.length > 0) {
-      /** @type {number} */
+      /**
+       * Initial selection.
+       * @type {number} - ID of the first available system filter.
+       */
       const defaultFilterId = result.filters[0].id;
       storedFilters[booruUrl] = defaultFilterId;
       localStorage.setItem('app_booruFilters', JSON.stringify(storedFilters));
@@ -142,7 +159,7 @@ export const getBooruFilterId = async (booruUrl) => {
 /**
  * Saves filter preferences for boorus to local storage and flushes the image cache.
  * @param {Record<string, number>} newFiltersData Map of booru URLs to filter IDs.
- * @returns {Promise<void>}
+ * @returns {Promise<void>} - Resolves after saving choices and refreshing the cache.
  */
 export const saveBooruFilters = async (newFiltersData) => {
   localStorage.setItem('app_booruFilters', JSON.stringify(newFiltersData));

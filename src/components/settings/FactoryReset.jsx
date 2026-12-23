@@ -2,21 +2,29 @@ import { confirm } from 'tiny-essentials/webTemplates/bootstrap/5.3/html/Bootstr
 import { factoryResetDatabase } from '../../services/api/System.js';
 
 /**
- * @param {Object} config
- * @param {boolean} config.isLoading
+ * Renders database reset controls.
+ * @param {Object} config - Reset availability settings.
+ * @param {boolean} config.isLoading - Whether a settings operation is pending.
  */
 export const FactoryReset = ({ isLoading }) => {
   /**
-   * @returns {Promise<void>}
+   * Requests a database reset.
+   * @returns {Promise<void>} - Resolves after cancellation or the reset attempt.
    */
   const handleFactoryReset = async () => {
-    /** @type {boolean} */
+    /**
+     * Initial confirmation.
+     * @type {boolean} - Whether to show the final warning.
+     */
     const firstWarning = await confirm(
       'WARNING: This will delete ALL data, including cached images, tags, and accounts. Do you want to proceed?',
     );
     if (!firstWarning) return;
 
-    /** @type {boolean} */
+    /**
+     * Final confirmation.
+     * @type {boolean} - Whether to erase stored data.
+     */
     const secondWarning = await confirm(
       'FINAL WARNING: This action is completely irreversible. Are you absolutely sure you want to factory reset the database?',
     );

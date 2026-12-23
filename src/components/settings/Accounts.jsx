@@ -13,10 +13,14 @@ import { checkPersistentStorage, requestPersistentStorage } from './persistentSt
 import { fixBooruUrl } from '../../services/api/utils.js';
 
 /**
- * @typedef {import('../../services/api/System.js').Account} Account
+ * Board connection.
+ * @typedef {import('../../services/api/System.js').Account} Account - Account used to query a Philomena instance.
  */
 
-/** @param {{loadAccounts:()=>Promise<void>, setMaxItemsLimit: (limit:number)=>void, setIsPersistent: (persistent:boolean)=>void, setActiveTab: (tab:string)=>void, isLoading:boolean, setIsLoading:(loading:boolean)=>void}} props */
+/**
+ * Manages board connections.
+ * @param {{loadAccounts:()=>Promise<void>, setMaxItemsLimit: (limit:number)=>void, setIsPersistent: (persistent:boolean)=>void, setActiveTab: (tab:string)=>void, isLoading:boolean, setIsLoading:(loading:boolean)=>void}} props - Account refresh and loading controls.
+ */
 export const Accounts = ({
   setMaxItemsLimit,
   setIsPersistent,
@@ -25,24 +29,45 @@ export const Accounts = ({
   setIsLoading,
   loadAccounts,
 }) => {
-  const [accountsList, setAccountsList] = useState(/** @type {Account[]} */ ([]));
+  const [accountsList, setAccountsList] = useState(
+    /** Configured boards. @type {Account[]} - Accounts loaded from browser storage. */ ([]),
+  );
 
-  /** @type {UseStateTemplate<string>} */
+  /**
+   * Address draft.
+   * @type {UseStateTemplate<string>} - Board host entered in the form.
+   */
   const [urlInput, setUrlInput] = useState('');
 
-  /** @type {UseStateTemplate<string>} */
+  /**
+   * Credential draft.
+   * @type {UseStateTemplate<string>} - Optional key for authenticated requests.
+   */
   const [keyInput, setKeyInput] = useState('');
 
-  /** @type {UseStateTemplate<boolean>} */
+  /**
+   * Risk acknowledgment.
+   * @type {UseStateTemplate<boolean>} - Whether the user accepted the warning.
+   */
   const [acceptRisk, setAcceptRisk] = useState(false);
 
-  /** @type {UseStateTemplate<string>} */
+  /**
+   * Validation feedback.
+   * @type {UseStateTemplate<string>} - Problem shown in the account form.
+   */
   const [errorMessage, setErrorMessage] = useState('');
 
-  /** @type {UseStateTemplate<boolean>} */
+  /**
+   * Warning visibility.
+   * @type {UseStateTemplate<boolean>} - Whether to show the account risk notice.
+   */
   const [warnRisk, setWarnRisk] = useState(false);
 
-  const [storageGranted, setStorageGranted] = useState(/** @type {boolean | null} */ (null));
+  const [storageGranted, setStorageGranted] = useState(
+    /** Persistence check. @type {boolean | null} - Browser grant status or null if unknown. */ (
+      null
+    ),
+  );
   const [isRequestingStorage, setIsRequestingStorage] = useState(false);
 
   const refreshStorageStatus = async () => {
@@ -60,24 +85,40 @@ export const Accounts = ({
     }
   };
 
-  /** @type {string} */
+  /**
+   * Host input.
+   * @type {string} - Board address stripped of its scheme.
+   */
   const cleanHost = urlInput.trim().replace(/\/$/, '');
 
-  /** @type {boolean} */
+  /**
+   * Scheme selection.
+   * @type {boolean} - Whether the input resembles localhost or an IPv4 address.
+   */
   const isLocal = /^(localhost|(\d{1,3}\.){3}\d{1,3})/i.test(cleanHost);
 
-  /** @type {string} */
+  /**
+   * URL prefix.
+   * @type {string} - Protocol chosen for the entered host.
+   */
   const protocol = isLocal ? 'http://' : 'https://';
 
-  /** @type {string} */
+  /**
+   * Board preview.
+   * @type {string} - Complete address shown before saving.
+   */
   const targetUrl = cleanHost ? `${protocol}${cleanHost}` : '';
 
   /**
-   * @param {import('react').ChangeEvent<HTMLInputElement>} e
-   * @returns {void}
+   * Edits the board address.
+   * @param {import('react').ChangeEvent<HTMLInputElement>} e - Change to the host input.
+   * @returns {void} - Updates the draft in place.
    */
   const handleUrlChange = (e) => {
-    /** @type {string} */
+    /**
+     * Address text.
+     * @type {string} - Value read from the host input.
+     */
     let val = e.target.value;
 
     val = val.replace(/^https?:\/\//i, '');
@@ -85,18 +126,25 @@ export const Accounts = ({
   };
 
   /**
-   * @param {import('react').FormEvent<HTMLFormElement>} event
-   * @returns {Promise<void>}
+   * Saves a board connection.
+   * @param {import('react').FormEvent<HTMLFormElement>} event - Account form submission.
+   * @returns {Promise<void>} - Resolves after the save attempt.
    */
   const handleAddAccount = async (event) => {
     event.preventDefault();
     setErrorMessage('');
 
     if (cleanHost && !isLoading && !isRequestingStorage) {
-      /** @type {string} */
+      /**
+       * Account identity.
+       * @type {string} - Canonical address used for comparison.
+       */
       const normalizedUrl = fixBooruUrl(targetUrl);
 
-      /** @type {boolean} */
+      /**
+       * Duplicate check.
+       * @type {boolean} - Whether this board is already configured.
+       */
       const urlExists = accountsList.some(
         (acc) => acc.booruUrl.replace(/\/$/, '') === normalizedUrl,
       );
@@ -134,15 +182,19 @@ export const Accounts = ({
   };
 
   /**
-   * @param {number} accountId
-   * @param {string} booruUrl
+   * Removes a board connection.
+   * @param {number} accountId - Local account key.
+   * @param {string} booruUrl - Board address used to clean up preferences.
    */
   const handleRemoveAccount = async (accountId, booruUrl) => {
     setIsLoading(true);
     await deleteAccount(accountId);
     await clearSpecificBooruCache([booruUrl]);
 
-    /** @type {Record<string, number>} */
+    /**
+     * Filter preferences.
+     * @type {Record<string, number>} - Stored choices indexed by board.
+     */
     const storedFilters = JSON.parse(localStorage.getItem('app_booruFilters') || '{}');
     if (storedFilters[booruUrl]) {
       delete storedFilters[booruUrl];
@@ -152,10 +204,14 @@ export const Accounts = ({
   };
 
   /**
-   * @returns {Promise<void>}
+   * Clears configured accounts.
+   * @returns {Promise<void>} - Resolves after confirmation and any deletion.
    */
   const handleClearAllAccounts = async () => {
-    /** @type {boolean} */
+    /**
+     * Removal consent.
+     * @type {boolean} - Whether to proceed with clearing accounts.
+     */
     const isConfirmed = await confirm('Are you sure you want to delete all configured accounts?');
     if (isConfirmed) {
       setIsLoading(true);
@@ -167,7 +223,10 @@ export const Accounts = ({
   const loadData = async () => {
     setIsLoading(true);
     try {
-      /** @type {Account[]} */
+      /**
+       * Account refresh.
+       * @type {Account[]} - Records read after opening the panel.
+       */
       const accData = await getAllAccounts();
       setAccountsList(accData);
 

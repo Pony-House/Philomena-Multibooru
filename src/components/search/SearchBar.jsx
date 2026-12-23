@@ -2,13 +2,20 @@ import { useState, useEffect } from 'react';
 import { alert } from 'tiny-essentials/webTemplates/bootstrap/5.3/html/BootstrapDialogs';
 
 /**
- * @param {{ onSearchSubmit: (query: string, mode: string) => void, initialQuery: string, initialMode: string, isLoading: boolean }} props
+ * Renders the search form.
+ * @param {{ onSearchSubmit: (query: string, mode: string) => void, initialQuery: string, initialMode: string, isLoading: boolean }} props - Search state and submission callback.
  */
 export const SearchBar = ({ onSearchSubmit, initialQuery, initialMode, isLoading }) => {
-  /** @type {UseStateTemplate<string>} */
+  /**
+   * Query draft.
+   * @type {UseStateTemplate<string>} - Text currently in the search box.
+   */
   const [inputValue, setInputValue] = useState(initialQuery);
 
-  /** @type {UseStateTemplate<string>} */
+  /**
+   * Search scope.
+   * @type {UseStateTemplate<string>} - Source selected for the next submission.
+   */
   const [mode, setMode] = useState(initialMode || 'api');
 
   const localFavesEnabled = localStorage.getItem('app_localFavesEnabled') === 'true';
@@ -24,7 +31,8 @@ export const SearchBar = ({ onSearchSubmit, initialQuery, initialMode, isLoading
   }, [initialMode]);
 
   /**
-   * @param {import('react').ChangeEvent<HTMLSelectElement>} event
+   * Switches search sources.
+   * @param {import('react').ChangeEvent<HTMLSelectElement>} event - Change to the source selector.
    */
   const handleModeChange = (event) => {
     const newMode = event.target.value;
@@ -46,7 +54,8 @@ export const SearchBar = ({ onSearchSubmit, initialQuery, initialMode, isLoading
   };
 
   /**
-   * @param {import('react').FormEvent<HTMLFormElement>} event
+   * Submits the current search.
+   * @param {import('react').FormEvent<HTMLFormElement>} event - Form event intercepted for in-app navigation.
    */
   const handleFormSubmit = (event) => {
     event.preventDefault();

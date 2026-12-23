@@ -1,17 +1,26 @@
 import { dbConnection } from '../../db/connection.js';
 import { fixImageObj } from './Images.js';
 
-/** @typedef {import('./Images.js').ImageObj} ImageObj */
-/** @typedef {import('./Images.js').ImageResult} ImageResult */
+/**
+ * Board image.
+ * @typedef {import('./Images.js').ImageObj} ImageObj - Media and metadata shared by search and favorites.
+ */
+/**
+ * Gallery result.
+ * @typedef {import('./Images.js').ImageResult} ImageResult - Image with board interaction data.
+ */
 
 /**
  * Formats the local fave data object.
  *
  * @param {ImageObj|ImageResult} img The image object to format.
- * @returns {ImageObj}
+ * @returns {ImageObj} - Storage copy with numeric flags and no interaction field.
  */
 const formatLocalFaveData = (img) => {
-  /** @type {ImageObj & Partial<Pick<ImageResult, "interaction">>} */
+  /**
+   * Conversion buffer.
+   * @type {ImageObj & Partial<Pick<ImageResult, "interaction">>} - Shallow copy that keeps the input unchanged.
+   */
   const faveData = { ...img };
 
   faveData.animated = faveData.animated ? 1 : 0;
@@ -26,8 +35,9 @@ const formatLocalFaveData = (img) => {
 };
 
 /**
- * @param {ImageObj|ImageResult} img
- * @returns {Promise<void>}
+ * Refreshes a saved favorite.
+ * @param {ImageObj|ImageResult} img - Updated image metadata to store.
+ * @returns {Promise<void>} - Resolves after the database update.
  */
 export const updateLocalFave = async (img) => {
   await dbConnection.update({
@@ -38,12 +48,16 @@ export const updateLocalFave = async (img) => {
 };
 
 /**
- * @param {number} imageId
- * @param {string} booruUrl
- * @returns {Promise<boolean>}
+ * Checks local favorite membership.
+ * @param {number} imageId - Image number on the source board.
+ * @param {string} booruUrl - Source board address.
+ * @returns {Promise<boolean>} - True if a matching local record exists.
  */
 export const checkLocalFave = async (imageId, booruUrl) => {
-  /** @type {ImageObj[]} */
+  /**
+   * Favorite lookup.
+   * @type {ImageObj[]} - Records matching both board and image ID.
+   */
   const results = await dbConnection.select({
     from: 'LocalFaves',
     where: { id: imageId, booruUrl: booruUrl },
@@ -52,11 +66,15 @@ export const checkLocalFave = async (imageId, booruUrl) => {
 };
 
 /**
- * @param {ImageObj|ImageResult} img
- * @returns {Promise<boolean>}
+ * Adds or removes a local favorite.
+ * @param {ImageObj|ImageResult} img - Image whose saved state should change.
+ * @returns {Promise<boolean>} - True after insertion or false after removal.
  */
 export const toggleLocalFave = async (img) => {
-  /** @type {boolean} */
+  /**
+   * Previous selection.
+   * @type {boolean} - Whether the image was already saved.
+   */
   const isFaved = await checkLocalFave(img.id, img.booruUrl);
 
   if (isFaved) {
@@ -101,7 +119,10 @@ export const countLocalFaves = async (query = '*', allowedBoorus = null) => {
     .map((t) => t.trim())
     .filter((t) => t !== '');
 
-  /** @type {ImageObj[]} */
+  /**
+   * Tag matching inputs.
+   * @type {ImageObj[]} - Favorite records to inspect for matching tags.
+   */
   const allFaves = await dbConnection.select({
     from: 'LocalFaves',
     where: whereClause,
@@ -117,14 +138,14 @@ export const countLocalFaves = async (query = '*', allowedBoorus = null) => {
 
 /**
  * Searches the local database for favorited images, applying optimized pagination and tag filtering.
- * @param {Object} config
- * @param {string} [config.query='*']
- * @param {number} [config.limit=50]
- * @param {number} [config.page=1]
- * @param {string[]} [config.boorusToUse]
- * @param {string} [config.sd='desc']
- * @param {string} [config.sf='createdAt']
- * @returns {Promise<{images: ImageResult[], total: number}>}
+ * @param {Object} config - Filtering and pagination options.
+ * @param {string} [config.query='*'] - Comma-separated tags or a wildcard.
+ * @param {number} [config.limit=50] - Maximum results per page.
+ * @param {number} [config.page=1] - One-based page number.
+ * @param {string[]} [config.boorusToUse] - Optional list of board URLs.
+ * @param {string} [config.sd='desc'] - Sort direction.
+ * @param {string} [config.sf='createdAt'] - Image field used for ordering.
+ * @returns {Promise<{images: ImageResult[], total: number}>} - Requested images and total matching count.
  */
 export const searchLocalFaves = async ({
   query = '*',
@@ -134,10 +155,16 @@ export const searchLocalFaves = async ({
   sd = 'desc',
   sf = 'createdAt',
 }) => {
-  /** @type {number} */
+  /**
+   * Pagination offset.
+   * @type {number} - Matching records to skip before this page.
+   */
   const skipCount = (page - 1) * limit;
 
-  /** @type {string} */
+  /**
+   * Database ordering.
+   * @type {string} - Column corresponding to the requested sort field.
+   */
   let sortField = 'createdAt';
   switch (sf) {
     case 'updated_at':
@@ -177,7 +204,10 @@ export const searchLocalFaves = async ({
       break;
   }
 
-  /** @type {string} */
+  /**
+   * Sort direction.
+   * @type {string} - Ascending when requested and descending otherwise.
+   */
   const sortType = sd && sd.toLowerCase() === 'asc' ? 'asc' : 'desc';
 
   const whereClause =
@@ -185,14 +215,23 @@ export const searchLocalFaves = async ({
       ? { booruUrl: { in: boorusToUse } }
       : undefined;
 
-  /** @type {number} */
+  /**
+   * Favorite count.
+   * @type {number} - Matches before pagination.
+   */
   const total = await countLocalFaves(query, boorusToUse);
 
-  /** @type {ImageResult[]} */
+  /**
+   * Search output.
+   * @type {ImageResult[]} - Images collected for the requested page.
+   */
   let results = [];
 
   if (query === '*' || query.trim() === '') {
-    /** @type {ImageObj[]} */
+    /**
+     * Unfiltered page.
+     * @type {ImageObj[]} - Favorite rows read directly from storage.
+     */
     const dbResults = await dbConnection.select({
       from: 'LocalFaves',
       where: whereClause,
@@ -216,7 +255,10 @@ export const searchLocalFaves = async ({
     let itemsToSkip = skipCount;
 
     while (gatheredResults.length < limit) {
-      /** @type {ImageObj[]} */
+      /**
+       * Tag search batch.
+       * @type {ImageObj[]} - Favorite records awaiting tag checks.
+       */
       const batch = await dbConnection.select({
         from: 'LocalFaves',
         where: whereClause,
@@ -250,14 +292,16 @@ export const searchLocalFaves = async ({
 };
 
 /**
- * @returns {Promise<void>}
+ * Removes all browser favorites.
+ * @returns {Promise<void>} - Resolves after clearing the favorites table.
  */
 export const clearLocalFaves = async () => {
   await dbConnection.clear('LocalFaves');
 };
 
 /**
- * @returns {Promise<ImageObj[]>}
+ * Reads the favorites backup.
+ * @returns {Promise<ImageObj[]>} - All locally saved image records.
  */
 export const exportLocalFaves = async () => {
   return await dbConnection.select({
@@ -266,8 +310,9 @@ export const exportLocalFaves = async () => {
 };
 
 /**
- * @param {ImageObj[]} favesList
- * @returns {Promise<number>}
+ * Restores saved favorites.
+ * @param {ImageObj[]} favesList - Image records from a backup.
+ * @returns {Promise<number>} - Inserted count, zero for empty input or NaN for an unexpected database result.
  */
 export const importLocalFaves = async (favesList) => {
   if (!Array.isArray(favesList) || favesList.length === 0) return 0;

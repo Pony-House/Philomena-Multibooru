@@ -1,5 +1,6 @@
 /**
- * @returns {{ isDark: boolean, mode: string }}
+ * Applies stored theme preferences.
+ * @returns {{ isDark: boolean, mode: string }} - Effective dark flag and configured theme mode.
  */
 export const applyThemeFromStorage = () => {
   const root = document.documentElement;
@@ -18,9 +19,10 @@ export const applyThemeFromStorage = () => {
   root.setAttribute('data-theme', isDark ? 'dark' : 'light');
 
   /**
-   * @param {string} color
-   * @param {number} percent
-   * @returns {string}
+   * Adjusts a hexadecimal color.
+   * @param {string} color - Base RGB color prefixed with a hash.
+   * @param {number} percent - Signed fraction toward black or white.
+   * @returns {string} - Adjusted hexadecimal RGB color.
    */
   const shadeHexColor = (color, percent) => {
     let f = parseInt(color.slice(1), 16),
@@ -43,8 +45,9 @@ export const applyThemeFromStorage = () => {
   };
 
   /**
-   * @param {string} key
-   * @param {string} cssVar
+   * Applies a saved palette entry.
+   * @param {string} key - Browser storage key for the color.
+   * @param {string} cssVar - CSS custom property to update.
    */
   const applyColor = (key, cssVar) => {
     const val = localStorage.getItem(key);

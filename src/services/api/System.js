@@ -3,7 +3,7 @@ import { dbConnection } from '../../db/connection.js';
 
 /**
  * Represents the global application configuration stored in the local database.
- * @typedef {Object} SystemSettings
+ * @typedef {Object} SystemSettings - Cache capacity and persistence preference.
  * @property {number} id Fixed ID (usually 1) for the settings record.
  * @property {number} maxItems Maximum number of images to keep in local storage.
  * @property {number} persistentStorage Flag (0/1) indicating if cache cleaning should be skipped.
@@ -14,11 +14,17 @@ import { dbConnection } from '../../db/connection.js';
  * @returns {Promise<SystemSettings>} The current system settings.
  */
 export const getSystemSettings = async () => {
-  /** @type {SystemSettings[]} */
+  /**
+   * Settings lookup.
+   * @type {SystemSettings[]} - Configuration rows read from storage.
+   */
   const settings = await dbConnection.select({ from: 'Settings', where: { id: 1 } });
   if (settings.length > 0) return settings[0];
 
-  /** @type {SystemSettings} */
+  /**
+   * Initial configuration.
+   * @type {SystemSettings} - Fallback settings for a new database.
+   */
   const defaultSettings = { id: 1, maxItems: 10000, persistentStorage: 0 };
   await dbConnection.insert({ into: 'Settings', values: [defaultSettings] });
   return defaultSettings;
@@ -26,28 +32,43 @@ export const getSystemSettings = async () => {
 
 /**
  * Enforces the local storage limit by deleting the oldest images if the max limit is exceeded.
- * @returns {Promise<void>}
+ * @returns {Promise<void>} - Resolves after pruning excess images and counters.
  */
 export const enforceStorageLimit = async () => {
-  /** @type {SystemSettings} */
+  /**
+   * Active limits.
+   * @type {SystemSettings} - Settings used to calculate cache overflow.
+   */
   const settings = await getSystemSettings();
   if (settings.persistentStorage === 1) return;
 
-  /** @type {number} */
+  /**
+   * Image count.
+   * @type {number} - Records currently in the image cache.
+   */
   const totalImages = await dbConnection.count({ from: 'Images' });
 
   if (totalImages > settings.maxItems) {
-    /** @type {number} */
+    /**
+     * Image overflow.
+     * @type {number} - Number of images above the limit.
+     */
     const excess = totalImages - settings.maxItems;
 
-    /** @type {any[]} */
+    /**
+     * Eviction candidates.
+     * @type {any[]} - Oldest cached images selected for removal.
+     */
     const oldestImages = await dbConnection.select({
       from: 'Images',
       order: { by: 'createdAt', type: 'asc' },
       limit: excess,
     });
 
-    /** @type {number[]} */
+    /**
+     * Image cleanup.
+     * @type {number[]} - Keys of the selected cache records.
+     */
     const idsToDelete = oldestImages.map((img) => img.id);
 
     await dbConnection.remove({
@@ -66,21 +87,33 @@ export const enforceStorageLimit = async () => {
     });
   }
 
-  /** @type {number} */
+  /**
+   * Counter usage.
+   * @type {number} - Number of cached search totals.
+   */
   const totalCounters = await dbConnection.count({ from: 'TotalImagesCounter' });
 
   if (totalCounters > settings.maxItems) {
-    /** @type {number} */
+    /**
+     * Counter overflow.
+     * @type {number} - Number of totals above the limit.
+     */
     const excessCounters = totalCounters - settings.maxItems;
 
-    /** @type {any[]} */
+    /**
+     * Counter eviction.
+     * @type {any[]} - Oldest totals selected for removal.
+     */
     const oldestCounters = await dbConnection.select({
       from: 'TotalImagesCounter',
       order: { by: 'updatedAt', type: 'asc' },
       limit: excessCounters,
     });
 
-    /** @type {string[]} */
+    /**
+     * Counter cleanup.
+     * @type {string[]} - Keys of the selected search totals.
+     */
     const counterIdsToDelete = oldestCounters.map((c) => c.id);
 
     await dbConnection.remove({
@@ -94,7 +127,7 @@ export const enforceStorageLimit = async () => {
  * Updates the global system settings in the local database.
  * @param {number} maxItems New limit for stored images.
  * @param {number} persistentStorage New persistence state (0/1).
- * @returns {Promise<void>}
+ * @returns {Promise<void>} - Resolves after writing the new limits.
  */
 export const updateSystemSettings = async (maxItems, persistentStorage) => {
   await dbConnection.update({
@@ -107,16 +140,22 @@ export const updateSystemSettings = async (maxItems, persistentStorage) => {
 /**
  * Clears cache for specific booru URLs from Images, Queries, and Interactions tables.
  * @param {string[]} booruUrls Array of URLs to target for removal.
- * @returns {Promise<void>}
+ * @returns {Promise<void>} - Resolves after deleting the selected boards’ cached data.
  */
 export const clearSpecificBooruCache = async (booruUrls) => {
   if (!Array.isArray(booruUrls) || booruUrls.length === 0) return;
 
-  /** @type {string[]} */
+  /**
+   * Cleanup scope.
+   * @type {string[]} - Normalized URLs of boards to clear.
+   */
   const normalizedUrls = booruUrls.map((url) => url);
 
   try {
-    /** @type {object} */
+    /**
+     * Deletion criteria.
+     * @type {object} - Database restriction for the selected boards.
+     */
     const whereClause = {
       booruUrl: { in: normalizedUrls },
     };
@@ -135,7 +174,7 @@ export const clearSpecificBooruCache = async (booruUrls) => {
 
 /**
  * Represents a connected booru account and its API credentials.
- * @typedef {Object} Account
+ * @typedef {Object} Account - Account used to query a Philomena instance.
  * @property {number} id Internal database ID.
  * @property {string} booruUrl The booru instance URL.
  * @property {string} apiKey User's API key for this booru.
@@ -159,10 +198,13 @@ export const getActiveAccounts = async () => {
  * Adds a new booru account to the local database.
  * @param {string} booruUrl URL of the booru.
  * @param {string} apiKey API key for authentication.
- * @returns {Promise<void>}
+ * @returns {Promise<void>} - Resolves after storing the account.
  */
 export const addAccount = async (booruUrl, apiKey) => {
-  /** @type {Partial<Account>[]} */
+  /**
+   * New account row.
+   * @type {Partial<Account>[]} - Board URL, credentials and initial activation flag for insertion.
+   */
   const accountData = [
     {
       booruUrl: booruUrl,
@@ -181,7 +223,7 @@ export const addAccount = async (booruUrl, apiKey) => {
  * Toggles the active status of an account in the local database.
  * @param {number} accountId ID of the account.
  * @param {number|boolean} isActive New active state.
- * @returns {Promise<void>}
+ * @returns {Promise<void>} - Resolves after updating the activation flag.
  */
 export const toggleAccountStatus = async (accountId, isActive) => {
   await dbConnection.update({
@@ -238,7 +280,7 @@ export const getAccountBooru = async (booruUrl) => {
 /**
  * Permanently deletes an account from the local database.
  * @param {number} accountId ID of the account to remove.
- * @returns {Promise<void>}
+ * @returns {Promise<void>} - Resolves after deleting the selected account.
  */
 export const deleteAccount = async (accountId) => {
   await dbConnection.remove({
@@ -251,7 +293,7 @@ export const deleteAccount = async (accountId) => {
 
 /**
  * Clears all registered accounts from the database.
- * @returns {Promise<void>}
+ * @returns {Promise<void>} - Resolves after removing all accounts.
  */
 export const deleteAllAccounts = async () => {
   await dbConnection.clear('Accounts');
@@ -259,7 +301,7 @@ export const deleteAllAccounts = async () => {
 
 /**
  * Completely drops the local IndexedDB database.
- * @returns {Promise<void>}
+ * @returns {Promise<void>} - Resolves after database reset processing.
  */
 export const factoryResetDatabase = async () => {
   await dbConnection.dropDb();

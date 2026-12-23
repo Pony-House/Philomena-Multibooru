@@ -9,13 +9,20 @@ export const imageLimits = {
 };
 const key = 'app_imageMemory';
 
-/** @param {keyof typeof imageLimits} field @param {number} value */
+/**
+ * Constrains a memory setting.
+ * @param {keyof typeof imageLimits} field - Limit whose bounds apply.
+ * @param {number} value - Proposed count or size in MiB.
+ */
 function bounded(field, value) {
   const limit = imageLimits[field];
   return Number.isInteger(value) ? Math.max(limit.min, Math.min(value, limit.max)) : limit.default;
 }
 
-/** @param {{enabled?: boolean, count?: number, size?: number}} options */
+/**
+ * Normalizes image memory settings.
+ * @param {{enabled?: boolean, count?: number, size?: number}} options - Optional enablement, entry count and size in MiB.
+ */
 function normalize(options) {
   return {
     enabled: options?.enabled !== false,
@@ -51,7 +58,10 @@ function trim() {
   }
 }
 
-/** @param {typeof limits} options */
+/**
+ * Saves image memory preferences.
+ * @param {typeof limits} options - Limits to persist and apply to the cache.
+ */
 export function saveImageMemory(options) {
   limits = normalize(options);
   localStorage.setItem(key, JSON.stringify(limits));
@@ -65,9 +75,18 @@ window.addEventListener('storage', (event) => {
   }
 });
 
-/** @typedef {(url: string) => void} ShowImage */
-/** @typedef {{src: string, viewers: Set<ShowImage>, loader?: TinyImageLoader}} RequestGroup */
-/** @type {Map<string,RequestGroup>} */
+/**
+ * Image delivery.
+ * @typedef {(url: string) => void} ShowImage - Callback receiving a displayable URL.
+ */
+/**
+ * Shared download.
+ * @typedef {{src: string, viewers: Set<ShowImage>, loader?: TinyImageLoader}} RequestGroup - Source, subscribers and optional active loader.
+ */
+/**
+ * Download queue.
+ * @type {Map<string,RequestGroup>} - Pending requests indexed by source URL.
+ */
 const pending = new Map();
 let running = 0;
 
@@ -80,7 +99,10 @@ function pump() {
   }
 }
 
-/** @param {RequestGroup} group */
+/**
+ * Fetches media for waiting viewers.
+ * @param {RequestGroup} group - Subscribers sharing a single source.
+ */
 async function download(group) {
   const { src, viewers } = group;
   const loader = new TinyImageLoader({
@@ -127,7 +149,11 @@ async function download(group) {
   }
 }
 
-/** @param {string} src @param {ShowImage} show */
+/**
+ * Subscribes to a shared image request.
+ * @param {string} src - Original image URL.
+ * @param {ShowImage} show - Receives a cached URL or the original source.
+ */
 export function requestImage(src, show) {
   const hit = !pending.has(src) && cache.acquire(src);
   if (hit) {
@@ -137,11 +163,17 @@ export function requestImage(src, show) {
       trim();
     };
   }
-  /** @type {RequestGroup} */
+  /**
+   * Subscription target.
+   * @type {RequestGroup} - Existing or newly created download group.
+   */
   const group = pending.get(src) ?? { src, viewers: new Set() };
   pending.set(src, group);
   let acquired = false;
-  /** @type {ShowImage} */
+  /**
+   * Delivery handler.
+   * @type {ShowImage} - Tracks cache ownership before displaying the URL.
+   */
   const receive = (url) => {
     acquired = url !== src;
     show(url);

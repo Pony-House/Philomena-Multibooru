@@ -42,27 +42,37 @@ import { swManager } from './sw/browser/sw.mjs';
 /**
  * Representation of an image result.
  *
- * @typedef {import('./services/api/Images.jsx').ImageResult} ImageResult
+ * @typedef {import('./services/api/Images.jsx').ImageResult} ImageResult - Image with board interaction data.
  */
-/** @typedef {import('./services/api/Images.jsx').ImageObj} ImageObj */
-/** @typedef {import('./services/api/System.jsx').Account} Account */
-/** @typedef {import('react').MouseEvent} MouseEvent */
+/**
+ * Board image.
+ * @typedef {import('./services/api/Images.jsx').ImageObj} ImageObj - Media and metadata shared by search and favorites.
+ */
+/**
+ * Board connection.
+ * @typedef {import('./services/api/System.jsx').Account} Account - Account used to query a Philomena instance.
+ */
+/**
+ * Link activation.
+ * @typedef {import('react').MouseEvent} MouseEvent - React mouse event from a clickable element.
+ */
 
 /**
- * @typedef {(e: MouseEvent, query: string, sf: string, sd: string) => void} HandleQuickLinkClick
+ * Runs a preset search.
+ * @typedef {(e: MouseEvent, query: string, sf: string, sd: string) => void} HandleQuickLinkClick - Receives the click, query, sort field and direction.
  */
 
 /**
  * Cache for images.
  *
- * @type {TinyMapCache<ImageResult>}
+ * @type {TinyMapCache<ImageResult>} - Viewer results available for reuse.
  */
 const imageCache = new TinyMapCache();
 
 /**
  * Cache for profiles.
  *
- * @type {TinyMapCache<{ booruUrl: string; username: string; id: number; }>}
+ * @type {TinyMapCache<{ booruUrl: string; username: string; id: number; }>} - Board identities for previously opened users.
  */
 const profileCache = new TinyMapCache();
 
@@ -76,121 +86,227 @@ const scrollUp = () => window.scrollTo({ top: 0, behavior: 'smooth' });
  * The main application component.
  */
 const App = () => {
-  /** @type {UseStateTemplate<boolean>} */
+  /**
+   * Startup gate.
+   * @type {UseStateTemplate<boolean>} - Whether the database and worker are ready.
+   */
   const [isReady, setIsReady] = useState(false);
-  /** @type {UseStateTemplate<number>} */
+  /**
+   * Result count.
+   * @type {UseStateTemplate<number>} - Matches across all pages.
+   */
   const [totalItems, setTotalItems] = useState(0);
 
-  const [currentImages, setCurrentImages] = useState(/** @type {ImageResult[]} */ ([]));
-
-  const [trendingImages, setTrendingImages] = useState(/** @type {ImageResult[]} */ ([]));
-
-  const [watchedImages, setWatchedImages] = useState(/** @type {ImageResult[]} */ ([]));
-
-  const [featuredImage, setFeaturedImage] = useState(
-    /** @type {{account: Account, image: ImageResult}|null} */ (null),
+  const [currentImages, setCurrentImages] = useState(
+    /** Gallery contents. @type {ImageResult[]} - Results available for navigation. */ ([]),
   );
 
-  /** @type {UseStateTemplate<boolean>} */
+  const [trendingImages, setTrendingImages] = useState(
+    /** Trending feed. @type {ImageResult[]} - Popular images on the home page. */ ([]),
+  );
+
+  const [watchedImages, setWatchedImages] = useState(
+    /** Watch feed. @type {ImageResult[]} - Home page results for watched tags. */ ([]),
+  );
+
+  const [featuredImage, setFeaturedImage] = useState(
+    /**
+     * Featured selection.
+     * @type {{account: Account, image: ImageResult}|null} - Source account and image, or null before selection.
+     */ (null),
+  );
+
+  /**
+   * Database readiness.
+   * @type {UseStateTemplate<boolean>} - Whether local data can be queried.
+   */
   const [isDbReady, setIsDbReady] = useState(false);
 
-  const [connectedAccounts, setConnectedAccounts] = useState(/** @type {Account[]|null} */ (null));
+  const [connectedAccounts, setConnectedAccounts] = useState(
+    /** Board list. @type {Account[]|null} - Connected accounts or null while loading. */ (null),
+  );
 
-  /** @type {UseStateTemplate<boolean>} */
+  /**
+   * Settings visibility.
+   * @type {UseStateTemplate<boolean>} - Whether the configuration panel is open.
+   */
   const [showSettings, setShowSettings] = useState(false);
 
-  /** @type {UseStateTemplate<boolean>} */
+  /**
+   * Scanner visibility.
+   * @type {UseStateTemplate<boolean>} - Whether notification controls are shown.
+   */
   const [showNotifications, setShowNotifications] = useState(false);
 
-  /** @type {UseStateTemplate<boolean>} */
+  /**
+   * Home route.
+   * @type {UseStateTemplate<boolean>} - Whether to display the landing page.
+   */
   const [isHomepage, setIsHomepage] = useState(true);
 
-  /** @type {UseStateTemplate<boolean>} */
+  /**
+   * Missing route.
+   * @type {UseStateTemplate<boolean>} - Whether to render the error view.
+   */
   const [is404, setIs404] = useState(false);
 
-  const [viewingImage, setViewingImage] = useState(/** @type {ImageResult|null} */ (null));
+  const [viewingImage, setViewingImage] = useState(
+    /** Viewer selection. @type {ImageResult|null} - Open image or null when closed. */ (null),
+  );
 
-  /** @type {UseStateTemplate<number>} */
+  /**
+   * Page size.
+   * @type {UseStateTemplate<number>} - Maximum results per request.
+   */
   const [pageLimit, setPageLimit] = useState(50);
 
-  /** @type {UseStateTemplate<number>} */
+  /**
+   * Gallery position.
+   * @type {UseStateTemplate<number>} - One-based page number.
+   */
   const [currentPage, setCurrentPage] = useState(1);
 
-  /** @type {UseStateTemplate<number>} */
+  /**
+   * Pagination bound.
+   * @type {UseStateTemplate<number>} - Pages available for the current search.
+   */
   const [totalPages, setTotalPages] = useState(1);
 
-  /** @type {UseStateTemplate<string>} */
+  /**
+   * Search expression.
+   * @type {UseStateTemplate<string>} - Tags submitted to the gallery.
+   */
   const [searchQuery, setSearchQuery] = useState('');
 
-  /** @type {UseStateTemplate<string>} */
+  /**
+   * Search source.
+   * @type {UseStateTemplate<string>} - Remote boards or local favorites.
+   */
   const [searchMode, setSearchMode] = useState('api');
 
   const [failedBoards, setFailedBoards] = useState(
-    /** @type {import('./services/api/Images.js').GalleryFailure[]} */ ([]),
+    /**
+     * Partial failures.
+     * @type {import('./services/api/Images.js').GalleryFailure[]} - Boards that could not complete the search.
+     */ ([]),
   );
 
-  /** @type {UseStateTemplate<boolean>} */
+  /**
+   * Search progress.
+   * @type {UseStateTemplate<boolean>} - Whether results are being loaded.
+   */
   const [isSearching, setIsSearching] = useState(false);
 
-  /** @type {UseStateTemplate<boolean>} */
+  /**
+   * Random selection.
+   * @type {UseStateTemplate<boolean>} - Whether a random image request is pending.
+   */
   const [isRandomizing, setIsRandomizing] = useState(false);
 
-  /** @type {UseStateTemplate<boolean>} */
+  /**
+   * Theme state.
+   * @type {UseStateTemplate<boolean>} - Whether dark colors are active.
+   */
   const [isDark, setIsDark] = useState(false);
 
   const [viewingProfile, setViewingProfile] = useState(
-    /** @type {{ booruUrl: string, username: string, id: number }|null} */ (null),
+    /**
+     * Profile selection.
+     * @type {{ booruUrl: string, username: string, id: number }|null} - User to display or null when closed.
+     */ (null),
   );
 
-  /** @type {UseStateTemplate<string[]>} */
+  /**
+   * Board selection.
+   * @type {UseStateTemplate<string[]>} - Board URLs included in searches.
+   */
   const [visibleBoorus, setVisibleBoorus] = useState(() => {
     const saved = localStorage.getItem('app_visibleBoorus');
     return saved ? JSON.parse(saved) : [];
   });
 
   const [selectedLinkAccount, setSelectedLinkAccount] = useState(
-    /** @type {Account|null} */ (null),
+    /**
+     * Link destination.
+     * @type {Account|null} - Account used for board links when selected.
+     */ (null),
   );
 
-  /** @type {UseStateTemplate<string>} */
+  /**
+   * Result ordering.
+   * @type {UseStateTemplate<string>} - Field used to compare images.
+   */
   const [sortField, setSortField] = useState('created_at');
 
-  /** @type {UseStateTemplate<string>} */
+  /**
+   * Sort order.
+   * @type {UseStateTemplate<string>} - Ascending or descending traversal.
+   */
   const [sortDirection, setSortDirection] = useState('desc');
 
   // --- Infinite Scroll States ---
-  /** @type {UseStateTemplate<boolean>} */
+  /**
+   * Pagination preference.
+   * @type {UseStateTemplate<boolean>} - Whether scrolling loads further results.
+   */
   const [isInfiniteScroll, setIsInfiniteScroll] = useState(() => {
     return localStorage.getItem('app_infiniteScroll') === 'true';
   });
 
-  /** @type {UseStateTemplate<boolean>} */
+  /**
+   * Append progress.
+   * @type {UseStateTemplate<boolean>} - Whether the next batch is pending.
+   */
   const [isFetchingMore, setIsFetchingMore] = useState(false);
 
-  /** @type {UseStateTemplate<boolean>} */
+  /**
+   * Request throttle.
+   * @type {UseStateTemplate<boolean>} - Whether gallery loading hit a rate limit.
+   */
   const [galleryRateLimited, setGalleryRateLimited] = useState(false);
 
-  /** @type {Ref<boolean>} */
+  /**
+   * Startup guard.
+   * @type {Ref<boolean>} - Tracks initialization across renders.
+   */
   const hasInitialized = useRef(false);
 
-  /** @type {Ref<null|TinyRouter>} */
+  /**
+   * Navigation controller.
+   * @type {Ref<null|TinyRouter>} - Router instance once mounted.
+   */
   const router = useRef(null);
 
-  /** @type {Ref<boolean>} */
-  /** @type {Ref<string | null>} */
+  /**
+   * Return route.
+   * @type {Ref<string | null>} - Gallery path saved before opening a detail view.
+   */
   const galleryPath = useRef(null);
-  /** @type {Ref<string | null>} */
+  /**
+   * Scroll restoration.
+   * @type {Ref<string | null>} - Card identifier to focus after navigating back.
+   */
   const returnToCard = useRef(null);
   const hasSynced = useRef(false);
 
-  /** @type {Ref<boolean>} */
+  /**
+   * Initial navigation.
+   * @type {Ref<boolean>} - Tracks the first page load.
+   */
   const isFirstLoad = useRef(true);
 
   // Refs for Dropdown, Sync control and Infinite Scroll
-  const booruDropdownRef = useRef(/** @type {HTMLDivElement | null} */ (null));
+  const booruDropdownRef = useRef(
+    /** Board picker. @type {HTMLDivElement | null} - Dropdown element used for click detection. */ (
+      null
+    ),
+  );
   const lastSyncedBoorus = useRef(visibleBoorus);
 
-  /** @type {Ref<HTMLDivElement|null>} */
+  /**
+   * Scroll sentinel.
+   * @type {Ref<HTMLDivElement|null>} - Element observed to load another page.
+   */
   const galleryObserverTarget = useRef(null);
 
   const lastGalleryFetchTime = useRef(0);
@@ -347,7 +463,10 @@ const App = () => {
         setIs404(false);
       };
 
-      /** @param {ImageResult} imgData */
+      /**
+       * Opens the requested image.
+       * @param {ImageResult} imgData - Cached or freshly fetched viewer result.
+       */
       const startPage = (imgData) => {
         setViewingProfile(null);
         setViewingImage(imgData);
@@ -437,14 +556,15 @@ const App = () => {
   }, [visibleBoorus]);
 
   /**
-   * @param {number} limitToUse
-   * @param {number} pageToUse
-   * @param {string} queryToUse
-   * @param {string[]} boorusToUse
-   * @param {string} sd
-   * @param {string} sf
-   * @param {string} modeToUse
-   * @returns {Promise<void>}
+   * Loads a page from browser storage.
+   * @param {number} limitToUse - Images per page.
+   * @param {number} pageToUse - One-based page number.
+   * @param {string} queryToUse - Tag expression to match.
+   * @param {string[]} boorusToUse - Board URLs to include.
+   * @param {string} sd - Sort direction.
+   * @param {string} sf - Field used for ordering.
+   * @param {string} modeToUse - Search source to read.
+   * @returns {Promise<void>} - Resolves after loading the gallery data.
    */
   const loadLocalData = async (
     limitToUse,
@@ -477,7 +597,10 @@ const App = () => {
       return;
     }
 
-    /** @type {ImageResult[]} */
+    /**
+     * Primary search.
+     * @type {ImageResult[]} - Page returned for the active query.
+     */
     const mainResults = await searchImages({
       query: parseQueryResults(queryToUse),
       limit: limitToUse,
@@ -488,12 +611,18 @@ const App = () => {
     });
     setCurrentImages(mainResults);
 
-    /** @type {boolean} */
+    /**
+     * Custom search detection.
+     * @type {boolean} - Whether the query differs from the home feed.
+     */
     const isSpecialSearch = queryToUse.trim() !== '' && queryToUse.trim() !== geString;
 
     // Only load special content if on Page 1 and no search query
     if (!isSpecialSearch && isHomepage) {
-      /** @type {ImageResult[]} */
+      /**
+       * Trending response.
+       * @type {ImageResult[]} - Results for the popular images section.
+       */
       const trendingResults = await searchImages({
         query: parseQueryResults('first_seen_at.gt:3 days ago'),
         limit: 20,
@@ -504,7 +633,10 @@ const App = () => {
 
       setTrendingImages(shuffleArray(trendingResults).slice(0, 4));
 
-      /** @type {ImageResult[]} */
+      /**
+       * Watch response.
+       * @type {ImageResult[]} - Results for the watched tags section.
+       */
       const watchedResults = await searchImages({
         query: parseQueryResults('my:watched'),
         limit: limitToUse,
@@ -515,12 +647,16 @@ const App = () => {
   };
 
   /**
-   * @param {string[]} boorusToUse
-   * @returns {Promise<void>}
+   * Refreshes gallery data in the background.
+   * @param {string[]} boorusToUse - Board URLs to synchronize.
+   * @returns {Promise<void>} - Resolves when the refresh attempt finishes.
    */
   const executeBackgroundSync = async (boorusToUse) => {
     try {
-      /** @type {string} */
+      /**
+       * Sync expression.
+       * @type {string} - Query used to update cached results.
+       */
       const queryToUse = searchQuery.trim() === '' ? geString : searchQuery;
 
       if (searchMode === 'local_fav') {
@@ -536,7 +672,10 @@ const App = () => {
         return;
       }
 
-      /** @type {boolean} */
+      /**
+       * Custom search detection.
+       * @type {boolean} - Whether the query differs from the home feed.
+       */
       const isSpecialSearch = queryToUse !== geString;
 
       // await clearImageCache();
@@ -594,7 +733,7 @@ const App = () => {
 
   /**
    * Shoot refresh of the boorus if there was a real change
-   * @param {string[]} newBoorus
+   * @param {string[]} newBoorus - Board URLs chosen in the picker.
    */
   const applyBooruChanges = async (newBoorus) => {
     const oldSet = new Set(lastSyncedBoorus.current);
@@ -725,7 +864,8 @@ const App = () => {
 
   useEffect(() => {
     /**
-     * @returns {Promise<void>}
+     * Initializes the application.
+     * @returns {Promise<void>} - Resolves after the startup attempt finishes.
      */
     const setupEnvironment = async () => {
       if (!hasInitialized.current) {
@@ -919,7 +1059,10 @@ const App = () => {
               }
 
               if (!isSpecialSearch && isHomepage && !isDeepLinkSpecial && activeUrls.length > 0) {
-                /** @type {Account[]} */
+                /**
+                 * Eligible accounts.
+                 * @type {Account[]} - Connections matching the board selection.
+                 */
                 const filteredAccounts = accounts.filter((a) => activeUrls.includes(a.booruUrl));
                 if (filteredAccounts.length > 0) {
                   const acc = filteredAccounts[TinySimpleDice.rollArrayIndex(filteredAccounts)];
@@ -1064,14 +1207,15 @@ const App = () => {
   /**
    * Helper function for ImageViewer Quick Navigation.
    * Modifies the viewingImage safely, handling edge pagination cases.
-   * @param {'prev'|'next'} direction
-   * @returns {Promise<void>}
+   * @param {'prev'|'next'} direction - Neighbor to open relative to the current image.
+   * @returns {Promise<void>} - Resolves after the navigation attempt.
    */
   const handleNavigateImage = async (direction) => {
     if (!viewingImage) return;
 
-    const matchesImage = (/** @type {ImageResult} */ img) =>
-      img.id === viewingImage.id && img.booruUrl === viewingImage.booruUrl;
+    const matchesImage = (
+      /** Matches the current image. @type {ImageResult} - Candidate compared by board and image ID. */ img,
+    ) => img.id === viewingImage.id && img.booruUrl === viewingImage.booruUrl;
     let sourceArray = currentImages;
     let idx = sourceArray.findIndex(matchesImage);
 
@@ -1090,7 +1234,10 @@ const App = () => {
       const queryToUse = searchQuery.trim() === '' ? geString : searchQuery;
       try {
         // Ensure we know the limit and pages if they were lost during direct deep link entry
-        /** @type {ImageResult[]} */
+        /**
+         * Navigation batch.
+         * @type {ImageResult[]} - Additional results for navigation across page boundaries.
+         */
         let newImages = [];
 
         if (searchMode === 'local_fav') {
@@ -1158,7 +1305,10 @@ const App = () => {
       } else if (sourceArray === currentImages && currentPage < totalPages) {
         const nextPage = currentPage + 1;
         const queryToUse = searchQuery.trim() === '' ? geString : searchQuery;
-        /** @type {ImageResult[]} */
+        /**
+         * Navigation batch.
+         * @type {ImageResult[]} - Additional results for navigation across page boundaries.
+         */
         let newImages = [];
 
         try {
@@ -1219,7 +1369,10 @@ const App = () => {
       } else if (sourceArray === currentImages && currentPage > 1) {
         const prevPage = currentPage - 1;
         const queryToUse = searchQuery.trim() === '' ? geString : searchQuery;
-        /** @type {ImageResult[]} */
+        /**
+         * Navigation batch.
+         * @type {ImageResult[]} - Additional results for navigation across page boundaries.
+         */
         let newImages = [];
 
         try {
@@ -1286,8 +1439,8 @@ const App = () => {
   /**
    * Submits the search query.
    *
-   * @param {string} newQuery
-   * @param {string} newMode
+   * @param {string} newQuery - Submitted tag expression.
+   * @param {string} newMode - Selected search source.
    */
   const handleSearchSubmit = (newQuery, newMode = 'api') => {
     const params = new URLSearchParams();
@@ -1299,7 +1452,8 @@ const App = () => {
   };
 
   /**
-   * @param {number} newPage
+   * Navigates to a result page.
+   * @param {number} newPage - Requested one-based page number.
    */
   const changePage = (newPage) => {
     const params = new URLSearchParams(location.search);
@@ -1309,8 +1463,9 @@ const App = () => {
   };
 
   /**
-   * @param {string} newSf
-   * @param {string} newSd
+   * Updates result ordering.
+   * @param {string} newSf - New sort field.
+   * @param {string} newSd - New sort direction.
    */
   const handleSortChange = (newSf, newSd) => {
     setSortField(newSf);
@@ -1324,10 +1479,10 @@ const App = () => {
 
   /**
    * Opens the link search query inside the application, unless it's a middle/ctrl click.
-   * @param {MouseEvent} e
-   * @param {string} query
-   * @param {string} sf
-   * @param {string} sd
+   * @param {MouseEvent} e - Click on the preset link.
+   * @param {string} query - Preset search expression.
+   * @param {string} sf - Preset sort field.
+   * @param {string} sd - Preset sort direction.
    */
   const handleQuickLinkClick = (e, query, sf, sd) => {
     if (e.ctrlKey || e.metaKey || e.button === 1) return;
@@ -1344,14 +1499,16 @@ const App = () => {
   };
 
   /**
-   * @returns {void}
+   * Returns to the landing page.
+   * @returns {void} - Updates navigation in place.
    */
   const goToHome = () => {
     router.current?.navigate('/');
   };
 
   /**
-   * @param {ImageResult} img
+   * Opens a gallery card.
+   * @param {ImageResult} img - Result to display in the viewer.
    */
   const handleOpenImage = (img) => {
     if (!viewingImage) {
@@ -1363,9 +1520,10 @@ const App = () => {
   };
 
   /**
-   * @param {string} booruUrl
-   * @param {string} username
-   * @param {number} id
+   * Opens a board profile.
+   * @param {string} booruUrl - Source board URL.
+   * @param {string} username - Display name of the user.
+   * @param {number} id - Board-specific user ID.
    */
   const handleOpenProfile = (booruUrl, username, id) => {
     const host = new URL(booruUrl).hostname;
@@ -1374,7 +1532,8 @@ const App = () => {
   };
 
   /**
-   * @returns {Promise<void>}
+   * Picks a random result.
+   * @returns {Promise<void>} - Resolves after the selection attempt.
    */
   const handleRandomImageClick = async () => {
     if (is404 || !connectedAccounts || connectedAccounts.length === 0) return;
@@ -1397,7 +1556,10 @@ const App = () => {
     }
   };
 
-  /** @type {boolean} */
+  /**
+   * Home sections.
+   * @type {boolean} - Whether to show additional feeds.
+   */
   const showSpecialContent =
     (searchQuery.trim() === '' || searchQuery.trim() === geString) &&
     isHomepage &&
@@ -1405,9 +1567,15 @@ const App = () => {
 
   const infinityScrollMode = isInfiniteScroll && !isHomepage;
 
-  /** @type {number} */
+  /**
+   * Range start.
+   * @type {number} - First result number displayed.
+   */
   const startItem = totalItems === 0 ? 0 : (currentPage - 1) * pageLimit + 1;
-  /** @type {number} */
+  /**
+   * Range end.
+   * @type {number} - Last result number displayed.
+   */
   const endItem = infinityScrollMode
     ? startItem - 1 + currentImages.length
     : Math.min(currentPage * pageLimit, totalItems);
@@ -1469,7 +1637,7 @@ const App = () => {
 
   /**
    * Back page function
-   * @param {() => void} [alternativeCallback]
+   * @param {() => void} [alternativeCallback] - Fallback when history cannot restore the view.
    */
   const backPage = async (alternativeCallback = () => goToHome()) => {
     const result = router.current ? await router.current.back() : false;
@@ -1564,7 +1732,10 @@ const App = () => {
                       // Trigger visual close for manual DOM if you need it, but Bootstrap already manages well
                       const offcanvasElement = document.getElementById('mobileMenu');
                       if (offcanvasElement && offcanvasElement.classList.contains('show')) {
-                        /** @type {HTMLButtonElement | null} */
+                        /**
+                         * Drawer dismissal.
+                         * @type {HTMLButtonElement | null} - Button used to close the navigation panel.
+                         */
                         const closeBtn = offcanvasElement.querySelector('.btn-close');
                         if (closeBtn) closeBtn.click();
                       }

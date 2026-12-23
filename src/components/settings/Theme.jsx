@@ -3,14 +3,21 @@ import { alert } from 'tiny-essentials/webTemplates/bootstrap/5.3/html/Bootstrap
 import { logger } from '../../Console.mjs';
 
 /**
- * @param {Object} config
- * @param {boolean} config.isDark
+ * Renders appearance preferences.
+ * @param {Object} config - Current theme settings.
+ * @param {boolean} config.isDark - Whether the active palette is dark.
  */
 export const ThemeSettings = ({ isDark }) => {
-  /** @type {Ref<HTMLInputElement | null>} */
+  /**
+   * Theme import.
+   * @type {Ref<HTMLInputElement | null>} - File input for a saved palette.
+   */
   const fileInputRef = useRef(null);
 
-  /** @type {UseStateTemplate<string>} */
+  /**
+   * Appearance mode.
+   * @type {UseStateTemplate<string>} - Selected theme preference.
+   */
   const [themeMode, setThemeMode] = useState(localStorage.getItem('app_themeMode') || 'system');
 
   /* Global Colors */
@@ -57,7 +64,8 @@ export const ThemeSettings = ({ isDark }) => {
   const [customDownvote, setCustomDownvote] = useState(localStorage.getItem('app_downvote') || '');
 
   /**
-   * @param {string} mode
+   * Switches theme mode.
+   * @param {string} mode - New appearance preference.
    */
   const handleThemeModeChange = (mode) => {
     setThemeMode(mode);
@@ -66,9 +74,10 @@ export const ThemeSettings = ({ isDark }) => {
   };
 
   /**
-   * @param {string} key
-   * @param {string} value
-   * @param {Dispatch<SetStateAction<string>>} setter
+   * Updates a palette entry.
+   * @param {string} key - Storage key for the color.
+   * @param {string} value - Chosen color code.
+   * @param {Dispatch<SetStateAction<string>>} setter - Updates the associated color control.
    */
   const handleColorChange = (key, value, setter) => {
     localStorage.setItem(key, value);
@@ -129,7 +138,8 @@ export const ThemeSettings = ({ isDark }) => {
   };
 
   /**
-   * @returns {void}
+   * Exports the current palette.
+   * @returns {void} - Starts the theme file download.
    */
   const handleExportTheme = () => {
     const keys = [
@@ -156,7 +166,10 @@ export const ThemeSettings = ({ isDark }) => {
       'app_downvote',
     ];
 
-    /** @type {Record<string,string>} */
+    /**
+     * Theme backup.
+     * @type {Record<string,string>} - Appearance values included in the export.
+     */
     const themeData = {};
     keys.forEach((k) => {
       const val = localStorage.getItem(k);
@@ -173,8 +186,9 @@ export const ThemeSettings = ({ isDark }) => {
   };
 
   /**
-   * @param {import('react').ChangeEvent<HTMLInputElement>} event
-   * @returns {void}
+   * Reads a theme backup.
+   * @param {import('react').ChangeEvent<HTMLInputElement>} event - File selection from the import control.
+   * @returns {void} - Starts processing the selected file.
    */
   const handleImportTheme = (event) => {
     const file = event.target.files?.[0];

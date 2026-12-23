@@ -3,7 +3,7 @@ import { fetchPhilomena, throwApiError } from './Philomena.js';
 
 /**
  * Represents a social or external link attached to a user's profile.
- * @typedef {Object} UserProfileLink
+ * @typedef {Object} UserProfileLink - External address associated with a user.
  * @property {string} state The verification state of the link.
  * @property {Date} createdAt The timestamp when the link was created.
  * @property {number} userId The ID of the user who owns the link.
@@ -12,7 +12,7 @@ import { fetchPhilomena, throwApiError } from './Philomena.js';
 
 /**
  * Represents a badge or award given to a user.
- * @typedef {Object} UserProfileAward
+ * @typedef {Object} UserProfileAward - Award displayed on the user page.
  * @property {string} imageUrl The URL to the badge icon.
  * @property {Date} awardedOn The date the award was granted.
  * @property {string} title The display title of the award.
@@ -22,7 +22,7 @@ import { fetchPhilomena, throwApiError } from './Philomena.js';
 
 /**
  * Contains all parsed and formatted information about a booru user's profile.
- * @typedef {Object} UserProfileData
+ * @typedef {Object} UserProfileData - Profile information returned by the board.
  * @property {number} id Unique user identifier.
  * @property {number} uploadsCount Total number of images uploaded by the user.
  * @property {number} commentsCount Total number of comments posted.
@@ -69,33 +69,41 @@ export const fetchProfile = async (booruUrl, userId) => {
 
     user.created_at = new Date(user.created_at);
 
-    user.links.forEach((/** @type {Record<string, unknown>} */ link) => {
-      if (typeof link.state !== 'string') throwApiError(ctx, 'link.state');
-      if (typeof link.created_at !== 'string') throwApiError(ctx, 'link.created_at');
-      if (typeof link.user_id !== 'number') throwApiError(ctx, 'link.user_id');
-      if (typeof link.tag_id !== 'number') throwApiError(ctx, 'link.tag_id');
+    user.links.forEach(
+      (
+        /** Link validation. @type {Record<string, unknown>} - Raw profile link from the response. */ link,
+      ) => {
+        if (typeof link.state !== 'string') throwApiError(ctx, 'link.state');
+        if (typeof link.created_at !== 'string') throwApiError(ctx, 'link.created_at');
+        if (typeof link.user_id !== 'number') throwApiError(ctx, 'link.user_id');
+        if (typeof link.tag_id !== 'number') throwApiError(ctx, 'link.tag_id');
 
-      link.createdAt = new Date(link.created_at);
-      delete link.created_at;
-      link.userId = link.user_id;
-      delete link.user_id;
-      link.tagId = link.tag_id;
-      delete link.tag_id;
-    });
+        link.createdAt = new Date(link.created_at);
+        delete link.created_at;
+        link.userId = link.user_id;
+        delete link.user_id;
+        link.tagId = link.tag_id;
+        delete link.tag_id;
+      },
+    );
 
-    user.awards.forEach((/** @type {Record<string, unknown>} */ award) => {
-      if (typeof award.awarded_on !== 'string') throwApiError(ctx, 'award.awarded_on');
-      if (typeof award.image_url !== 'string') throwApiError(ctx, 'award.image_url');
-      if (typeof award.title !== 'string') throwApiError(ctx, 'award.title');
-      if (typeof award.label !== 'string' && award.label !== null)
-        throwApiError(ctx, 'award.label');
-      if (typeof award.id !== 'number') throwApiError(ctx, 'award.id');
+    user.awards.forEach(
+      (
+        /** Award validation. @type {Record<string, unknown>} - Raw badge from the response. */ award,
+      ) => {
+        if (typeof award.awarded_on !== 'string') throwApiError(ctx, 'award.awarded_on');
+        if (typeof award.image_url !== 'string') throwApiError(ctx, 'award.image_url');
+        if (typeof award.title !== 'string') throwApiError(ctx, 'award.title');
+        if (typeof award.label !== 'string' && award.label !== null)
+          throwApiError(ctx, 'award.label');
+        if (typeof award.id !== 'number') throwApiError(ctx, 'award.id');
 
-      award.awardedOn = new Date(award.awarded_on);
-      delete award.awarded_on;
-      award.imageUrl = award.image_url;
-      delete award.image_url;
-    });
+        award.awardedOn = new Date(award.awarded_on);
+        delete award.awarded_on;
+        award.imageUrl = award.image_url;
+        delete award.image_url;
+      },
+    );
 
     return {
       id: user.id,

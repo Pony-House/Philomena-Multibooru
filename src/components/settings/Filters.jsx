@@ -9,40 +9,68 @@ import {
 } from '../../services/api/Filters.js';
 
 /**
- * @typedef {import('../../services/api/System.js').Account} Account
+ * Board connection.
+ * @typedef {import('../../services/api/System.js').Account} Account - Account used to query a Philomena instance.
  */
 
 /**
- * @typedef {import('../../services/api/Filters.js').FilterItem} FilterItem
+ * Filter choice.
+ * @typedef {import('../../services/api/Filters.js').FilterItem} FilterItem - Board filter available for selection.
  */
 
-/** @param {{loadAccounts:()=>Promise<void>, accounts:Account[], activeTab:string}} props */
+/**
+ * Manages board filters.
+ * @param {{loadAccounts:()=>Promise<void>, accounts:Account[], activeTab:string}} props - Accounts and refresh callback.
+ */
 export const Filters = ({ loadAccounts, accounts, activeTab }) => {
-  const [systemFilters, setSystemFilters] = useState(/** @type {FilterItem[]} */ ([]));
+  const [systemFilters, setSystemFilters] = useState(
+    /** Public options. @type {FilterItem[]} - System filters for the selected board. */ ([]),
+  );
 
-  const [userFilters, setUserFilters] = useState(/** @type {FilterItem[]} */ ([]));
+  const [userFilters, setUserFilters] = useState(
+    /** Personal options. @type {FilterItem[]} - Filters belonging to the account. */ ([]),
+  );
 
-  /** @type {UseStateTemplate<number>} */
+  /**
+   * Public pagination.
+   * @type {UseStateTemplate<number>} - Current page of system filters.
+   */
   const [sysPage, setSysPage] = useState(1);
 
-  /** @type {UseStateTemplate<number>} */
+  /**
+   * Personal pagination.
+   * @type {UseStateTemplate<number>} - Current page of user filters.
+   */
   const [userPage, setUserPage] = useState(1);
 
-  /** @type {UseStateTemplate<boolean>} */
+  /**
+   * Filter progress.
+   * @type {UseStateTemplate<boolean>} - Whether filter lists are loading.
+   */
   const [isLoadingFilters, setIsLoadingFilters] = useState(false);
 
-  const [pendingFilters, setPendingFilters] = useState(/** @type {Record<string, number>} */ ({}));
+  const [pendingFilters, setPendingFilters] = useState(
+    /** Draft choices. @type {Record<string, number>} - Unsaved filter IDs by board. */ ({}),
+  );
 
-  const [savedFilters, setSavedFilters] = useState(/** @type {Record<string, number>} */ ({}));
+  const [savedFilters, setSavedFilters] = useState(
+    /** Persisted choices. @type {Record<string, number>} - Saved filter IDs by board. */ ({}),
+  );
 
   // --- Filters State ---
   const [selectedFilterAccount, setSelectedFilterAccount] = useState(
-    /** @type {Account|null} */ (null),
+    /**
+     * Current board.
+     * @type {Account|null} - Account whose filters are displayed.
+     */ (null),
   );
 
   useEffect(() => {
     loadAccounts();
-    /** @type {Record<string, number>} */
+    /**
+     * Filter baseline.
+     * @type {Record<string, number>} - Saved choices used to detect edits.
+     */
     const currentSavedFilters = JSON.parse(localStorage.getItem('app_booruFilters') || '{}');
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSavedFilters(currentSavedFilters);
@@ -61,15 +89,19 @@ export const Filters = ({ loadAccounts, accounts, activeTab }) => {
   useEffect(() => {
     if (selectedFilterAccount) {
       /**
-       * @param {Account} account
-       * @param {number} sPage
-       * @param {number} uPage
-       * @returns {Promise<void>}
+       * Fetches filter options.
+       * @param {Account} account - Board account to query.
+       * @param {number} sPage - System filters page.
+       * @param {number} uPage - User filters page.
+       * @returns {Promise<void>} - Resolves after both lists are processed.
        */
       const loadFiltersData = async (account, sPage, uPage) => {
         setIsLoadingFilters(true);
         try {
-          /** @type {string} */
+          /**
+           * Filter lookup key.
+           * @type {string} - Normalized board URL.
+           */
           const fixedUrl = fixBooruUrl(account.booruUrl);
 
           const sysPromise = fetchSystemFilters(fixedUrl, sPage).catch(() => ({ filters: [] }));
@@ -94,18 +126,23 @@ export const Filters = ({ loadAccounts, accounts, activeTab }) => {
   }, [selectedFilterAccount, sysPage, userPage]);
 
   /**
-   * @param {string} booruUrl
-   * @param {number} filterId
-   * @returns {void}
+   * Stages a filter choice.
+   * @param {string} booruUrl - Board to update.
+   * @param {number} filterId - Selected filter identifier.
+   * @returns {void} - Changes the draft without saving.
    */
   const handleSelectFilter = (booruUrl, filterId) => {
-    /** @type {string} */
+    /**
+     * Filter lookup key.
+     * @type {string} - Normalized board URL.
+     */
     const fixedUrl = fixBooruUrl(booruUrl);
     setPendingFilters((prev) => ({ ...prev, [fixedUrl]: filterId }));
   };
 
   /**
-   * @returns {Promise<void>}
+   * Persists filter choices.
+   * @returns {Promise<void>} - Resolves after the save attempt.
    */
   const handleSaveFilters = async () => {
     try {
@@ -118,7 +155,10 @@ export const Filters = ({ loadAccounts, accounts, activeTab }) => {
     }
   };
 
-  /** @type {boolean} */
+  /**
+   * Dirty state.
+   * @type {boolean} - Whether draft choices differ from saved filters.
+   */
   const hasUnsavedChanges = JSON.stringify(pendingFilters) !== JSON.stringify(savedFilters);
 
   return (
@@ -231,7 +271,10 @@ export const Filters = ({ loadAccounts, accounts, activeTab }) => {
                       </div>
                     ) : (
                       systemFilters.map((filter) => {
-                        /** @type {boolean} */
+                        /**
+                         * Active option.
+                         * @type {boolean} - Whether this filter matches the board selection.
+                         */
                         const isSelected =
                           pendingFilters[fixBooruUrl(selectedFilterAccount.booruUrl)] === filter.id;
                         return (
@@ -312,7 +355,10 @@ export const Filters = ({ loadAccounts, accounts, activeTab }) => {
                       </div>
                     ) : (
                       userFilters.map((filter) => {
-                        /** @type {boolean} */
+                        /**
+                         * Active option.
+                         * @type {boolean} - Whether this filter matches the board selection.
+                         */
                         const isSelected =
                           pendingFilters[fixBooruUrl(selectedFilterAccount.booruUrl)] === filter.id;
                         return (

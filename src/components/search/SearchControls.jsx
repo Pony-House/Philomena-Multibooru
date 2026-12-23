@@ -1,5 +1,6 @@
 /**
- * @param {{ sf: string, sd: string, onSortChange: (sf: string, sd: string) => void, isInfiniteScroll: boolean, onInfiniteScrollChange: (val: boolean) => void }} props
+ * Renders result controls.
+ * @param {{ sf: string, sd: string, onSortChange: (sf: string, sd: string) => void, isInfiniteScroll: boolean, onInfiniteScrollChange: (val: boolean) => void }} props - Sort settings and change callbacks.
  */
 export const SearchControls = ({
   sf,

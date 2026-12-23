@@ -11,37 +11,55 @@ import { Accounts } from './Accounts.jsx';
 import { RecommendationsSettings } from './RecommendationsSettings.jsx';
 
 /**
- * @typedef {import('../../services/api/System.js').Account} Account
+ * Board connection.
+ * @typedef {import('../../services/api/System.js').Account} Account - Account used to query a Philomena instance.
  */
 
 /**
- * @typedef {Object} FilterObj
- * @property {number} id
- * @property {string} name
- * @property {string} description
+ * Filter summary.
+ * @typedef {Object} FilterObj - Filter identity and display text.
+ * @property {number} id - Board-specific filter identifier.
+ * @property {string} name - Label shown in settings.
+ * @property {string} description - Explanation of the filter rules.
  */
 
 /**
- * @param {{ isDark: boolean; onClose: () => void; }} props
+ * Displays settings tabs.
+ * @param {{ isDark: boolean; onClose: () => void; }} props - Theme and panel navigation callbacks.
  */
 export const SettingsPanel = ({ isDark }) => {
-  /** @type {UseStateTemplate<boolean>} */
+  /**
+   * Panel progress.
+   * @type {UseStateTemplate<boolean>} - Whether a settings operation is running.
+   */
   const [isLoading, setIsLoading] = useState(true);
 
-  /** @type {UseStateTemplate<number>} */
+  /**
+   * Cache capacity.
+   * @type {UseStateTemplate<number>} - Maximum stored items.
+   */
   const [maxItemsLimit, setMaxItemsLimit] = useState(10000);
 
-  /** @type {UseStateTemplate<boolean>} */
+  /**
+   * Storage preference.
+   * @type {UseStateTemplate<boolean>} - Whether persistent storage is enabled.
+   */
   const [isPersistent, setIsPersistent] = useState(false);
 
   /* More Stuff */
-  /** @type {UseStateTemplate<string>} */
+  /**
+   * Panel navigation.
+   * @type {UseStateTemplate<string>} - Selected settings section.
+   */
   const [activeTab, setActiveTab] = useState('accounts');
 
-  const [accounts, setAccounts] = useState(/** @type {Account[]} */ ([]));
+  const [accounts, setAccounts] = useState(
+    /** Configured boards. @type {Account[]} - Accounts loaded from browser storage. */ ([]),
+  );
 
   /**
-   * @returns {Promise<void>}
+   * Refreshes the settings account list.
+   * @returns {Promise<void>} - Resolves after reading configured connections.
    */
   const loadAccounts = async () => {
     const accs = await getActiveAccounts();

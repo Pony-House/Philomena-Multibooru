@@ -2,18 +2,29 @@ import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { logger } from '../../Console.mjs';
 
-/** @typedef {import('react').MouseEvent} MouseEvent */
-/** @typedef {import('react').MouseEventHandler} MouseEventHandler */
+/**
+ * Link activation.
+ * @typedef {import('react').MouseEvent} MouseEvent - React mouse event from a clickable element.
+ */
+/**
+ * Link handler.
+ * @typedef {import('react').MouseEventHandler} MouseEventHandler - React callback for mouse interactions.
+ */
 
 /**
- * @param {{ id: string, icon: string, label: string, url: string, openLeft: boolean, onActionRecord: (id: string, actionType: string) => void, onClose: () => void }} props
+ * Renders a menu section.
+ * @param {{ id: string, icon: string, label: string, url: string, openLeft: boolean, onActionRecord: (id: string, actionType: string) => void, onClose: () => void }} props - Group identity, presentation and actions.
  */
 const ContextMenuGroup = ({ id, icon, label, url, openLeft, onActionRecord, onClose }) => {
-  /** @type {UseStateTemplate<boolean>} */
+  /**
+   * Submenu visibility.
+   * @type {UseStateTemplate<boolean>} - Whether this group is expanded.
+   */
   const [isOpen, setIsOpen] = useState(false);
 
   /**
-   * @param {string} type
+   * Runs a menu command.
+   * @param {string} type - Action selected in this group.
    */
   const handleAction = (type) => {
     if (type === 'copy') navigator.clipboard.writeText(url);
@@ -99,21 +110,35 @@ const ContextMenuGroup = ({ id, icon, label, url, openLeft, onActionRecord, onCl
 };
 
 /**
- * @typedef {(booruUrl: string, username: string, id: number) => void} OpenProfile
+ * Profile navigation.
+ * @typedef {(booruUrl: string, username: string, id: number) => void} OpenProfile - Callback receiving the board and user identity.
  */
 
 /**
- * @param {{ x: number, y: number, booruUrl: string, username: string, userId?: number | null, onClose: () => void, openProfile: OpenProfile }} props
+ * Builds the profile menu.
+ * @param {{ x: number, y: number, booruUrl: string, username: string, userId?: number | null, onClose: () => void, openProfile: OpenProfile }} props - Pointer coordinates, user identity and actions.
  */
 const ProfileContextMenu = ({ x, y, booruUrl, username, userId, onClose, openProfile }) => {
-  /** @type {string} */
+  /**
+   * Board identity.
+   * @type {string} - Hostname used in the profile route.
+   */
   const booruHostname = new URL(booruUrl).hostname;
-  /** @type {string} */
+  /**
+   * Internal profile.
+   * @type {string} - User route in this app.
+   */
   const appProfileUrl = `${location.origin}/${booruHostname}/profiles/${userId}`;
-  /** @type {string} */
+  /**
+   * External profile.
+   * @type {string} - User page on the original board.
+   */
   const booruProfileUrl = `${booruUrl}/profiles/${encodeURIComponent(username.replace(/ /g, '+'))}`;
 
-  /** @type {Array<{ id: string, icon: string, label: string, url: string }>} */
+  /**
+   * Menu structure.
+   * @type {Array<{ id: string, icon: string, label: string, url: string }>} - Related actions grouped by destination.
+   */
   const groups = [
     { id: 'appProfile', icon: 'fa-solid fa-id-badge', label: 'App Profile', url: appProfileUrl },
     {
@@ -124,34 +149,59 @@ const ProfileContextMenu = ({ x, y, booruUrl, username, userId, onClose, openPro
     },
   ];
 
-  /** @type {boolean} */
+  /**
+   * Profile preference.
+   * @type {boolean} - Whether to display users inside the app.
+   */
   const openProfilesInApp = localStorage.getItem('app_inAppProfileViewer') === 'true';
-  /** @type {boolean} */
+  /**
+   * Horizontal placement.
+   * @type {boolean} - Whether to expand toward the left.
+   */
   const openLeft = x > window.innerWidth - 380;
-  /** @type {number} */
+  /**
+   * Horizontal offset.
+   * @type {number} - Menu position adjusted to the viewport.
+   */
   const safeX = Math.min(x, window.innerWidth - 220);
 
-  /** @type {string} */
+  /**
+   * Preference key.
+   * @type {string} - Storage entry for the last menu command.
+   */
   const ACTION_KEY = 'app_lastProfileMenuAction';
 
   /**
-   * @param {string} groupId
-   * @param {string} actionType
+   * Remembers a menu choice.
+   * @param {string} groupId - Group containing the chosen command.
+   * @param {string} actionType - Command to reuse.
    */
   const handleActionRecord = (groupId, actionType) => {
     localStorage.setItem(ACTION_KEY, JSON.stringify({ groupId, actionType }));
   };
 
-  /** @type {string | null} */
+  /**
+   * Saved command.
+   * @type {string | null} - Serialized menu preference.
+   */
   const lastActionStr = localStorage.getItem(ACTION_KEY);
-  /** @type {{ groupId: string, actionType: string, group: { id: string, icon: string, label: string, url: string } } | null} */
+  /**
+   * Previous choice.
+   * @type {{ groupId: string, actionType: string, group: { id: string, icon: string, label: string, url: string } } | null} - Last action available for reuse.
+   */
   let lastAction = null;
 
   if (lastActionStr) {
     try {
-      /** @type {{ groupId: string, actionType: string }} */
+      /**
+       * Decoded preference.
+       * @type {{ groupId: string, actionType: string }} - Group and command read from storage.
+       */
       const parsed = JSON.parse(lastActionStr);
-      /** @type {{ id: string, icon: string, label: string, url: string } | undefined} */
+      /**
+       * Matching section.
+       * @type {{ id: string, icon: string, label: string, url: string } | undefined} - Menu group containing the saved action.
+       */
       const targetGroup = groups.find((g) => g.id === parsed.groupId);
       if (targetGroup && targetGroup.url) {
         lastAction = { ...parsed, group: targetGroup };
@@ -163,8 +213,9 @@ const ProfileContextMenu = ({ x, y, booruUrl, username, userId, onClose, openPro
   }
 
   /**
-   * @param {string} type
-   * @returns {{ label: string, icon: string }}
+   * Looks up command presentation.
+   * @param {string} type - Action identifier.
+   * @returns {{ label: string, icon: string }} - Label and icon for the menu entry.
    */
   const getActionDetails = (type) => {
     if (type === 'copy') return { label: 'Copy', icon: 'fa-solid fa-copy' };
@@ -173,9 +224,15 @@ const ProfileContextMenu = ({ x, y, booruUrl, username, userId, onClose, openPro
     return { label: '', icon: '' };
   };
 
-  /** @type {number} */
+  /**
+   * Menu height estimate.
+   * @type {number} - Number of entries used for positioning.
+   */
   const totalItemsCount = (!openProfilesInApp ? 1 : 0) + groups.length + (lastAction ? 1 : 0);
-  /** @type {number} */
+  /**
+   * Vertical offset.
+   * @type {number} - Menu position adjusted to the viewport.
+   */
   const safeY = Math.min(y, window.innerHeight - totalItemsCount * 40);
 
   return createPortal(
@@ -219,9 +276,15 @@ const ProfileContextMenu = ({ x, y, booruUrl, username, userId, onClose, openPro
               }}
               onClick={(e) => {
                 e.preventDefault();
-                /** @type {string} */
+                /**
+                 * Menu command.
+                 * @type {string} - Action associated with this entry.
+                 */
                 const type = lastAction.actionType;
-                /** @type {string} */
+                /**
+                 * Command destination.
+                 * @type {string} - Link used by the selected action.
+                 */
                 const url = lastAction.group.url;
 
                 if (type === 'copy') navigator.clipboard.writeText(url);
@@ -289,7 +352,8 @@ const ProfileContextMenu = ({ x, y, booruUrl, username, userId, onClose, openPro
 };
 
 /**
- * @param {{ booruUrl: string, username: string, userId?: number | null, className?: string, children: import('react').ReactNode, openProfile: OpenProfile, onClick: MouseEventHandler }} props
+ * Links to a board user.
+ * @param {{ booruUrl: string, username: string, userId?: number | null, className?: string, children: import('react').ReactNode, openProfile: OpenProfile, onClick: MouseEventHandler }} props - Account identity and profile navigation options.
  */
 export const ProfileLink = ({
   booruUrl,
@@ -301,20 +365,38 @@ export const ProfileLink = ({
   openProfile,
 }) => {
   const [contextMenu, setContextMenu] = useState(
-    /** @type {{ visible: boolean, x: number, y: number }} */ ({ visible: false, x: 0, y: 0 }),
+    /**
+     * Profile commands.
+     * @type {{ visible: boolean, x: number, y: number }} - Menu state for the selected user.
+     */ ({ visible: false, x: 0, y: 0 }),
   );
 
-  /** @type {boolean} */
+  /**
+   * Profile preference.
+   * @type {boolean} - Whether to display users inside the app.
+   */
   const openProfilesInApp = localStorage.getItem('app_inAppProfileViewer') === 'true';
-  /** @type {string} */
+  /**
+   * Board identity.
+   * @type {string} - Hostname used in the profile route.
+   */
   const booruHostname = new URL(booruUrl).hostname;
 
-  /** @type {string} */
+  /**
+   * Internal profile.
+   * @type {string} - User route in this app.
+   */
   const appProfileUrl = `/${booruHostname}/profiles/${userId}`;
-  /** @type {string} */
+  /**
+   * External profile.
+   * @type {string} - User page on the original board.
+   */
   const booruProfileUrl = `${booruUrl}/profiles/${encodeURIComponent(username.replace(/ /g, '+'))}`;
 
-  /** @type {string} */
+  /**
+   * Profile destination.
+   * @type {string} - URL chosen by the navigation preference.
+   */
   const targetUrl = openProfilesInApp ? appProfileUrl : booruProfileUrl;
 
   useEffect(() => {
@@ -327,7 +409,8 @@ export const ProfileLink = ({
   }, [contextMenu.visible]);
 
   /**
-   * @param {MouseEvent} e
+   * Opens profile commands.
+   * @param {MouseEvent} e - Secondary click on the user link.
    */
   const handleContextMenu = (e) => {
     e.preventDefault();

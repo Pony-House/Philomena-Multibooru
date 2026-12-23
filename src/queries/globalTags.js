@@ -30,8 +30,9 @@ const geString = globalExpression.join(', ');
 logger.log(`Your global query is "${geString}".`);
 
 /**
- * @param {string} query
- * @returns {string}
+ * Combines user and global filters.
+ * @param {string} query - Submitted search expression.
+ * @returns {string} - Global expression for empty input or the combined query.
  */
 export const parseQueryResults = (query) => {
   if (query === geString || !query) return geString;

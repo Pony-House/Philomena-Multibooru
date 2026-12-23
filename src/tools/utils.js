@@ -13,17 +13,17 @@ export const importantTasks = new TinyPromiseQueue();
 
 /**
  * Function type to update the loading state.
- * @typedef {(isLoading: boolean) => void} SetIsLoading
+ * @typedef {(isLoading: boolean) => void} SetIsLoading - Callback toggling link resolution progress.
  */
 
 /**
  * Represents an image object from the API.
- * @typedef {import('../services/api/Images.js').ImageObj} ImageObj
+ * @typedef {import('../services/api/Images.js').ImageObj} ImageObj - Media and metadata shared by search and favorites.
  */
 
 /**
  * Function type to handle opening an image link.
- * @typedef {(img: import('../services/api/Images.js').ImageResult) => void} OnOpenImageLink
+ * @typedef {(img: import('../services/api/Images.js').ImageResult) => void} OnOpenImageLink - Receives the resolved image.
  */
 
 /**
@@ -32,7 +32,7 @@ export const importantTasks = new TinyPromiseQueue();
  * @param {SetIsLoading} setIsLoading - Function to toggle the loading state.
  * @param {string} booruUrl - The base URL of the Booru service.
  * @param {OnOpenImageLink} onOpenImageLink - Callback function to handle the fetched image data.
- * @returns {Promise<void>}
+ * @returns {Promise<void>} - Resolves after the image lookup and navigation attempt.
  */
 export const openImageLink = async (booruUrl, onOpenImageLink, setIsLoading, refId) => {
   setIsLoading(true);
@@ -55,7 +55,7 @@ export const openImageLink = async (booruUrl, onOpenImageLink, setIsLoading, ref
 
 /**
  * Function type to handle opening a profile link.
- * @typedef {(booruUrl: string, username: string, id: number) => void} OnOpenProfileLink
+ * @typedef {(booruUrl: string, username: string, id: number) => void} OnOpenProfileLink - Receives the resolved board user.
  */
 
 /**
@@ -64,7 +64,7 @@ export const openImageLink = async (booruUrl, onOpenImageLink, setIsLoading, ref
  * @param {SetIsLoading} setIsLoading - Function to toggle the loading state.
  * @param {OnOpenProfileLink} onOpenProfileLink - Callback function to handle the profile data.
  * @param {string} booruUrl - The base URL of the Booru service.
- * @returns {Promise<void>}
+ * @returns {Promise<void>} - Resolves after the profile lookup and navigation attempt.
  */
 export const openProfileLink = async (booruUrl, onOpenProfileLink, setIsLoading, matchTarget) => {
   setIsLoading(true);
@@ -88,7 +88,7 @@ export const openProfileLink = async (booruUrl, onOpenProfileLink, setIsLoading,
  * Updates the content attribute of a specific meta tag if it exists.
  * @param {string} property - The property or name attribute of the meta tag.
  * @param {string} content - The new content value for the meta tag.
- * @returns {void}
+ * @returns {void} - Updates the document head in place.
  */
 const setMetaTag = (property, content) => {
   const element =
@@ -109,7 +109,7 @@ const setMetaTag = (property, content) => {
  * @param {string} data.description - The description text for the embed.
  * @param {string} data.image - The absolute URL of the thumbnail image.
  * @param {string} data.url - The canonical URL of the page.
- * @returns {void}
+ * @returns {void} - Applies the supplied values to document metadata.
  */
 export const updateEmbedMetadata = ({ title, description, image, url }) => {
   setMetaTag('og:title', title);

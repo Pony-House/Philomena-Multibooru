@@ -3,8 +3,9 @@ import ReactMarkdown from 'react-markdown';
 import { openImageLink } from '../../tools/utils.js';
 
 /**
- * @param {string} text
- * @returns {string}
+ * Prepares board markup.
+ * @param {string} text - Raw Philomena comment text.
+ * @returns {string} - Text adapted for the comment renderer.
  */
 const preProcessPhilomenaTags = (text) => {
   if (!text) return '';
@@ -14,7 +15,8 @@ const preProcessPhilomenaTags = (text) => {
 };
 
 /**
- * @param {{ body: string, booruUrl: string, imageId?: number, imageReps?: import('../../services/api/Images.js').ImageRepresentations, setIsLoading: import('../../tools/utils.js').SetIsLoading, onOpenImageLink?: import('../../tools/utils.js').OnOpenImageLink, onOpenProfileLink?: import('../../tools/utils.js').OnOpenProfileLink }} props
+ * Displays a board comment.
+ * @param {{ body: string, booruUrl: string, imageId?: number, imageReps?: import('../../services/api/Images.js').ImageRepresentations, setIsLoading: import('../../tools/utils.js').SetIsLoading, onOpenImageLink?: import('../../tools/utils.js').OnOpenImageLink, onOpenProfileLink?: import('../../tools/utils.js').OnOpenProfileLink }} props - Comment source and link handlers.
  */
 export const CommentBody = ({
   body,
@@ -41,7 +43,10 @@ export const CommentBody = ({
               const refId = match[1];
               const sizeType = match[2];
 
-              /** @param {React.MouseEvent} e */
+              /**
+               * Opens a referenced item.
+               * @param {React.MouseEvent} e - Click on a reference inside the comment.
+               */
               const handleRefClick = (e) => {
                 if (openImagesInApp) {
                   e.preventDefault();
@@ -124,7 +129,10 @@ export const CommentBody = ({
             }
           }
 
-          /** @param {React.MouseEvent} e */
+          /**
+           * Handles an ordinary link.
+           * @param {React.MouseEvent} e - Click on a link in rendered text.
+           */
           const handleNormalClick = (e) => {
             if (openImagesInApp && isImageLink) {
               e.preventDefault();

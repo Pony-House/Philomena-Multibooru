@@ -4,17 +4,26 @@ import { useState, useEffect } from 'react';
  * The Recommendations settings component.
  */
 export const RecommendationsSettings = () => {
-  /** @type {UseStateTemplate<boolean>} */
+  /**
+   * Recommendation preference.
+   * @type {UseStateTemplate<boolean>} - Whether related images are enabled.
+   */
   const [enableRecs, setEnableRecs] = useState(() => {
     return localStorage.getItem('app_enableRecs') === 'true';
   });
 
-  /** @type {UseStateTemplate<number>} */
+  /**
+   * Topic limit.
+   * @type {UseStateTemplate<number>} - Maximum tags sampled for recommendations.
+   */
   const [recTagLimit, setRecTagLimit] = useState(() => {
     return parseInt(localStorage.getItem('app_recTagLimit') || '5', 10);
   });
 
-  /** @type {UseStateTemplate<number>} */
+  /**
+   * Age limit.
+   * @type {UseStateTemplate<number>} - Recommendation time window in days.
+   */
   const [recDaysLimit, setRecDaysLimit] = useState(() => {
     const saved = localStorage.getItem('app_recDaysLimit');
     return saved ? parseInt(saved, 10) : 3;

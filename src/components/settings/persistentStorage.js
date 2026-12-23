@@ -1,6 +1,9 @@
 import { alert } from 'tiny-essentials/webTemplates/bootstrap/5.3/html/BootstrapDialogs';
 
-/** @returns {Promise<boolean | null>} Null means the browser status is unknown. */
+/**
+ * Checks whether browser storage is persistent.
+ * @returns {Promise<boolean | null>} Null means the browser status is unknown.
+ */
 export const checkPersistentStorage = async () => {
   try {
     return (await navigator.storage?.persisted?.()) ?? null;
@@ -9,7 +12,10 @@ export const checkPersistentStorage = async () => {
   }
 };
 
-/** @returns {Promise<boolean>} */
+/**
+ * Requests persistent storage.
+ * @returns {Promise<boolean>} - Resolves to whether the browser granted persistence.
+ */
 export const requestPersistentStorage = async () => {
   try {
     if (!navigator.storage?.persist) {

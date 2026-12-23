@@ -1,10 +1,22 @@
 import { Connection } from 'jsstore';
 import { importantTasks } from '../tools/utils.js';
 
-/** @typedef {import('jsstore').IDataBase} IDataBase */
-/** @typedef {import('jsstore').ITable} ITable */
-/** @typedef {import('jsstore').TColumns} TColumns */
-/** @typedef {import('jsstore').IAlterQuery} IAlterQuery */
+/**
+ * Database schema.
+ * @typedef {import('jsstore').IDataBase} IDataBase - JsStore database definition with version and tables.
+ */
+/**
+ * Table schema.
+ * @typedef {import('jsstore').ITable} ITable - JsStore table name and column definitions.
+ */
+/**
+ * Column map.
+ * @typedef {import('jsstore').TColumns} TColumns - Field definitions indexed by column name.
+ */
+/**
+ * Schema migration.
+ * @typedef {import('jsstore').IAlterQuery} IAlterQuery - Changes applied during a table upgrade.
+ */
 
 /**
  * The current status of the database connection.
@@ -12,10 +24,13 @@ import { importantTasks } from '../tools/utils.js';
  * 0 - `No connection`.
  * 1 - `Connecting`.
  * 2 - `Connected`.
- * @typedef {0|1|2} ConnectionStatus
+ * @typedef {0|1|2} ConnectionStatus - Numeric stage used by startup checks.
  */
 
-/** @type {ConnectionStatus} */
+/**
+ * Initialization progress.
+ * @type {ConnectionStatus} - Current stage of the JsStore connection.
+ */
 let dbConnStatus = 0;
 
 /**
@@ -26,7 +41,7 @@ export const getDbConnStatus = () => dbConnStatus;
 
 /**
  * Initialize JsStore worker
- * @returns {Worker}
+ * @returns {Worker} - Worker running the bundled JsStore script.
  */
 const getWorkerPath = () => {
   // Standard path for JsStore worker in Vite/Webpack
@@ -39,10 +54,14 @@ const getWorkerPath = () => {
 export const dbConnection = new Connection(getWorkerPath());
 
 /**
- * @returns {Promise<void>}
+ * Opens the application database.
+ * @returns {Promise<void>} - Resolves after database initialization.
  */
 export const initDatabase = async () => {
-  /** @type {TColumns} */
+  /**
+   * Shared image schema.
+   * @type {TColumns} - Columns used for cached images and local favorites.
+   */
   const imageColumns = {
     id: { primaryKey: true, dataType: 'number', notNull: true },
     booruUrl: { dataType: 'string', notNull: true },
@@ -80,7 +99,10 @@ export const initDatabase = async () => {
     wilsonScore: { dataType: 'number', notNull: true },
   };
 
-  /** @type {IAlterQuery} */
+  /**
+   * Image migration.
+   * @type {IAlterQuery} - Versioned changes to shared image fields.
+   */
   const imageColumnsAlter = {
     4: {
       add: {
@@ -89,21 +111,30 @@ export const initDatabase = async () => {
     },
   };
 
-  /** @type {ITable} */
+  /**
+   * Gallery cache.
+   * @type {ITable} - Schema for board images.
+   */
   const tblImages = {
     name: 'Images',
     columns: imageColumns,
     alter: imageColumnsAlter,
   };
 
-  /** @type {ITable} */
+  /**
+   * Browser favorites.
+   * @type {ITable} - Schema for images explicitly saved by the user.
+   */
   const tblLocalFaves = {
     name: 'LocalFaves',
     columns: { ...imageColumns },
     alter: { ...imageColumnsAlter },
   };
 
-  /** @type {ITable} */
+  /**
+   * Board connections.
+   * @type {ITable} - Schema for account credentials and activation flags.
+   */
   const tblAccounts = {
     name: 'Accounts',
     columns: {
@@ -114,7 +145,10 @@ export const initDatabase = async () => {
     },
   };
 
-  /** @type {ITable} */
+  /**
+   * Search membership.
+   * @type {ITable} - Schema linking queries to image records.
+   */
   const tblQueries = {
     name: 'Queries',
     columns: {
@@ -126,7 +160,10 @@ export const initDatabase = async () => {
     },
   };
 
-  /** @type {ITable} */
+  /**
+   * Storage preferences.
+   * @type {ITable} - Schema for persistent settings.
+   */
   const tblSettings = {
     name: 'Settings',
     columns: {
@@ -136,7 +173,10 @@ export const initDatabase = async () => {
     },
   };
 
-  /** @type {ITable} */
+  /**
+   * Account activity.
+   * @type {ITable} - Schema for image votes and favorites.
+   */
   const tblInteractions = {
     name: 'Interactions',
     columns: {
@@ -147,7 +187,10 @@ export const initDatabase = async () => {
     },
   };
 
-  /** @type {ITable} */
+  /**
+   * Search counts.
+   * @type {ITable} - Schema for cached result totals.
+   */
   const tblTotalImagesCounter = {
     name: 'TotalImagesCounter',
     columns: {
@@ -159,7 +202,10 @@ export const initDatabase = async () => {
     },
   };
 
-  /** @type {IDataBase} */
+  /**
+   * Database definition.
+   * @type {IDataBase} - Version and tables passed to JsStore.
+   */
   const database = {
     name: 'PhilomenaMultiBooru',
     version: 4,
