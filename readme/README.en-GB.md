@@ -38,7 +38,7 @@ Because we rely entirely on the endpoints provided by the platform, not every na
 
 Your preferences and accounts stay in your browser. Searches go directly to the boards you select. Request URLs can include search terms and API keys, and external hosts may serve images and videos. Redact credentials before sharing logs or screenshots.
 
-- **Local Storage:** The app stores search records and preferences in IndexedDB (JsStore) and localStorage. Adjust the separate per-tab image cache in **Settings → App & Storage**. It defaults to 50 images and 32 MiB. See [Storage and privacy](../public/project.md#storage-and-privacy) for limits and browser behaviour.
+- **Local Storage:** The app stores search records and preferences in IndexedDB (JsStore) and localStorage. Adjust the separate per-tab image cache in **Settings → App & Storage**. It defaults to 150 images and 32 MiB. See [Storage and privacy](../public/project.md#storage-and-privacy) for limits and browser behaviour.
 - **[Offline library · OPFS](../public/project.md#offline-library-opfs)** — Save offline · Save originals automatically when opened (requires persistent storage) · 100 MB / No app limit.
 - **API Key Responsibility:** Because your API keys are saved directly within your browser's local environment, keeping them secure is entirely your responsibility. Treat your browser and device security with care, and never share your exported app data if it contains your keys.
 

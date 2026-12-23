@@ -34,7 +34,7 @@
 
 搜索请求直接发送到选中的图站。请求网址可能包含搜索词和 API 密钥，图片和视频也可能来自外部服务器。分享日志或截图前请遮盖凭据。
 
-- 浏览器通过 IndexedDB (JsStore) 和 localStorage 保存搜索记录与偏好设置。在 **设置 → 应用与存储** 中调整每个标签页的图片缓存，默认上限为 50 张图片和 32 MiB。 [存储与隐私](../public/project.md#storage-and-privacy)
+- 浏览器通过 IndexedDB (JsStore) 和 localStorage 保存搜索记录与偏好设置。在 **设置 → 应用与存储** 中调整每个标签页的图片缓存，默认上限为 150 张图片和 32 MiB。 [存储与隐私](../public/project.md#storage-and-privacy)
 - **[离线图库 · OPFS](../public/project.md#offline-library-opfs)** — 离线保存 · 打开时自动保存原图（需要持久存储） · 100 MB / 不限应用容量.
 - API 密钥保存在浏览器本地，由你负责保护。请确保浏览器和设备安全，切勿分享含密钥的导出数据。
 

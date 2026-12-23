@@ -34,7 +34,7 @@ Aplikacja korzysta wyłącznie z publicznego API Philomena. Mogę wdrażać tylk
 
 Zapytania trafiają bezpośrednio do wybranych serwisów. Adresy URL mogą zawierać wyszukiwane frazy i klucze API. Obrazy i filmy mogą pochodzić z zewnętrznych serwerów. Ukryj dane dostępowe przed udostępnieniem dzienników lub zrzutów ekranu.
 
-- Przeglądarka zapisuje historię wyszukiwania i preferencje w IndexedDB (JsStore) i localStorage. Pamięć podręczną obrazów dla każdej karty skonfigurujesz w **Ustawienia → Aplikacja i pamięć**. Domyślne limity to 50 obrazów i 32 MiB. [Pamięć i prywatność](../public/project.md#storage-and-privacy)
+- Przeglądarka zapisuje historię wyszukiwania i preferencje w IndexedDB (JsStore) i localStorage. Pamięć podręczną obrazów dla każdej karty skonfigurujesz w **Ustawienia → Aplikacja i pamięć**. Domyślne limity to 150 obrazów i 32 MiB. [Pamięć i prywatność](../public/project.md#storage-and-privacy)
 - **[Biblioteka offline · OPFS](../public/project.md#offline-library-opfs)** — Zapisz offline · Zapisuj przy otwieraniu (wymaga trwałej pamięci) · 100 MB / Bez limitu aplikacji.
 - Klucze są przechowywane w przeglądarce i odpowiadasz za ich bezpieczeństwo. Chroń przeglądarkę i urządzenie. Nigdy nie udostępniaj wyeksportowanych danych zawierających klucze.
 

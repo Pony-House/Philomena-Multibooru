@@ -4,7 +4,7 @@ import TinyMediaCache from 'tiny-essentials/libs/html/loader/utils/TinyMediaCach
 const MiB = 1024 ** 2;
 const maxDownload = 16 * MiB;
 export const imageLimits = {
-  count: { min: 50, max: 500, default: 50 },
+  count: { min: 50, max: 500, default: 150 },
   size: { min: 4, max: 64, default: 32 },
 };
 const key = 'app_imageMemory';

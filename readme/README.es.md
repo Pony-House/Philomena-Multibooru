@@ -34,7 +34,7 @@ La aplicación depende de la API pública de Philomena. Solo puedo integrar func
 
 Las búsquedas se envían directamente a los boorus seleccionados. Las URL de las solicitudes pueden incluir consultas y claves de API. Las imágenes y los vídeos pueden proceder de servidores externos. Oculta las credenciales antes de compartir registros o capturas de pantalla.
 
-- El navegador guarda registros de búsqueda y preferencias en IndexedDB (JsStore) y localStorage. Ajusta la caché de imágenes por pestaña en **Ajustes → Aplicación y almacenamiento**. Los límites predeterminados son 50 imágenes y 32 MiB. [Almacenamiento y privacidad](../public/project.md#storage-and-privacy)
+- El navegador guarda registros de búsqueda y preferencias en IndexedDB (JsStore) y localStorage. Ajusta la caché de imágenes por pestaña en **Ajustes → Aplicación y almacenamiento**. Los límites predeterminados son 150 imágenes y 32 MiB. [Almacenamiento y privacidad](../public/project.md#storage-and-privacy)
 - **[Biblioteca sin conexión · OPFS](../public/project.md#offline-library-opfs)** — Guardar sin conexión · Guardar originales al abrir (requiere almacenamiento persistente) · 100 MB / Sin límite de la aplicación.
 - Las claves se guardan en tu navegador. Tú eres responsable de protegerlas. Cuida la seguridad del dispositivo y el navegador y nunca compartas exportaciones con claves.
 
