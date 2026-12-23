@@ -11,13 +11,27 @@ Check the working tree before editing and preserve unrelated changes.
 - Write concise, professional English under the appropriate heading (`Added`, `Changed`, `Fixed` or `Development`). Update an existing bullet when it covers the same change.
 - Before finishing, compare the entries with the final changes. Include only completed work and remove any claims introduced by the task that no longer apply.
 
-## Find the implementation
+## Maintain the project map
 
-- Start at `src/main.jsx` and `src/App.jsx`. App owns TinyRouter, view state and search orchestration. Follow the route handler and the corresponding navigation call together.
-- For search, trace `src/components/search/` → `src/App.jsx` → `src/services/api/Images.js` → `src/services/api/Philomena.js`. Check `src/queries/` for tag handling and `LocalFaves.js` for the local search path. Keep host identity with image IDs. Check pagination and cached results across query changes.
-- For accounts and preferences, follow `src/components/settings/` into `src/services/api/System.js`. Inspect `src/db/connection.js` before changing persistent records. Preserve existing browser data across upgrades. Use synthetic credentials and redact request URLs and exports.
-- For rendering, see `src/components/image/`, `user/` and `home/` under components. Trace styles from `src/index.scss` into `src/scss/` and theme changes through `src/services/theme.js`. Match nearby JSX, ES modules and JSDoc.
-- For deployment, see `vite.config.js`, `src/sw/browser/sw.mjs` and `src/sw/service/`. When routes change, check the service worker route list, direct navigation and the generated GitHub Pages 404 fallback.
+- Before editing a file, read this guide and each applicable `AGENTS.md` from the repository root down to the file's directory. Local instructions apply to that subtree. More specific guidance takes precedence within its scope.
+- As you work, update the relevant guides in the same task whenever a change affects where code lives, how modules interact, data contracts, build commands, workflows or verification steps. Check both sides of a move or a cross-directory change.
+- Keep shared rules here and local details in the closest applicable guide. Add a guide when an area needs distinct instructions, link it from this map and remove obsolete guidance. Routine edits that leave the guidance accurate need no documentation churn.
+- Before finishing, compare the final diff with the affected guides. Verify paths, links and commands, including references to renamed or deleted files. Keep release history in the changelog.
+
+## Project map
+
+| Area                                           | Where to start                                             |
+| ---------------------------------------------- | ---------------------------------------------------------- |
+| App startup, navigation and shared utilities   | [src/AGENTS.md](src/AGENTS.md)                             |
+| Gallery, viewer, profiles, search and settings | [src/components/AGENTS.md](src/components/AGENTS.md)       |
+| Board requests, cached results and preferences | [src/services/AGENTS.md](src/services/AGENTS.md)           |
+| IndexedDB schema and upgrades                  | [src/db/AGENTS.md](src/db/AGENTS.md)                       |
+| Query construction, tags and recommendations   | [src/queries/AGENTS.md](src/queries/AGENTS.md)             |
+| Styles and theme variables                     | [src/scss/AGENTS.md](src/scss/AGENTS.md)                   |
+| Service worker, caching and offline routes     | [src/sw/AGENTS.md](src/sw/AGENTS.md)                       |
+| Checks and deployment                          | [.github/workflows/AGENTS.md](.github/workflows/AGENTS.md) |
+
+Use [package.json](package.json) for tasks and dependencies, [tsconfig.json](tsconfig.json) for app type checking and [vite.config.js](vite.config.js) for builds. Repository artwork lives in [img/](img/). Vite copies [public/](public/) to the site root, so keep internal guides out of that directory.
 
 ## Run and verify
 
