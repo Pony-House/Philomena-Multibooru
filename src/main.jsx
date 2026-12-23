@@ -1,3 +1,4 @@
+import { initializeLanguage } from './i18n.js';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
@@ -37,9 +38,24 @@ BootstrapDialogs.titleConfig = {
 const root = document.getElementById('root');
 if (!root) throw new Error('Root container not found!');
 
-createRoot(root).render(
-  <StrictMode>
-    <ServiceWorkerSync />
-    <App />
-  </StrictMode>,
+initializeLanguage().then(
+  () =>
+    createRoot(root).render(
+      <StrictMode>
+        <ServiceWorkerSync />
+        <App />
+      </StrictMode>,
+    ),
+  () => {
+    // The English catalog is unavailable, so recovery must work without translations.
+    createRoot(root).render(
+      <main className="container py-5">
+        <p lang="en">Could not load the language. Check your connection.</p>
+        <p lang="pt-BR">Não foi possível carregar o idioma. Verifique sua conexão.</p>
+        <button className="btn btn-primary" onClick={() => location.reload()}>
+          Retry / Tentar novamente
+        </button>
+      </main>,
+    );
+  },
 );

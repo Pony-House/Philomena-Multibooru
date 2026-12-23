@@ -1,14 +1,20 @@
 import { useSyncExternalStore } from 'react';
 import TinyI18 from 'tiny-essentials/libs/text/TinyI18/Browser';
-import en from './locales/en.js';
-import ptBR from './locales/pt-BR.js';
 
-/** Require all translations to provide the English interface keys.
- * @type {Record<string, typeof en>} Bundled catalogs indexed by language tag.
+/**
+ * Use English as the schema for optional translations.
+ * @typedef {typeof import('./locales/en.js').default} Catalog - Plain text indexed by interface key.
  */
-const resources = { en, 'pt-BR': ptBR };
-export const languages = Object.keys(resources);
-const messages = new TinyI18({ mode: 'local', defaultLocale: 'en', localResources: resources });
+
+/**
+ * Keep the imports dynamic so Vite emits an independent file per language.
+ * @type {Record<string, () => Promise<{default: Partial<Catalog>}>>} Loaders indexed by language tag.
+ */
+const loaders = {
+  en: () => import('./locales/en.js'),
+  'pt-BR': () => import('./locales/pt-BR.js'),
+};
+export const languages = Object.keys(loaders);
 const storageKey = 'app_language';
 
 /**
@@ -30,35 +36,111 @@ export function detectLanguage(preferences) {
 
 /** Notify mounted language consumers. @type {Set<() => void>} React snapshot listeners. */
 const listeners = new Set();
-let preference = 'auto';
-let locale = 'en';
 
-/** Refresh the document and subscribed components after a preference change. */
-function refresh() {
+/** Read the manual override, treating unknown or removed languages as automatic. */
+function readPreference() {
   const saved = localStorage.getItem(storageKey);
-  preference = saved && languages.includes(saved) ? saved : 'auto';
-  locale =
-    preference === 'auto'
-      ? detectLanguage(navigator.languages?.length ? navigator.languages : [navigator.language])
-      : preference;
-  document.documentElement.lang = locale;
-  listeners.forEach((listener) => listener());
+  return saved && languages.includes(saved) ? saved : 'auto';
 }
 
-refresh();
-window.addEventListener('languagechange', refresh);
-window.addEventListener('storage', (event) => {
-  if (event.key === storageKey || event.key === null) refresh();
-});
+/**
+ * Resolve automatic mode before starting any catalog request.
+ * @param {string} preference - A supported tag or auto.
+ * @returns {string} Language to load.
+ */
+function resolveLanguage(preference) {
+  return preference === 'auto'
+    ? detectLanguage(navigator.languages?.length ? navigator.languages : [navigator.language])
+    : preference;
+}
 
 /**
- * Save a manual choice or resume following the browser.
- * @param {string} value - Bundled language code or auto.
+ * Load English and the selected overrides in parallel. TinyI18 resolves missing keys in English.
+ * @param {string} code - Supported language tag.
+ * @returns {Promise<TinyI18>} Translator ready for synchronous rendering.
+ */
+async function loadLanguage(code) {
+  const [english, selected] = await Promise.all([
+    loaders.en(),
+    code === 'en' ? undefined : loaders[code](),
+  ]);
+  const translator = new TinyI18({
+    mode: 'local',
+    defaultLocale: 'en',
+    localResources: { en: english.default },
+  });
+  if (selected) {
+    translator.loadLocaleLocal(code, selected.default);
+    await translator.setLocale(code);
+  }
+  return translator;
+}
+
+let preference = readPreference();
+let locale = resolveLanguage(preference);
+/** Active translator. @type {TinyI18} Initialized before React mounts. */
+let messages;
+let revision = 0;
+
+/**
+ * Switch atomically so a slow download cannot overwrite a newer selection.
+ * @param {string} value - Manual language tag or auto.
+ * @param {boolean} [save=false] - Persist only explicit choices after a successful load.
+ * @returns {Promise<void>} Resolves after applying or superseding the request.
+ */
+async function changeLanguage(value, save = false) {
+  const request = ++revision;
+  const next = resolveLanguage(value);
+  try {
+    const translator = next === locale ? messages : await loadLanguage(next);
+    if (request !== revision) return;
+    if (save) {
+      if (value === 'auto') localStorage.removeItem(storageKey);
+      else localStorage.setItem(storageKey, value);
+    }
+    messages = translator;
+    preference = value;
+    locale = next;
+    document.documentElement.lang = locale;
+    listeners.forEach((listener) => listener());
+  } catch {
+    if (request === revision) window.alert(t('languageLoadError'));
+  }
+}
+
+/**
+ * Load the selected catalog before rendering and watch for changes in other tabs.
+ * @returns {Promise<void>} Resolves when the initial language is ready.
+ * @throws {Error} If the English catalog cannot be loaded.
+ */
+export async function initializeLanguage() {
+  const requested = locale;
+  try {
+    messages = await loadLanguage(requested);
+  } catch (error) {
+    if (requested === 'en') throw error;
+    locale = 'en';
+    messages = await loadLanguage(locale);
+  }
+  document.documentElement.lang = locale;
+  window.addEventListener('languagechange', () => {
+    if (preference === 'auto') void changeLanguage('auto');
+  });
+  window.addEventListener('storage', (event) => {
+    if (event.key === storageKey || event.key === null) void changeLanguage(readPreference());
+  });
+  const current = readPreference();
+  if (current !== preference || resolveLanguage(current) !== requested)
+    await changeLanguage(current);
+}
+
+/**
+ * Apply a choice from the settings selector.
+ * @param {string} value - Language tag or auto.
+ * @returns {Promise<void>} Resolves after handling the selection.
  */
 function setLanguage(value) {
-  if (languages.includes(value)) localStorage.setItem(storageKey, value);
-  else localStorage.removeItem(storageKey);
-  refresh();
+  return changeLanguage(languages.includes(value) ? value : 'auto', true);
 }
 
 /**
@@ -79,12 +161,12 @@ export function useLanguage() {
 
 /**
  * Translate a plain-text label using the current language, including in async callbacks.
- * @param {keyof typeof en} key - Entry in the English catalog.
+ * @param {keyof Catalog} key - Entry in the English catalog.
  * @param {Record<string, unknown>} [params] - Values for named placeholders, if any.
- * @returns {string} Localized text with English fallback.
+ * @returns {string} Selected translation or its English default.
  */
 export function t(key, params) {
-  return String(messages.t(key, params, { locale }));
+  return String(messages.t(key, params));
 }
 
 /**

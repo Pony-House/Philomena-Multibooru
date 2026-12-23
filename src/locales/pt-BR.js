@@ -1,4 +1,5 @@
 export default {
+  languageLoadError: 'Não foi possível trocar o idioma. Verifique a conexão e recarregue a página.',
   hoverDelay: 'Atraso ao passar o mouse',
   language: 'Idioma',
   automatic: 'Automático (navegador)',

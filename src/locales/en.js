@@ -1,4 +1,5 @@
 export default {
+  languageLoadError: 'Could not switch languages. Check your connection and reload the page.',
   hoverDelay: 'Hover delay',
   language: 'Language',
   automatic: 'Automatic (browser)',
