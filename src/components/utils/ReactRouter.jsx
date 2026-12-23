@@ -33,6 +33,7 @@ const ServiceWorkerSync = () => {
   useEffect(() => {
     /**
      * Handle incoming broadcasts from the Service Worker.
+     * @param {{data: {icon: string}}} event
      */
     const onIconUpdate = ({ data }) => {
       // Change the URL depending on the requested state.

@@ -2,6 +2,7 @@
  * Helper function to throw standardized and coherent API validation errors.
  * @param {string} context The area or entity where the error occurred.
  * @param {string} field The specific field that failed validation.
+ * @returns {never}
  * @throws {Error} Throws a formatted Philomena API error.
  * @private
  */

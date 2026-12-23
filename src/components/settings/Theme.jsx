@@ -156,6 +156,7 @@ export const ThemeSettings = ({ isDark }) => {
       'app_downvote',
     ];
 
+    /** @type {Record<string,string>} */
     const themeData = {};
     keys.forEach((k) => {
       const val = localStorage.getItem(k);
@@ -257,10 +258,7 @@ export const ThemeSettings = ({ isDark }) => {
             >
               Import Theme
             </button>
-            <button
-              className="btn btn-sm btn-outline-light"
-              onClick={handleExportTheme}
-            >
+            <button className="btn btn-sm btn-outline-light" onClick={handleExportTheme}>
               Export Theme
             </button>
           </div>

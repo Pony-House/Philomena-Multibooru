@@ -49,20 +49,16 @@ export const UserProfile = ({
   onOpenProfile,
   handleQuickLinkClick,
 }) => {
-  /** @type {UseStateTemplate<UserProfileData|null>} */
-  const [pf, setProfile] = useState(null);
+  const [pf, setProfile] = useState(/** @type {UserProfileData|null} */ (null));
 
   /** @type {UseStateTemplate<boolean>} */
   const [isLoading, setIsLoading] = useState(true);
 
-  /** @type {UseStateTemplate<ImageResult[]>} */
-  const [recentUploads, setRecentUploads] = useState([]);
+  const [recentUploads, setRecentUploads] = useState(/** @type {ImageResult[]} */ ([]));
 
-  /** @type {UseStateTemplate<ImageResult[]>} */
-  const [recentFaves, setRecentFaves] = useState([]);
+  const [recentFaves, setRecentFaves] = useState(/** @type {ImageResult[]} */ ([]));
 
-  /** @type {UseStateTemplate<CommentData[]>} */
-  const [recentComments, setRecentComments] = useState([]);
+  const [recentComments, setRecentComments] = useState(/** @type {CommentData[]} */ ([]));
 
   /** @type {UseStateTemplate<number>} */
   const [refreshTrigger, setRefreshTrigger] = useState(0);

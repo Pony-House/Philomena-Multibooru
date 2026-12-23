@@ -73,9 +73,9 @@ export const AppSettings = ({
   /** @type {UseStateTemplate<boolean>} */
   const [isProcessingFaves, setIsProcessingFaves] = useState(false);
 
-   /**
-    * It handles exporting the favorites list to a JSON file.
-    */
+  /**
+   * It handles exporting the favorites list to a JSON file.
+   */
   useEffect(() => {
     /**
      * @returns {Promise<void>}
@@ -111,6 +111,7 @@ export const AppSettings = ({
     localStorage.setItem('app_localFavesEnabled', isChecked.toString());
   };
 
+  /** @param {React.ChangeEvent<HTMLInputElement>} e */
   const handleToggleAutoRefresh = (e) => {
     const isChecked = e.target.checked;
     setAutoRefreshEnabled(isChecked);

@@ -65,7 +65,6 @@ const imageCache = new TinyMapCache();
  */
 const profileCache = new TinyMapCache();
 
-// @ts-ignore
 if (import.meta.env.DEV) window.TinyMapCache = TinyMapCache;
 /**
  * Scrolls to the top of the window.
@@ -81,23 +80,20 @@ const App = () => {
   /** @type {UseStateTemplate<number>} */
   const [totalItems, setTotalItems] = useState(0);
 
-  /** @type {UseStateTemplate<ImageResult[]>} */
-  const [currentImages, setCurrentImages] = useState([]);
+  const [currentImages, setCurrentImages] = useState(/** @type {ImageResult[]} */ ([]));
 
-  /** @type {UseStateTemplate<ImageResult[]>} */
-  const [trendingImages, setTrendingImages] = useState([]);
+  const [trendingImages, setTrendingImages] = useState(/** @type {ImageResult[]} */ ([]));
 
-  /** @type {UseStateTemplate<ImageResult[]>} */
-  const [watchedImages, setWatchedImages] = useState([]);
+  const [watchedImages, setWatchedImages] = useState(/** @type {ImageResult[]} */ ([]));
 
-  /** @type {UseStateTemplate<{account: Account, image: ImageResult}|null>} */
-  const [featuredImage, setFeaturedImage] = useState(null);
+  const [featuredImage, setFeaturedImage] = useState(
+    /** @type {{account: Account, image: ImageResult}|null} */ (null),
+  );
 
   /** @type {UseStateTemplate<boolean>} */
   const [isDbReady, setIsDbReady] = useState(false);
 
-  /** @type {UseStateTemplate<Account[]|null>} */
-  const [connectedAccounts, setConnectedAccounts] = useState(null);
+  const [connectedAccounts, setConnectedAccounts] = useState(/** @type {Account[]|null} */ (null));
 
   /** @type {UseStateTemplate<boolean>} */
   const [showSettings, setShowSettings] = useState(false);
@@ -111,8 +107,7 @@ const App = () => {
   /** @type {UseStateTemplate<boolean>} */
   const [is404, setIs404] = useState(false);
 
-  /** @type {UseStateTemplate<ImageResult|null>} */
-  const [viewingImage, setViewingImage] = useState(null);
+  const [viewingImage, setViewingImage] = useState(/** @type {ImageResult|null} */ (null));
 
   /** @type {UseStateTemplate<number>} */
   const [pageLimit, setPageLimit] = useState(50);
@@ -129,8 +124,9 @@ const App = () => {
   /** @type {UseStateTemplate<string>} */
   const [searchMode, setSearchMode] = useState('api');
 
-  /** @type {UseStateTemplate<import('./services/api/Images.js').GalleryFailure[]>} */
-  const [failedBoards, setFailedBoards] = useState([]);
+  const [failedBoards, setFailedBoards] = useState(
+    /** @type {import('./services/api/Images.js').GalleryFailure[]} */ ([]),
+  );
 
   /** @type {UseStateTemplate<boolean>} */
   const [isSearching, setIsSearching] = useState(false);
@@ -141,8 +137,9 @@ const App = () => {
   /** @type {UseStateTemplate<boolean>} */
   const [isDark, setIsDark] = useState(false);
 
-  /** @type {UseStateTemplate<{ booruUrl: string, username: string, id: number }|null>} */
-  const [viewingProfile, setViewingProfile] = useState(null);
+  const [viewingProfile, setViewingProfile] = useState(
+    /** @type {{ booruUrl: string, username: string, id: number }|null} */ (null),
+  );
 
   /** @type {UseStateTemplate<string[]>} */
   const [visibleBoorus, setVisibleBoorus] = useState(() => {
@@ -150,8 +147,9 @@ const App = () => {
     return saved ? JSON.parse(saved) : [];
   });
 
-  /** @type {UseStateTemplate<Account|null>} */
-  const [selectedLinkAccount, setSelectedLinkAccount] = useState(null);
+  const [selectedLinkAccount, setSelectedLinkAccount] = useState(
+    /** @type {Account|null} */ (null),
+  );
 
   /** @type {UseStateTemplate<string>} */
   const [sortField, setSortField] = useState('created_at');
@@ -188,13 +186,12 @@ const App = () => {
   const isFirstLoad = useRef(true);
 
   // Refs for Dropdown, Sync control and Infinite Scroll
-  const booruDropdownRef = useRef(null);
+  const booruDropdownRef = useRef(/** @type {HTMLDivElement | null} */ (null));
   const lastSyncedBoorus = useRef(visibleBoorus);
 
   /** @type {Ref<HTMLDivElement|null>} */
   const galleryObserverTarget = useRef(null);
 
-  /** @type {Ref<number>} */
   const lastGalleryFetchTime = useRef(0);
 
   // Synchronize Infinite Scroll Setting
@@ -795,8 +792,9 @@ const App = () => {
               const imgMatch = path.match(/^\/([^/]+)\/images\/(\d+)/);
               const profMatch = path.match(/^\/([^/]+)\/profiles\/([^/]+)/);
 
-              if (imgMatch || profMatch) {
-                const host = (imgMatch || profMatch)[1];
+              const match = imgMatch ?? profMatch;
+              if (match) {
+                const host = match[1];
                 const acc = accounts.find((a) => new URL(a.booruUrl).hostname === host);
 
                 if (acc) {
@@ -1086,6 +1084,7 @@ const App = () => {
       const queryToUse = searchQuery.trim() === '' ? geString : searchQuery;
       try {
         // Ensure we know the limit and pages if they were lost during direct deep link entry
+        /** @type {ImageResult[]} */
         let newImages = [];
 
         if (searchMode === 'local_fav') {
@@ -1153,6 +1152,7 @@ const App = () => {
       } else if (sourceArray === currentImages && currentPage < totalPages) {
         const nextPage = currentPage + 1;
         const queryToUse = searchQuery.trim() === '' ? geString : searchQuery;
+        /** @type {ImageResult[]} */
         let newImages = [];
 
         try {
@@ -1213,6 +1213,7 @@ const App = () => {
       } else if (sourceArray === currentImages && currentPage > 1) {
         const prevPage = currentPage - 1;
         const queryToUse = searchQuery.trim() === '' ? geString : searchQuery;
+        /** @type {ImageResult[]} */
         let newImages = [];
 
         try {
@@ -1293,7 +1294,7 @@ const App = () => {
     params.set('mode', newMode);
     params.set('page', '1');
 
-    router.current.navigate(`/search?${params.toString()}`);
+    router.current?.navigate(`/search?${params.toString()}`);
   };
 
   /**
@@ -1303,7 +1304,7 @@ const App = () => {
     const params = new URLSearchParams(location.search);
     params.set('page', newPage.toString());
 
-    router.current.navigate(`/search?${params.toString()}`);
+    router.current?.navigate(`/search?${params.toString()}`);
   };
 
   /**
@@ -1338,14 +1339,14 @@ const App = () => {
     params.set('page', '1');
     params.set('mode', 'api');
 
-    router.current.navigate(`/search?${params.toString()}`);
+    router.current?.navigate(`/search?${params.toString()}`);
   };
 
   /**
    * @returns {void}
    */
   const goToHome = () => {
-    router.current.navigate('/');
+    router.current?.navigate('/');
   };
 
   /**
@@ -1357,7 +1358,7 @@ const App = () => {
     }
     const host = new URL(img.booruUrl).hostname;
     imageCache.set(`${host}_${img.id}`, img);
-    router.current.navigate(`/${host}/images/${img.id}`);
+    router.current?.navigate(`/${host}/images/${img.id}`);
   };
 
   /**
@@ -1368,7 +1369,7 @@ const App = () => {
   const handleOpenProfile = (booruUrl, username, id) => {
     const host = new URL(booruUrl).hostname;
     profileCache.set(`${host}_${id}`, { booruUrl, username, id });
-    router.current.navigate(`/${host}/profiles/${id}`);
+    router.current?.navigate(`/${host}/profiles/${id}`);
   };
 
   /**
@@ -1419,6 +1420,7 @@ const App = () => {
   useEffect(() => {
     if (viewingImage || !returnToCard.current) return;
     const frame = requestAnimationFrame(() => {
+      if (!returnToCard.current) return;
       const selector = `[data-gallery-image="${CSS.escape(returnToCard.current)}"]`;
       returnToCard.current = null;
       const card =
@@ -1445,6 +1447,7 @@ const App = () => {
     );
 
   const closeViewer = () => {
+    if (!viewingImage) return;
     const origin = galleryPath.current;
     if (!origin && !currentImages.length) {
       goToHome();
@@ -1460,7 +1463,7 @@ const App = () => {
     if (currentPage !== 1 || params.has('page')) params.set('page', String(currentPage));
 
     returnToCard.current = `${viewingImage.booruUrl}_${viewingImage.id}`;
-    router.current.navigate(home ? '/' : `/search?${params}`);
+    router.current?.navigate(home ? '/' : `/search?${params}`);
   };
 
   /**
@@ -1555,7 +1558,7 @@ const App = () => {
                       // Trigger visual close for manual DOM if you need it, but Bootstrap already manages well
                       const offcanvasElement = document.getElementById('mobileMenu');
                       if (offcanvasElement && offcanvasElement.classList.contains('show')) {
-                        /** @type {HTMLButtonElement} */
+                        /** @type {HTMLButtonElement | null} */
                         const closeBtn = offcanvasElement.querySelector('.btn-close');
                         if (closeBtn) closeBtn.click();
                       }
@@ -1599,7 +1602,7 @@ const App = () => {
                     }}
                     type="button"
                     data-bs-toggle={!is404 ? 'dropdown' : null}
-                    aria-expanded={!is404 ? 'false' : null}
+                    aria-expanded={!is404 ? 'false' : undefined}
                     data-bs-auto-close={!is404 ? 'outside' : null}
                   >
                     <span className="fw-bold">
@@ -1619,7 +1622,7 @@ const App = () => {
                         <button
                           className="dropdown-item fw-bold text-success"
                           onClick={() => {
-                            const allAccounts = connectedAccounts.map((a) => a.booruUrl);
+                            const allAccounts = (connectedAccounts ?? []).map((a) => a.booruUrl);
                             setVisibleBoorus(allAccounts);
                             applyBooruChanges(allAccounts);
                           }}
@@ -1708,7 +1711,7 @@ const App = () => {
                     if (!showNotifications) {
                       setShowSettings(false);
                     }
-                    if (!showNotifications) router.current.navigate('/notifications');
+                    if (!showNotifications) router.current?.navigate('/notifications');
                     else backPage();
                   }}
                 >
@@ -1732,7 +1735,7 @@ const App = () => {
                     if (!showSettings) {
                       setShowNotifications(false);
                     }
-                    if (!showSettings) router.current.navigate('/settings');
+                    if (!showSettings) router.current?.navigate('/settings');
                     else backPage();
                   }}
                 >
@@ -1866,12 +1869,13 @@ const App = () => {
                             value={selectedLinkAccount.booruUrl}
                             onChange={(e) =>
                               setSelectedLinkAccount(
-                                connectedAccounts.find((a) => a.booruUrl === e.target.value),
+                                connectedAccounts?.find((a) => a.booruUrl === e.target.value) ??
+                                  null,
                               )
                             }
                           >
                             {connectedAccounts
-                              .filter((a) => visibleBoorus.includes(a.booruUrl))
+                              ?.filter((a) => visibleBoorus.includes(a.booruUrl))
                               .map((acc) => (
                                 <option key={acc.id} value={acc.booruUrl}>
                                   {new URL(acc.booruUrl).hostname}
@@ -1972,7 +1976,9 @@ const App = () => {
                           </button>
                         </div>
                       )}
-                      {(searchMode !== 'api' || !failedBoards.length || currentImages.length > 0) && (
+                      {(searchMode !== 'api' ||
+                        !failedBoards.length ||
+                        currentImages.length > 0) && (
                         <ImageGallery
                           gridClass={`row-cols-2 row-cols-md-4 gallery-grid g-2`}
                           imagesList={currentImages}

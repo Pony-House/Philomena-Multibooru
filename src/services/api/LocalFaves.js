@@ -11,7 +11,7 @@ import { fixImageObj } from './Images.js';
  * @returns {ImageObj}
  */
 const formatLocalFaveData = (img) => {
-  /** @type {Record<string, any>} */
+  /** @type {ImageObj & Partial<Pick<ImageResult, "interaction">>} */
   const faveData = { ...img };
 
   faveData.animated = faveData.animated ? 1 : 0;
@@ -22,7 +22,6 @@ const formatLocalFaveData = (img) => {
 
   delete faveData.interaction;
 
-  // @ts-ignore
   return faveData;
 };
 
@@ -44,7 +43,7 @@ export const updateLocalFave = async (img) => {
  * @returns {Promise<boolean>}
  */
 export const checkLocalFave = async (imageId, booruUrl) => {
-  /** @type {any[]} */
+  /** @type {ImageObj[]} */
   const results = await dbConnection.select({
     from: 'LocalFaves',
     where: { id: imageId, booruUrl: booruUrl },
@@ -102,7 +101,7 @@ export const countLocalFaves = async (query = '*', allowedBoorus = null) => {
     .map((t) => t.trim())
     .filter((t) => t !== '');
 
-  /** @type {any[]} */
+  /** @type {ImageObj[]} */
   const allFaves = await dbConnection.select({
     from: 'LocalFaves',
     where: whereClause,
@@ -193,7 +192,7 @@ export const searchLocalFaves = async ({
   let results = [];
 
   if (query === '*' || query.trim() === '') {
-    /** @type {any[]} */
+    /** @type {ImageObj[]} */
     const dbResults = await dbConnection.select({
       from: 'LocalFaves',
       where: whereClause,
@@ -202,7 +201,7 @@ export const searchLocalFaves = async ({
       order: { by: sortField, type: sortType },
     });
 
-    results = dbResults.map((item) => fixImageObj(item));
+    results = dbResults.map((item) => fixImageObj({ ...item, interaction: null }));
   } else {
     // Memory-safe batching loop when dealing with JS array intersection
     const queryTags = query
@@ -217,7 +216,7 @@ export const searchLocalFaves = async ({
     let itemsToSkip = skipCount;
 
     while (gatheredResults.length < limit) {
-      /** @type {any[]} */
+      /** @type {ImageObj[]} */
       const batch = await dbConnection.select({
         from: 'LocalFaves',
         where: whereClause,
@@ -239,7 +238,7 @@ export const searchLocalFaves = async ({
         if (itemsToSkip > 0) {
           itemsToSkip--;
         } else if (gatheredResults.length < limit) {
-          gatheredResults.push(fixImageObj(item));
+          gatheredResults.push(fixImageObj({ ...item, interaction: null }));
         }
       }
     }
@@ -258,7 +257,7 @@ export const clearLocalFaves = async () => {
 };
 
 /**
- * @returns {Promise<any[]>}
+ * @returns {Promise<ImageObj[]>}
  */
 export const exportLocalFaves = async () => {
   return await dbConnection.select({
@@ -267,7 +266,7 @@ export const exportLocalFaves = async () => {
 };
 
 /**
- * @param {any[]} favesList
+ * @param {ImageObj[]} favesList
  * @returns {Promise<number>}
  */
 export const importLocalFaves = async (favesList) => {

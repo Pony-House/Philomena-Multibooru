@@ -46,14 +46,14 @@ const parseFilterList = (result) => {
 
       if (
         !Array.isArray(filter.hidden_tag_ids) ||
-        !filter.hidden_tag_ids.every((tagId) => typeof tagId === 'number')
+        !filter.hidden_tag_ids.every((/** @type {unknown} */ tagId) => typeof tagId === 'number')
       ) {
         throwApiError(ctx, 'filter.hidden_tag_ids');
       }
 
       if (
         !Array.isArray(filter.spoilered_tag_ids) ||
-        !filter.spoilered_tag_ids.every((tagId) => typeof tagId === 'number')
+        !filter.spoilered_tag_ids.every((/** @type {unknown} */ tagId) => typeof tagId === 'number')
       ) {
         throwApiError(ctx, 'filter.spoilered_tag_ids');
       }

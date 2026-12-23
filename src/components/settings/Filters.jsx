@@ -16,12 +16,11 @@ import {
  * @typedef {import('../../services/api/Filters.js').FilterItem} FilterItem
  */
 
+/** @param {{loadAccounts:()=>Promise<void>, accounts:Account[], activeTab:string}} props */
 export const Filters = ({ loadAccounts, accounts, activeTab }) => {
-  /** @type {UseStateTemplate<FilterItem[]>} */
-  const [systemFilters, setSystemFilters] = useState([]);
+  const [systemFilters, setSystemFilters] = useState(/** @type {FilterItem[]} */ ([]));
 
-  /** @type {UseStateTemplate<FilterItem[]>} */
-  const [userFilters, setUserFilters] = useState([]);
+  const [userFilters, setUserFilters] = useState(/** @type {FilterItem[]} */ ([]));
 
   /** @type {UseStateTemplate<number>} */
   const [sysPage, setSysPage] = useState(1);
@@ -32,15 +31,14 @@ export const Filters = ({ loadAccounts, accounts, activeTab }) => {
   /** @type {UseStateTemplate<boolean>} */
   const [isLoadingFilters, setIsLoadingFilters] = useState(false);
 
-  /** @type {UseStateTemplate<Record<string, number>>>} */
-  const [pendingFilters, setPendingFilters] = useState({});
+  const [pendingFilters, setPendingFilters] = useState(/** @type {Record<string, number>} */ ({}));
 
-  /** @type {UseStateTemplate<Record<string, number>>>} */
-  const [savedFilters, setSavedFilters] = useState({});
+  const [savedFilters, setSavedFilters] = useState(/** @type {Record<string, number>} */ ({}));
 
   // --- Filters State ---
-  /** @type {UseStateTemplate<Account|null>} */
-  const [selectedFilterAccount, setSelectedFilterAccount] = useState(null);
+  const [selectedFilterAccount, setSelectedFilterAccount] = useState(
+    /** @type {Account|null} */ (null),
+  );
 
   useEffect(() => {
     loadAccounts();

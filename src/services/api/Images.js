@@ -60,7 +60,7 @@ export const fetchComments = async (
 
   return {
     total: result.total,
-    comments: result.comments.map((comment) => {
+    comments: result.comments.map((/** @type {Record<string, unknown>} */ comment) => {
       if (typeof comment.author !== 'string') throwApiError(ctx, 'comment.author');
       if (typeof comment.avatar !== 'string') throwApiError(ctx, 'comment.avatar');
       if (typeof comment.body !== 'string') throwApiError(ctx, 'comment.body');
@@ -154,11 +154,11 @@ export const fetchComments = async (
  * @property {string|null} sha512Hash - SHA512 hash of the file.
  * @property {string|null} uploader - Username of the uploader.
  * @property {string|null} origSha512Hash - Original SHA512 hash.
- * @property {number} hiddenFromUsers - Binary flag (0/1) for hidden status.
- * @property {number} spoilered - Binary flag (0/1) for spoiler status.
- * @property {number} processed - Binary flag (0/1) for processing status.
- * @property {number} thumbnailsGenerated - Binary flag (0/1) for thumbnail status.
- * @property {number} animated - Binary flag (0/1) for animation status.
+ * @property {number | boolean} hiddenFromUsers - Boolean flag (stored as 0/1) for hidden status.
+ * @property {number | boolean} spoilered - Boolean flag (stored as 0/1) for spoiler status.
+ * @property {number | boolean} processed - Boolean flag (stored as 0/1) for processing status.
+ * @property {number | boolean} thumbnailsGenerated - Boolean flag (stored as 0/1) for thumbnail status.
+ * @property {number | boolean} animated - Boolean flag (stored as 0/1) for animation status.
  * @property {number} aspectRatio - The width/height ratio.
  * @property {number|null} duplicateOf - ID of the original image if this is a duplicate.
  * @property {string|null} deletionReason - Reason for deletion if applicable.
@@ -322,20 +322,16 @@ export const parseImageData = (booruUrl, img) => ({
  * Normalizes an Image object restoring boolean fields.
  *
  * The argument is database image record (using 0/1).
- * This returns the object with restored boolean types.
+ * @template {ImageObj} T
+ * @param {T} img
+ * @returns {T}
  */
 export const fixImageObj = (img) => {
-  // @ts-ignore
   img.animated = img.animated ? true : false;
-  // @ts-ignore
   img.hiddenFromUsers = img.hiddenFromUsers ? true : false;
-  // @ts-ignore
   img.processed = img.processed ? true : false;
-  // @ts-ignore
   img.spoilered = img.spoilered ? true : false;
-  // @ts-ignore
   img.thumbnailsGenerated = img.thumbnailsGenerated ? true : false;
-  // @ts-ignore
   return img;
 };
 
@@ -400,10 +396,13 @@ const galleryErrorMessage = (error) => {
     if (/^(Philomena API Error|Data Validation Error): [\w ."_-]+$/.test(error.message))
       return error.message;
     if (error instanceof TypeError && /fetch|NetworkError|Load failed/i.test(error.message)) {
-      const reason = error.message.match(/^(Failed to fetch|NetworkError when attempting to fetch resource|Load failed)/i);
-      const detail = navigator.onLine === false
-        ? 'The browser is offline.'
-        : 'The browser could not read the response. Possible causes include a CORS restriction, a network error or an unavailable server. No HTTP status was exposed.';
+      const reason = error.message.match(
+        /^(Failed to fetch|NetworkError when attempting to fetch resource|Load failed)/i,
+      );
+      const detail =
+        navigator.onLine === false
+          ? 'The browser is offline.'
+          : 'The browser could not read the response. Possible causes include a CORS restriction, a network error or an unavailable server. No HTTP status was exposed.';
       return `TypeError: ${reason?.[0] || 'Failed to fetch'}. ${detail}`;
     }
   }
@@ -679,7 +678,8 @@ export const searchImages = async ({
       order: { by: sortField, type: sortType },
     });
   } else {
-    /** @type {ImageObj[]} */
+    /** @typedef {Omit<ImageObj, 'id' | 'booruUrl'> & {imageId:number, imgBooruUrl:string, imgCreatedAt:number, query:string}} JoinedImage */
+    /** @type {JoinedImage[]} */
     const gatheredResults = [];
     /** @type {number} */
     let currentSkip = skipCount;
@@ -688,7 +688,7 @@ export const searchImages = async ({
 
     // Loop to keep fetching until we fill the requested limit or run out of data
     while (gatheredResults.length < fixedLimit) {
-      /** @type {any[]} */
+      /** @type {JoinedImage[]} */
       const batch = await dbConnection.select({
         from: 'Queries',
         where: { query: normalizedQuery },
@@ -706,7 +706,7 @@ export const searchImages = async ({
       // Stop if the database has no more records for this query
       if (batch.length === 0) break;
 
-      /** @type {any[]} */
+      /** @type {JoinedImage[]} */
       let filteredBatch = batch;
       if (allowedBoorus) {
         filteredBatch = batch.filter((item) => allowedBoorus.includes(item.imgBooruUrl));
@@ -721,23 +721,11 @@ export const searchImages = async ({
     }
 
     // Process and clean the results to match the expected format
-    // @ts-ignore
-    results = gatheredResults.slice(0, fixedLimit).map((item) => {
-      // @ts-ignore
-      item.id = item.imageId;
-      // @ts-ignore
-      item.booruUrl = item.imgBooruUrl;
-      // @ts-ignore
-      delete item.imageId;
-      // @ts-ignore
-      delete item.imgCreatedAt;
-      // @ts-ignore
-      delete item.imgBooruUrl;
-      // @ts-ignore
-      delete item.query;
-      fixImageObj(item);
-      return item;
-    });
+    results = gatheredResults
+      .slice(0, fixedLimit)
+      .map(({ imageId, imgBooruUrl, imgCreatedAt, query, ...image }) =>
+        fixImageObj({ ...image, id: imageId, booruUrl: imgBooruUrl, interaction: null }),
+      );
   }
 
   if (results.length > 0) {
@@ -804,9 +792,8 @@ export const fetchSingleImage = async (booruUrl, apiKey, imageId) => {
     const formattedImage = parseImageData(booruUrl, result.image);
     const formattedInteractions = getInteractions(booruUrl, result);
 
-    /** @type {ImageObj} */
-    const imageResult = { ...formattedImage };
-    // @ts-ignore
+    /** @type {ImageResult} */
+    const imageResult = { ...formattedImage, interaction: null };
     imageResult.interaction =
       formattedInteractions.find((int) => int.imageId === formattedImage.id)?.value ?? null;
 
@@ -844,8 +831,7 @@ export const getFeaturedImage = async (booruUrl, apiKey) => {
     }
 
     /** @type {ImageResult} */
-    // @ts-ignore
-    const imageResult = { ...formattedImage };
+    const imageResult = { ...formattedImage, interaction: null };
     imageResult.interaction =
       formattedInteractions.find((int) => int.imageId === formattedImage.id)?.value ?? null;
 

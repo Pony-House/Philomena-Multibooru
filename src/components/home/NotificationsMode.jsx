@@ -48,8 +48,7 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
   /** @type {UseStateTemplate<boolean>} */
   const [isActive, setIsActive] = useState(false);
 
-  /** @type {UseStateTemplate<Date | null>} */
-  const [lastChecked, setLastChecked] = useState(null);
+  const [lastChecked, setLastChecked] = useState(/** @type {Date | null} */ (null));
 
   /** @type {UseStateTemplate<string>} */
   const [swError, setSwError] = useState('');
@@ -57,8 +56,7 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
   /** @type {UseStateTemplate<boolean>} */
   const [isWaitingSw, setIsWaitingSw] = useState(false);
 
-  /** @type {Ref<Record<string, number>>} */
-  const lastSeenIds = useRef({});
+  const lastSeenIds = useRef(/** @type {Record<string, number>} */ ({}));
 
   useEffect(() => {
     localStorage.setItem('app_notifInterval', intervalMinutes.toString());
@@ -226,7 +224,7 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
             const trackerKey = `${acc.booruUrl}_${searchType}`;
 
             /** @type {number | undefined} */
-            const previousId = (lastSeenIds.current ?? [])[trackerKey];
+            const previousId = lastSeenIds.current[trackerKey];
 
             if (previousId && latestImage.id > previousId) {
               /** @type {string} */
@@ -250,7 +248,7 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
               swManager.emitMessage('FAVICON_UPDATE', { icon: 'alert' });
             }
 
-            (lastSeenIds.current ?? [])[trackerKey] = latestImage.id;
+            lastSeenIds.current[trackerKey] = latestImage.id;
           }
         } catch (error) {
           logger.error(`Failed to check notifications for ${acc.booruUrl}:`, error);

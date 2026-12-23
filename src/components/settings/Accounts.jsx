@@ -16,6 +16,7 @@ import { fixBooruUrl } from '../../services/api/utils.js';
  * @typedef {import('../../services/api/System.js').Account} Account
  */
 
+/** @param {{loadAccounts:()=>Promise<void>, setMaxItemsLimit: (limit:number)=>void, setIsPersistent: (persistent:boolean)=>void, setActiveTab: (tab:string)=>void, isLoading:boolean, setIsLoading:(loading:boolean)=>void}} props */
 export const Accounts = ({
   setMaxItemsLimit,
   setIsPersistent,
@@ -24,8 +25,7 @@ export const Accounts = ({
   setIsLoading,
   loadAccounts,
 }) => {
-  /** @type {UseStateTemplate<Account[]>} */
-  const [accountsList, setAccountsList] = useState([]);
+  const [accountsList, setAccountsList] = useState(/** @type {Account[]} */ ([]));
 
   /** @type {UseStateTemplate<string>} */
   const [urlInput, setUrlInput] = useState('');
@@ -42,8 +42,7 @@ export const Accounts = ({
   /** @type {UseStateTemplate<boolean>} */
   const [warnRisk, setWarnRisk] = useState(false);
 
-  /** @type {UseStateTemplate<boolean | null>} */
-  const [storageGranted, setStorageGranted] = useState(null);
+  const [storageGranted, setStorageGranted] = useState(/** @type {boolean | null} */ (null));
   const [isRequestingStorage, setIsRequestingStorage] = useState(false);
 
   const refreshStorageStatus = async () => {

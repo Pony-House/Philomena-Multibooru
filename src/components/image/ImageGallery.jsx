@@ -337,11 +337,11 @@ const ContextMenu = ({ x, y, img, onClose, onOpenImage, hostname }) => {
  * @param {{ img: ImageResult; className?: string; onOpenImage?: (img: ImageResult) => void }} props
  */
 export const Image = ({ img, className, onOpenImage }) => {
-  /** @type {UseStateTemplate<Set<number>>>} */
-  const [unspoileredIds, setUnspoileredIds] = useState(new Set());
+  const [unspoileredIds, setUnspoileredIds] = useState(/** @type {Set<number>} */ (new Set()));
 
-  /** @type {UseStateTemplate<{ visible: boolean, x: number, y: number }>} */
-  const [contextMenu, setContextMenu] = useState({ visible: false, x: 0, y: 0 });
+  const [contextMenu, setContextMenu] = useState(
+    /** @type {{ visible: boolean, x: number, y: number }} */ ({ visible: false, x: 0, y: 0 }),
+  );
 
   /** @type {boolean} */
   const openImagesInApp = localStorage.getItem('app_inAppViewer') === 'true';
@@ -456,10 +456,10 @@ export const Image = ({ img, className, onOpenImage }) => {
   const isProcessing = !img.processed || !img.thumbnailsGenerated ? true : false;
   /** @type {boolean} */
   const isBlurry = img.spoilered && !unspoileredIds.has(img.id) ? true : false;
-  /** @type {UseStateTemplate<HTMLDivElement | null>} */
-  const [hoverCard, setHoverCard] = useState(null);
-  /** @type {UseStateTemplate<import('react').CSSProperties | null>} */
-  const [panelStyle, setPanelStyle] = useState(null);
+  const [hoverCard, setHoverCard] = useState(/** @type {HTMLDivElement | null} */ (null));
+  const [panelStyle, setPanelStyle] = useState(
+    /** @type {import('react').CSSProperties | null} */ (null),
+  );
 
   useEffect(() => {
     if (!hoverCard) return;

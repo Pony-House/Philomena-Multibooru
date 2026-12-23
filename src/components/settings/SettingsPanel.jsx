@@ -38,8 +38,7 @@ export const SettingsPanel = ({ isDark }) => {
   /** @type {UseStateTemplate<string>} */
   const [activeTab, setActiveTab] = useState('accounts');
 
-  /** @type {UseStateTemplate<Account[]>} */
-  const [accounts, setAccounts] = useState([]);
+  const [accounts, setAccounts] = useState(/** @type {Account[]} */ ([]));
 
   /**
    * @returns {Promise<void>}

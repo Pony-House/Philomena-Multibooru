@@ -300,8 +300,9 @@ export const ProfileLink = ({
   onClick,
   openProfile,
 }) => {
-  /** @type {UseStateTemplate<{ visible: boolean, x: number, y: number }>} */
-  const [contextMenu, setContextMenu] = useState({ visible: false, x: 0, y: 0 });
+  const [contextMenu, setContextMenu] = useState(
+    /** @type {{ visible: boolean, x: number, y: number }} */ ({ visible: false, x: 0, y: 0 }),
+  );
 
   /** @type {boolean} */
   const openProfilesInApp = localStorage.getItem('app_inAppProfileViewer') === 'true';

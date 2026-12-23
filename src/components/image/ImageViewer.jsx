@@ -95,8 +95,7 @@ export const ImageViewer = ({
   /** @type {UseStateTemplate<boolean>} */
   const [isZoomed, setIsZoomed] = useState(false);
 
-  /** @type {UseStateTemplate<CommentData[]>} */
-  const [comments, setComments] = useState([]);
+  const [comments, setComments] = useState(/** @type {CommentData[]} */ ([]));
 
   /** @type {UseStateTemplate<boolean>} */
   const [isLoadingComments, setIsLoadingComments] = useState(true);
@@ -112,8 +111,7 @@ export const ImageViewer = ({
   const [isMediaLoaded, setIsMediaLoaded] = useState(false);
 
   // Recommendations States
-  /** @type {UseStateTemplate<ImageResult[]>} */
-  const [recommendations, setRecommendations] = useState([]);
+  const [recommendations, setRecommendations] = useState(/** @type {ImageResult[]} */ ([]));
   /** @type {UseStateTemplate<boolean>} */
   const [isLoadingRecs, setIsLoadingRecs] = useState(false);
   /** @type {UseStateTemplate<number>} */
@@ -251,6 +249,7 @@ export const ImageViewer = ({
   }, []);
 
   // Quick Navigation Handler
+  /** @param {'prev'|'next'} dir */
   const handleNavigation = async (dir) => {
     if (isNavigating) return;
     setIsNavigating(true);
@@ -337,10 +336,8 @@ export const ImageViewer = ({
         if (!videoRef.current) return;
 
         // Exists provider
-        /** @type {import('@vidstack/react').VideoProvider} */
-        // @ts-ignore
         const provider = videoRef.current?.provider;
-        if (!provider) return;
+        if (!provider || !('media' in provider)) return;
 
         // Exists media
         const media = provider?.media;
@@ -399,7 +396,7 @@ export const ImageViewer = ({
         );
         if (isMounted) setComments(data.comments || []);
       } catch (err) {
-        if (err.name !== 'AbortError') {
+        if (!(err instanceof Error) || err.name !== 'AbortError') {
           logger.error('Failed to fetch comments:', err);
         }
       } finally {
@@ -558,7 +555,7 @@ export const ImageViewer = ({
           });
         }
       } catch (err) {
-        if (err.name !== 'AbortError') {
+        if (!(err instanceof Error) || err.name !== 'AbortError') {
           logger.error('Failed to fetch recommendations:', err);
           if (isMounted) setHasMoreRecs(false); // Stop trying if the API fails
         }

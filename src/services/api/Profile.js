@@ -69,7 +69,7 @@ export const fetchProfile = async (booruUrl, userId) => {
 
     user.created_at = new Date(user.created_at);
 
-    user.links.forEach((link) => {
+    user.links.forEach((/** @type {Record<string, unknown>} */ link) => {
       if (typeof link.state !== 'string') throwApiError(ctx, 'link.state');
       if (typeof link.created_at !== 'string') throwApiError(ctx, 'link.created_at');
       if (typeof link.user_id !== 'number') throwApiError(ctx, 'link.user_id');
@@ -83,7 +83,7 @@ export const fetchProfile = async (booruUrl, userId) => {
       delete link.tag_id;
     });
 
-    user.awards.forEach((award) => {
+    user.awards.forEach((/** @type {Record<string, unknown>} */ award) => {
       if (typeof award.awarded_on !== 'string') throwApiError(ctx, 'award.awarded_on');
       if (typeof award.image_url !== 'string') throwApiError(ctx, 'award.image_url');
       if (typeof award.title !== 'string') throwApiError(ctx, 'award.title');

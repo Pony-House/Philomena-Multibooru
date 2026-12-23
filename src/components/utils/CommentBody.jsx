@@ -40,6 +40,7 @@ export const CommentBody = ({
               const refId = match[1];
               const sizeType = match[2];
 
+              /** @param {React.MouseEvent} e */
               const handleRefClick = (e) => {
                 if (openImagesInApp) {
                   e.preventDefault();
@@ -122,6 +123,7 @@ export const CommentBody = ({
             }
           }
 
+          /** @param {React.MouseEvent} e */
           const handleNormalClick = (e) => {
             if (openImagesInApp && isImageLink) {
               e.preventDefault();

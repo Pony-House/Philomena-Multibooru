@@ -3,9 +3,7 @@ import RegisterGlobCachePlugin from 'tiny-essentials/libs/sw/service/plugins/Glo
 import ViteFileDetectorPlugin from 'tiny-essentials/libs/sw/service/plugins/ViteFileDetector';
 import GlobBypassPlugin from 'tiny-essentials/libs/sw/service/plugins/GlobBypassPlugin';
 
-/** @type {ServiceWorkerGlobalScope} */
-// @ts-ignore
-export const sw = self;
+export const sw = /** @type {ServiceWorkerGlobalScope & typeof globalThis} */ (self);
 
 /** @type {Partial<import('tiny-essentials/libs/sw/service/TinyServiceWorkerEngine').PartialServiceWorkerSettings>} */
 const MY_CONFIG = { fetch: { router: { enabled: true } } };
