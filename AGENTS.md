@@ -4,6 +4,13 @@ Start with [the product guide](public/project.md) for behavior, data boundaries 
 Read [README.md](README.md) for setup and [changelog/](changelog/) for release history.
 Check the working tree before editing and preserve unrelated changes.
 
+## Keep the changelog current
+
+- Update the changelog as part of every task that adds a feature, changes behavior, fixes a bug or improves development tooling or workflows. Do this without waiting for a separate request.
+- Use the version in `package.json` to select `changelog/<major>/<minor>/<patch>.md` (for example, `1.1.0` maps to `changelog/1/1/0.md`). Create the file if missing and preserve earlier releases.
+- Write concise, professional English under the appropriate heading (`Added`, `Changed`, `Fixed` or `Development`). Update an existing bullet when it covers the same change.
+- Before finishing, compare the entries with the final changes. Include only completed work and remove any claims introduced by the task that no longer apply.
+
 ## Find the implementation
 
 - Start at `src/main.jsx` and `src/App.jsx`. App owns TinyRouter, view state and search orchestration. Follow the route handler and the corresponding navigation call together.
