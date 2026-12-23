@@ -1,3 +1,4 @@
+import { t } from '../../i18n.js';
 import { useEffect, useState } from 'react';
 import { alert } from 'tiny-essentials/webTemplates/bootstrap/5.3/html/BootstrapDialogs';
 import { logger } from '../../Console.mjs';
@@ -148,10 +149,10 @@ export const Filters = ({ loadAccounts, accounts, activeTab }) => {
     try {
       await saveBooruFilters(pendingFilters);
       setSavedFilters(pendingFilters);
-      await alert('Filters saved successfully! Image cache has been cleared to apply new filters.');
+      await alert(t('filtersSaved'));
     } catch (err) {
       logger.error('Failed to save filters', err);
-      await alert('Error saving filters.');
+      await alert(t('filtersError'));
     }
   };
 
@@ -168,16 +169,14 @@ export const Filters = ({ loadAccounts, accounts, activeTab }) => {
         style={{ borderColor: 'var(--app-border)' }}
       >
         <div className="pt-3">
-          <h5 className="fw-bold mb-1">Global Content Filters</h5>
-          <p className="text-muted small m-0">
-            Select the active filter for each connected booru. This applies to all searches.
-          </p>
+          <h5 className="fw-bold mb-1">{t('globalFilters')}</h5>
+          <p className="text-muted small m-0">{t('filterHelp')}</p>
         </div>
 
         <div className="d-flex align-items-center gap-3 mt-3 mt-md-0">
           {hasUnsavedChanges && (
             <span className="badge bg-warning text-dark px-3 py-2 fw-bold animate-pulse">
-              <i className="fa-solid fa-triangle-exclamation"></i> You have unsaved changes!
+              <i className="fa-solid fa-triangle-exclamation"></i> {t('unsaved')}
             </span>
           )}
           <button
@@ -185,19 +184,17 @@ export const Filters = ({ loadAccounts, accounts, activeTab }) => {
             onClick={handleSaveFilters}
             disabled={!hasUnsavedChanges}
           >
-            Save Changes
+            {t('saveChanges')}
           </button>
         </div>
       </div>
 
       {accounts.length === 0 ? (
-        <div className="alert alert-info">
-          Please connect a Booru account first to manage its filters.
-        </div>
+        <div className="alert alert-info">{t('filtersConnect')}</div>
       ) : (
         <div className="row g-4">
           <div className="col-12 col-lg-3">
-            <h6 className="fw-bold text-muted mb-3">Select Booru</h6>
+            <h6 className="fw-bold text-muted mb-3">{t('selectBoard')}</h6>
             <div className="list-group shadow-sm">
               {accounts.map((acc) => (
                 <button
@@ -221,7 +218,7 @@ export const Filters = ({ loadAccounts, accounts, activeTab }) => {
                   <span className="text-truncate">{new URL(acc.booruUrl).hostname}</span>
                   {(!acc.apiKey || acc.apiKey.trim() === '') && (
                     <span className="badge bg-secondary" style={{ fontSize: '0.65rem' }}>
-                      Anon
+                      {t('anon')}
                     </span>
                   )}
                 </button>
@@ -239,21 +236,21 @@ export const Filters = ({ loadAccounts, accounts, activeTab }) => {
                 {/* SYSTEM FILTERS */}
                 <div className="col-12 col-md-6">
                   <div className="d-flex justify-content-between align-items-center mb-2">
-                    <h6 className="fw-bold m-0 text-primary">System Filters</h6>
+                    <h6 className="fw-bold m-0 text-primary">{t('systemFilters')}</h6>
                     <div className="btn-group btn-group-sm">
                       <button
                         className="btn btn-outline-secondary"
                         disabled={sysPage <= 1}
                         onClick={() => setSysPage((p) => p - 1)}
                       >
-                        Prev
+                        {t('prev')}
                       </button>
                       <button
                         className="btn btn-outline-secondary"
                         disabled={systemFilters.length < 50}
                         onClick={() => setSysPage((p) => p + 1)}
                       >
-                        Next
+                        {t('next')}
                       </button>
                     </div>
                   </div>
@@ -267,7 +264,7 @@ export const Filters = ({ loadAccounts, accounts, activeTab }) => {
                         className="list-group-item text-muted text-center py-3"
                         style={{ backgroundColor: 'var(--app-bg)' }}
                       >
-                        No system filters found.
+                        {t('noSystemFilters')}
                       </div>
                     ) : (
                       systemFilters.map((filter) => {
@@ -302,7 +299,7 @@ export const Filters = ({ loadAccounts, accounts, activeTab }) => {
                                 className="text-muted d-block text-truncate"
                                 style={{ maxWidth: '250px' }}
                               >
-                                {filter.description || 'No description'}
+                                {filter.description || t('missingDescription')}
                               </small>
                             </div>
                           </label>
@@ -315,21 +312,21 @@ export const Filters = ({ loadAccounts, accounts, activeTab }) => {
                 {/* USER FILTERS */}
                 <div className="col-12 col-md-6">
                   <div className="d-flex justify-content-between align-items-center mb-2">
-                    <h6 className="fw-bold m-0 text-success">User Filters</h6>
+                    <h6 className="fw-bold m-0 text-success">{t('userFilters')}</h6>
                     <div className="btn-group btn-group-sm">
                       <button
                         className="btn btn-outline-secondary"
                         disabled={userPage <= 1 || !selectedFilterAccount.apiKey}
                         onClick={() => setUserPage((p) => p - 1)}
                       >
-                        Prev
+                        {t('prev')}
                       </button>
                       <button
                         className="btn btn-outline-secondary"
                         disabled={userFilters.length < 50 || !selectedFilterAccount.apiKey}
                         onClick={() => setUserPage((p) => p + 1)}
                       >
-                        Next
+                        {t('next')}
                       </button>
                     </div>
                   </div>
@@ -343,15 +340,15 @@ export const Filters = ({ loadAccounts, accounts, activeTab }) => {
                         className="list-group-item text-muted text-center py-4"
                         style={{ backgroundColor: 'var(--app-bg)' }}
                       >
-                        <strong className="d-block mb-1">Anonymous Session</strong>
-                        <small>Add an API Key to view and select your custom filters.</small>
+                        <strong className="d-block mb-1">{t('anonymousSession')}</strong>
+                        <small>{t('customFiltersHelp')}</small>
                       </div>
                     ) : userFilters.length === 0 ? (
                       <div
                         className="list-group-item text-muted text-center py-3"
                         style={{ backgroundColor: 'var(--app-bg)' }}
                       >
-                        No custom filters found.
+                        {t('noFilters')}
                       </div>
                     ) : (
                       userFilters.map((filter) => {
@@ -386,7 +383,7 @@ export const Filters = ({ loadAccounts, accounts, activeTab }) => {
                                 className="text-muted d-block text-truncate"
                                 style={{ maxWidth: '250px' }}
                               >
-                                {filter.description || 'No description'}
+                                {filter.description || t('missingDescription')}
                               </small>
                             </div>
                           </label>

@@ -1,3 +1,4 @@
+import { t } from '../../i18n.js';
 import TinySimpleDice from 'tiny-essentials/libs/math/TinySimpleDice';
 import { logger } from '../../Console.mjs';
 import { dbConnection } from '../../db/connection.js';
@@ -412,23 +413,20 @@ const galleryErrorMessage = (error) => {
   if (error instanceof Error) {
     const status = error.message.trim().match(/Status: (\d{3})\b(?: ([a-zA-Z -]{1,60}))?$/);
     if (status) return `HTTP ${status[1]} ${status[2] || ''}`.trim();
-    if (error.name === 'TimeoutError') return 'TimeoutError: Request timed out.';
-    if (error.name === 'AbortError') return 'AbortError: Request cancelled.';
-    if (error instanceof SyntaxError) return 'SyntaxError: Invalid JSON response.';
+    if (error.name === 'TimeoutError') return t('requestTimeout');
+    if (error.name === 'AbortError') return t('requestCancelled');
+    if (error instanceof SyntaxError) return t('invalidResponse');
     if (/^(Philomena API Error|Data Validation Error): [\w ."_-]+$/.test(error.message))
       return error.message;
     if (error instanceof TypeError && /fetch|NetworkError|Load failed/i.test(error.message)) {
       const reason = error.message.match(
         /^(Failed to fetch|NetworkError when attempting to fetch resource|Load failed)/i,
       );
-      const detail =
-        navigator.onLine === false
-          ? 'The browser is offline.'
-          : 'The browser could not read the response. Possible causes include a CORS restriction, a network error or an unavailable server. No HTTP status was exposed.';
+      const detail = navigator.onLine === false ? t('offline') : t('networkFailure');
       return `TypeError: ${reason?.[0] || 'Failed to fetch'}. ${detail}`;
     }
   }
-  return 'Could not process the gallery data.';
+  return t('galleryFailure');
 };
 
 /**

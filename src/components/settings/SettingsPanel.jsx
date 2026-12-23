@@ -1,3 +1,4 @@
+import { useLanguage } from '../../i18n.js';
 import { useState } from 'react';
 import { getActiveAccounts } from '../../services/api/System.js';
 
@@ -28,6 +29,7 @@ import { RecommendationsSettings } from './RecommendationsSettings.jsx';
  * @param {{ isDark: boolean; onClose: () => void; }} props - Theme and panel navigation callbacks.
  */
 export const SettingsPanel = ({ isDark }) => {
+  const { t } = useLanguage();
   /**
    * Panel progress.
    * @type {UseStateTemplate<boolean>} - Whether a settings operation is running.
@@ -73,7 +75,7 @@ export const SettingsPanel = ({ isDark }) => {
     >
       <div className="d-flex justify-content-between align-items-center mb-4">
         <h2 className="fw-bold m-0" style={{ color: 'var(--app-text)' }}>
-          Settings
+          {t('settings')}
         </h2>
       </div>
 
@@ -91,13 +93,13 @@ export const SettingsPanel = ({ isDark }) => {
             style={{ borderColor: 'var(--app-border)' }}
           >
             {[
-              { name: 'Accounts', value: 'accounts' },
-              { name: 'Filters', value: 'filters' },
-              { name: 'Recommendations', value: 'recs' },
-              { name: 'App & Storage', value: 'app' },
-              { name: 'Theme', value: 'theme' },
-              { name: 'About & FAQ', value: 'about' },
-              { name: 'Privacy & Terms', value: 'privacy' },
+              { name: t('accounts'), value: 'accounts' },
+              { name: t('filters'), value: 'filters' },
+              { name: t('recommendations'), value: 'recs' },
+              { name: t('appStorage'), value: 'app' },
+              { name: t('theme'), value: 'theme' },
+              { name: t('aboutFAQ'), value: 'about' },
+              { name: t('privacyTerms'), value: 'privacy' },
             ].map((menu, key) => (
               <li key={key} className="nav-item">
                 <button

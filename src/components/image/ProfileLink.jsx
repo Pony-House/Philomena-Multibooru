@@ -1,3 +1,4 @@
+import { t } from '../../i18n.js';
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { logger } from '../../Console.mjs';
@@ -79,7 +80,7 @@ const ContextMenuGroup = ({ id, icon, label, url, openLeft, onActionRecord, onCl
             onClick={() => handleAction('copy')}
           >
             <i className="fa-solid fa-copy me-2" style={{ width: '16px', textAlign: 'center' }}></i>{' '}
-            Copy URL
+            {t('copyUrl')}
           </button>
           <button
             className="dropdown-item fw-semibold rounded py-1"
@@ -90,7 +91,7 @@ const ContextMenuGroup = ({ id, icon, label, url, openLeft, onActionRecord, onCl
               className="fa-solid fa-arrow-up-right-from-square me-2"
               style={{ width: '16px', textAlign: 'center' }}
             ></i>{' '}
-            New Tab
+            {t('newTab')}
           </button>
           <button
             className="dropdown-item fw-semibold rounded py-1"
@@ -101,7 +102,7 @@ const ContextMenuGroup = ({ id, icon, label, url, openLeft, onActionRecord, onCl
               className="fa-solid fa-window-restore me-2"
               style={{ width: '16px', textAlign: 'center' }}
             ></i>{' '}
-            New Window
+            {t('newWindow')}
           </button>
         </div>
       )}
@@ -140,11 +141,11 @@ const ProfileContextMenu = ({ x, y, booruUrl, username, userId, onClose, openPro
    * @type {Array<{ id: string, icon: string, label: string, url: string }>} - Related actions grouped by destination.
    */
   const groups = [
-    { id: 'appProfile', icon: 'fa-solid fa-id-badge', label: 'App Profile', url: appProfileUrl },
+    { id: 'appProfile', icon: 'fa-solid fa-id-badge', label: t('appProfile'), url: appProfileUrl },
     {
       id: 'booruProfile',
       icon: 'fa-solid fa-user-circle',
-      label: 'Booru Profile',
+      label: t('boardProfile'),
       url: booruProfileUrl,
     },
   ];
@@ -218,9 +219,10 @@ const ProfileContextMenu = ({ x, y, booruUrl, username, userId, onClose, openPro
    * @returns {{ label: string, icon: string }} - Label and icon for the menu entry.
    */
   const getActionDetails = (type) => {
-    if (type === 'copy') return { label: 'Copy', icon: 'fa-solid fa-copy' };
-    if (type === 'tab') return { label: 'New Tab', icon: 'fa-solid fa-arrow-up-right-from-square' };
-    if (type === 'window') return { label: 'New Window', icon: 'fa-solid fa-window-restore' };
+    if (type === 'copy') return { label: t('copy'), icon: 'fa-solid fa-copy' };
+    if (type === 'tab')
+      return { label: t('newTab'), icon: 'fa-solid fa-arrow-up-right-from-square' };
+    if (type === 'window') return { label: t('newWindow'), icon: 'fa-solid fa-window-restore' };
     return { label: '', icon: '' };
   };
 
@@ -301,7 +303,8 @@ const ProfileContextMenu = ({ x, y, booruUrl, username, userId, onClose, openPro
                 style={{ width: '16px', textAlign: 'center' }}
               ></i>
               <span className="text-truncate">
-                Quick {getActionDetails(lastAction.actionType).label}: {lastAction.group.label}
+                {t('quick')} {getActionDetails(lastAction.actionType).label}:{' '}
+                {lastAction.group.label}
               </span>
             </button>
             <hr className="dropdown-divider my-1" style={{ borderColor: 'var(--app-border)' }} />
@@ -327,7 +330,7 @@ const ProfileContextMenu = ({ x, y, booruUrl, username, userId, onClose, openPro
                 className="fa-solid fa-id-badge me-2 text-primary"
                 style={{ width: '16px', textAlign: 'center' }}
               ></i>
-              Open Profile in App
+              {t('openProfile')}
             </button>
             <hr className="dropdown-divider my-1" style={{ borderColor: 'var(--app-border)' }} />
           </>

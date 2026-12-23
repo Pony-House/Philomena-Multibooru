@@ -1,3 +1,4 @@
+import { t, timeSince } from '../../i18n.js';
 import { ManagedImage } from '../utils/ManagedImage.jsx';
 import { useState, useEffect, useRef } from 'react';
 
@@ -18,27 +19,6 @@ import { parseQueryResults } from '../../queries/globalTags.js';
  * @typedef {import('../../services/api/Images.js').ImageResult} ImageResult - Gallery entry in a profile feed.
  * @typedef {import('../../services/api/Images.js').CommentData} CommentData - Comment by the user.
  */
-
-/**
- * Formats elapsed time.
- * @param {Date|string} date - Timestamp of the event.
- * @returns {string} - Relative age for display.
- */
-const timeSince = (date) => {
-  const d = new Date(date).valueOf();
-  const seconds = Math.floor((new Date().valueOf() - d) / 1000);
-  let interval = seconds / 31536000;
-  if (interval > 1) return Math.floor(interval) + ' years ago';
-  interval = seconds / 2592000;
-  if (interval > 1) return Math.floor(interval) + ' months ago';
-  interval = seconds / 86400;
-  if (interval > 1) return Math.floor(interval) + ' days ago';
-  interval = seconds / 3600;
-  if (interval > 1) return Math.floor(interval) + ' hours ago';
-  interval = seconds / 60;
-  if (interval > 1) return Math.floor(interval) + ' minutes ago';
-  return Math.floor(seconds) + ' seconds ago';
-};
 
 /**
  * Displays a board profile.
@@ -172,7 +152,7 @@ export const UserProfile = ({
     return (
       <div className="text-center py-5 fade-in">
         <div className="spinner-border text-primary" role="status"></div>
-        <p className="mt-3 fw-bold text-muted">Loading profile data...</p>
+        <p className="mt-3 fw-bold text-muted">{t('loadingProfile')}</p>
       </div>
     );
   }
@@ -181,11 +161,11 @@ export const UserProfile = ({
     return (
       <div className="container mt-5 fade-in">
         <button onClick={onClose} className="btn btn-secondary mb-4">
-          &laquo; Back
+          {t('goBack')}
         </button>
         <div className="alert alert-danger text-center shadow-sm">
-          <h4 className="alert-heading">User not found</h4>
-          <p>We couldn't retrieve the profile. They might not exist or the API is unavailable.</p>
+          <h4 className="alert-heading">{t('userMissing')}</h4>
+          <p>{t('profileUnavailable')}</p>
         </div>
       </div>
     );
@@ -202,8 +182,8 @@ export const UserProfile = ({
     <div className="fade-in">
       {/* Top Toolbar */}
       <div className="viewer-toolbar d-flex flex-wrap align-items-center px-3 py-1 gap-3 mb-4">
-        <button onClick={onClose} className="btn-tool" title="Back">
-          &laquo; Back
+        <button onClick={onClose} className="btn-tool" title={t('back')}>
+          {t('goBack')}
         </button>
         <div className="ms-auto d-flex flex-wrap gap-1">
           <a
@@ -212,7 +192,7 @@ export const UserProfile = ({
             rel="noopener noreferrer"
             className="btn-tool"
           >
-            👁 View on Booru
+            {t('viewBoard')}
           </a>
         </div>
       </div>
@@ -235,13 +215,13 @@ export const UserProfile = ({
           />
           <div className="flex-grow-1">
             <h2 className="fw-bold mb-1 d-flex align-items-center gap-2">
-              {profile.name}'s profile
+              {t('profileName', { user: profile.name })}
             </h2>
             <div className="mb-2">
-              <span className="badge bg-secondary text-light">{profile.role || 'Member'}</span>
+              <span className="badge bg-secondary text-light">{profile.role || t('member')}</span>
             </div>
             <div className="text-muted small fw-semibold">
-              Member since {timeSince(profile.createdAt)}
+              {t('memberSince')} {timeSince(profile.createdAt)}
             </div>
             <div className="text-muted small">{new URL(booruUrl).hostname}</div>
           </div>
@@ -252,21 +232,21 @@ export const UserProfile = ({
                 target="_blank"
                 className="text-decoration-none text-muted btn-tool p-0"
               >
-                Send message
+                {t('message')}
               </a>
               <a
                 href={`${booruUrl}/conversations?with=${userId}`}
                 target="_blank"
                 className="text-decoration-none text-muted btn-tool p-0"
               >
-                Our conversations
+                {t('conversations')}
               </a>
               <a
                 href={`${booruUrl}/profiles/${username}/reports/new`}
                 target="_blank"
                 className="text-decoration-none text-muted btn-tool p-0"
               >
-                Report this user
+                {t('reportUser')}
               </a>
             </div>
             <div className="d-flex flex-column">
@@ -275,28 +255,28 @@ export const UserProfile = ({
                 target="_blank"
                 className="text-decoration-none text-muted btn-tool p-0"
               >
-                Uploads
+                {t('uploads')}
               </a>
               <a
                 href={`${booruUrl}/comments?cq=user_id%3A${userId}`}
                 target="_blank"
                 className="text-decoration-none text-muted btn-tool p-0"
               >
-                Comments
+                {t('comments')}
               </a>
               <a
                 href={`${booruUrl}/posts?pq=user_id%3A${userId}`}
                 target="_blank"
                 className="text-decoration-none text-muted btn-tool p-0"
               >
-                Posts
+                {t('posts')}
               </a>
               <a
                 href={`${booruUrl}/reports`}
                 target="_blank"
                 className="text-decoration-none text-muted btn-tool p-0"
               >
-                My reports
+                {t('reports')}
               </a>
             </div>
             <div className="d-flex flex-column">
@@ -305,21 +285,21 @@ export const UserProfile = ({
                 target="_blank"
                 className="text-decoration-none text-muted btn-tool p-0"
               >
-                Favorites
+                {t('favorites')}
               </a>
               <a
                 href={`${booruUrl}/profiles/${username}/tag_changes`}
                 target="_blank"
                 className="text-decoration-none text-muted btn-tool p-0"
               >
-                Tag changes
+                {t('tagChanges')}
               </a>
               <a
                 href={`${booruUrl}/profiles/${username}/source_changes`}
                 target="_blank"
                 className="text-decoration-none text-muted btn-tool p-0"
               >
-                Source changes
+                {t('sourceChanges')}
               </a>
             </div>
           </div>
@@ -360,7 +340,7 @@ export const UserProfile = ({
 
             {/* Award */}
             <div className="philo-panel mb-3">
-              <div className="philo-panel-header">Badges</div>
+              <div className="philo-panel-header">{t('badges')}</div>
               <div className="philo-panel-body gap-1">
                 <table className="w-100 m-0 py-2">
                   <tbody>
@@ -382,7 +362,7 @@ export const UserProfile = ({
                       ))
                     ) : (
                       <tr>
-                        <td className="text-center text-muted small p-2">No awards yet.</td>
+                        <td className="text-center text-muted small p-2">{t('noAwards')}</td>
                       </tr>
                     )}
                   </tbody>
@@ -392,7 +372,7 @@ export const UserProfile = ({
 
             {/* About Me */}
             <div className="philo-panel mb-4">
-              <div className="philo-panel-header">About Me</div>
+              <div className="philo-panel-header">{t('aboutMe')}</div>
               <div
                 className="philo-panel-body small text-muted p-2"
                 style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}
@@ -406,7 +386,7 @@ export const UserProfile = ({
                     setIsLoading={setIsLoading}
                   />
                 ) : (
-                  <i>User has not written a description.</i>
+                  <i>{t('noBio')}</i>
                 )}
               </div>
             </div>
@@ -416,9 +396,7 @@ export const UserProfile = ({
           <div className="col-12 col-lg-9">
             {/* Statistics */}
             <div className="philo-panel mb-4">
-              <div className="philo-panel-header text-muted fw-normal">
-                Statistics (Last 90 Days)
-              </div>
+              <div className="philo-panel-header text-muted fw-normal">{t('statistics')}</div>
               <div className="philo-panel-body p-0">
                 <table
                   className="table table-borderless table-sm m-0"
@@ -426,9 +404,9 @@ export const UserProfile = ({
                 >
                   <tbody>
                     {[
-                      { label: 'Uploads', val: profile.uploadsCount },
-                      { label: 'Comments', val: profile.commentsCount },
-                      { label: 'Forum Posts', val: profile.postsCount },
+                      { label: t('uploads'), val: profile.uploadsCount },
+                      { label: t('comments'), val: profile.commentsCount },
+                      { label: t('forumPosts'), val: profile.postsCount },
                     ].map((stat, i) => (
                       <tr key={i} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
                         <td className="text-end text-muted pe-4 py-2" style={{ width: '20%' }}>
@@ -447,7 +425,7 @@ export const UserProfile = ({
             {/* Recent Creations/Uploads (Reusing Logic) */}
             <div className="philo-panel mb-4">
               <div className="philo-panel-header justify-content-between">
-                <span>Recent Uploads</span>
+                <span>{t('recentUploads')}</span>
                 <a
                   href={`/search?q=uploader%3A${encodeURIComponent(profile.name)}`}
                   target="_blank"
@@ -457,7 +435,7 @@ export const UserProfile = ({
                   }
                   className="btn btn-link text-white text-decoration-none small p-0 align-baseline"
                 >
-                  View all
+                  {t('viewAll')}
                 </a>
               </div>
               <div className="philo-panel-body p-2">
@@ -470,7 +448,7 @@ export const UserProfile = ({
                     ))}
                   </div>
                 ) : (
-                  <div className="text-center text-muted py-3">No recent uploads.</div>
+                  <div className="text-center text-muted py-3">{t('noUploads')}</div>
                 )}
               </div>
             </div>
@@ -478,7 +456,7 @@ export const UserProfile = ({
             {/* Recent Favorites */}
             <div className="philo-panel mb-4">
               <div className="philo-panel-header justify-content-between">
-                <span>Recent Favorites</span>
+                <span>{t('recentFavorites')}</span>
                 <a
                   href={`/search?q=faved_by:${encodeURIComponent(profile.name)}`}
                   target="_blank"
@@ -488,7 +466,7 @@ export const UserProfile = ({
                   }
                   className="btn btn-link text-white text-decoration-none small p-0 align-baseline"
                 >
-                  View all
+                  {t('viewAll')}
                 </a>
               </div>
               <div className="philo-panel-body p-2">
@@ -501,7 +479,7 @@ export const UserProfile = ({
                     ))}
                   </div>
                 ) : (
-                  <div className="text-center text-muted py-3">No recent favorites.</div>
+                  <div className="text-center text-muted py-3">{t('noFavorites')}</div>
                 )}
               </div>
             </div>
@@ -509,14 +487,14 @@ export const UserProfile = ({
             {/* Recent Comments */}
             <div className="philo-panel mb-4">
               <div className="philo-panel-header justify-content-between">
-                <span>Recent Comments</span>
+                <span>{t('recentComments')}</span>
                 <a
                   href={`${booruUrl}/comments?q=author:${profile.name}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-decoration-none text-light fw-bold"
                 >
-                  View all
+                  {t('viewAll')}
                 </a>
               </div>
               <div className="philo-panel-body">
@@ -560,7 +538,7 @@ export const UserProfile = ({
                               </ProfileLink>
                             ) : (
                               <span style={{ color: 'var(--app-primary)' }}>
-                                {comment.author ?? 'Anonymous'}
+                                {comment.author ?? t('anonymous')}
                               </span>
                             )}
                           </div>
@@ -575,7 +553,9 @@ export const UserProfile = ({
                             />
                           </div>
                           <div className="d-flex justify-content-between small text-muted">
-                            <span>Posted {timeSince(comment.createdAt)}</span>
+                            <span>
+                              {t('posted')} {timeSince(comment.createdAt)}
+                            </span>
                             <div className="d-flex gap-2">
                               <a
                                 href={
@@ -597,7 +577,7 @@ export const UserProfile = ({
                                   );
                                 }}
                               >
-                                🔗 Link
+                                {t('link')}
                               </a>
                             </div>
                           </div>
@@ -606,7 +586,7 @@ export const UserProfile = ({
                     ))}
                   </div>
                 ) : (
-                  <div className="text-center text-muted py-4">No recent comments.</div>
+                  <div className="text-center text-muted py-4">{t('noRecentComments')}</div>
                 )}
               </div>
             </div>

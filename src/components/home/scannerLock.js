@@ -1,7 +1,5 @@
+import { t } from '../../i18n.js';
 import { swManager } from '../../sw/browser/sw.mjs';
-
-const duplicate = 'Another tab is already checking this query.';
-const limit = 'Up to three tabs can check for notifications at once.';
 
 /**
  * Hold both locks for the lifetime of the page's scan, even if the worker goes idle.
@@ -19,7 +17,7 @@ export async function runScanner(query, signal, start) {
       'philomena:query:' + query,
       { ifAvailable: true },
       async (lock) => {
-        if (!lock) throw new Error(duplicate);
+        if (!lock) throw new Error(t('duplicateScan'));
         for (let slot = 0; slot < 3 && !signal.aborted; slot++) {
           const acquired = await navigator.locks.request(
             'philomena:scanner:' + slot,
@@ -33,7 +31,7 @@ export async function runScanner(query, signal, start) {
           );
           if (acquired) return;
         }
-        if (!signal.aborted) throw new Error(limit);
+        if (!signal.aborted) throw new Error(t('scanLimit'));
       },
     );
   }
@@ -59,10 +57,10 @@ export async function runScanner(query, signal, start) {
       if (message) reject(new Error(message));
       else resolve(undefined);
     };
-    const full = () => finish(limit);
-    const repeated = () => finish(duplicate);
+    const full = () => finish(t('scanLimit'));
+    const repeated = () => finish(t('duplicateScan'));
     const stop = () => finish();
-    const timer = setTimeout(() => finish('The service worker did not respond. Try again.'), 10000);
+    const timer = setTimeout(() => finish(t('scanTimeout')), 10000);
     swManager.on('SCANNER_STARTED', started);
     swManager.on('SCANNER_LIMIT_REACHED', full);
     swManager.on('SCANNER_DUPLICATE_QUERY', repeated);

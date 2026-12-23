@@ -1,3 +1,4 @@
+import { t } from '../../i18n.js';
 import { useEffect, useState } from 'react';
 import { confirm } from 'tiny-essentials/webTemplates/bootstrap/5.3/html/BootstrapDialogs';
 
@@ -150,9 +151,7 @@ export const Accounts = ({
       );
 
       if (urlExists && !acceptRisk) {
-        setErrorMessage(
-          'This URL is already registered. Adding multiple accounts for the same website can result in an IP ban. Check the box below if you accept the risk.',
-        );
+        setErrorMessage(t('duplicateUrl'));
         setWarnRisk(true);
         return;
       }
@@ -161,9 +160,7 @@ export const Accounts = ({
       try {
         const apiKey = keyInput.trim();
         if (apiKey && !(await refreshStorageStatus())) {
-          const activate = await confirm(
-            'Enable persistent storage to help keep your local data? Your account will be saved either way.',
-          );
+          const activate = await confirm(t('persistPrompt'));
           if (activate) await enableStorage();
         }
 
@@ -212,7 +209,7 @@ export const Accounts = ({
      * Removal consent.
      * @type {boolean} - Whether to proceed with clearing accounts.
      */
-    const isConfirmed = await confirm('Are you sure you want to delete all configured accounts?');
+    const isConfirmed = await confirm(t('removeAccounts'));
     if (isConfirmed) {
       setIsLoading(true);
       await deleteAllAccounts();
@@ -254,7 +251,7 @@ export const Accounts = ({
       {isLoading && (
         <div className="alert alert-info text-center">
           <div className="spinner-border spinner-border-sm me-2" role="status"></div>
-          Processing database...
+          {t('processingDatabase')}
         </div>
       )}
 
@@ -265,12 +262,12 @@ export const Accounts = ({
         <div className="col-md-6 mb-4">
           <div className="card no-anim h-100">
             <div className="card-header fw-bold" style={{ backgroundColor: 'var(--app-primary)' }}>
-              Add New API Account
+              {t('addAccount')}
             </div>
             <div className="card-body">
               <form onSubmit={handleAddAccount}>
                 <div className="mb-3">
-                  <label className="form-label">Booru URL</label>
+                  <label className="form-label">{t('boardUrl')}</label>
                   <input
                     type="text"
                     className="form-control"
@@ -282,18 +279,18 @@ export const Accounts = ({
                   />
                   {targetUrl && (
                     <small className="form-text text-primary d-block mt-1 fw-semibold">
-                      Pointing to: {targetUrl}
+                      {t('pointing')} {targetUrl}
                     </small>
                   )}
                 </div>
                 <div className="mb-3">
                   <label className="form-label">
-                    API Key <span className="text-muted fw-normal">(Optional)</span>
+                    {t('apiKey')} <span className="text-muted fw-normal">{t('optional')}</span>
                   </label>
                   <input
                     type="password"
                     className="form-control"
-                    placeholder="Leave blank for an anonymous session"
+                    placeholder={t('anonymousHint')}
                     value={keyInput}
                     onChange={(e) => setKeyInput(e.target.value)}
                     disabled={isLoading}
@@ -301,16 +298,16 @@ export const Accounts = ({
                   <small className="form-text d-block mt-2 mb-1">
                     {keyInput.trim().length > 0 ? (
                       <span className="text-success fw-bold">
-                        <i className="fa-solid fa-check"></i> Adding as an API Account
+                        <i className="fa-solid fa-check"></i> {t('addingApi')}
                       </span>
                     ) : (
                       <span className="text-primary fw-bold">
-                        <i className="fa-solid fa-user-secret"></i> Adding as an Anonymous Session
+                        <i className="fa-solid fa-user-secret"></i> {t('addingAnonymous')}
                       </span>
                     )}
                   </small>
                   <small className="form-text text-muted d-block mt-1">
-                    You can find your API key at:{' '}
+                    {t('findKey')}{' '}
                     {targetUrl ? (
                       <a
                         href={`${targetUrl}/registrations/edit`}
@@ -320,19 +317,19 @@ export const Accounts = ({
                         {targetUrl}/registrations/edit
                       </a>
                     ) : (
-                      <span>[Booru URL]/registrations/edit</span>
+                      <span>{t('registrationUrl')}</span>
                     )}
                   </small>
                 </div>
                 <div className="mb-3">
                   <small className="text-muted">
-                    By adding an account, you agree to the app's{' '}
+                    {t('agreement')}{' '}
                     <button
                       type="button"
                       className="btn btn-link p-0 small fw-bold align-baseline"
                       onClick={() => setActiveTab('privacy')}
                     >
-                      Privacy Policy & Terms of Use
+                      {t('terms')}
                     </button>
                     .
                   </small>
@@ -356,7 +353,7 @@ export const Accounts = ({
                       className="form-check-label text-danger fw-semibold"
                       htmlFor="acceptRiskCheckbox"
                     >
-                      I accept the risk of IP ban for multiple accounts on the same URL.
+                      {t('acceptRisk')}
                     </label>
                   </div>
                 )}
@@ -365,7 +362,7 @@ export const Accounts = ({
                   className="btn btn-primary w-100"
                   disabled={isLoading || isRequestingStorage}
                 >
-                  Save Account
+                  {t('saveAccount')}
                 </button>
               </form>
               <button
@@ -375,12 +372,12 @@ export const Accounts = ({
                 onClick={enableStorage}
               >
                 {isRequestingStorage
-                  ? 'Requesting persistent storage…'
+                  ? t('requestingStorage')
                   : storageGranted
-                    ? 'Persistent storage enabled'
+                    ? t('storageEnabled')
                     : storageGranted === false
-                      ? 'Persistent storage off — Enable'
-                      : 'Persistent storage status unknown — Request permission'}
+                      ? t('storageDisabled')
+                      : t('storageUnknown')}
               </button>
             </div>
           </div>
@@ -388,15 +385,13 @@ export const Accounts = ({
 
         <div className="col-md-6 mb-4">
           <div className="card no-anim h-100">
-            <div className="card-header fw-bold">Connected Accounts</div>
+            <div className="card-header fw-bold">{t('connected')}</div>
             <ul
               className="list-group list-group-flush"
               style={{ maxHeight: '250px', overflowY: 'auto' }}
             >
               {accountsList.length === 0 ? (
-                <li className="list-group-item text-muted text-center py-4">
-                  No accounts configured yet.
-                </li>
+                <li className="list-group-item text-muted text-center py-4">{t('noAccounts')}</li>
               ) : (
                 accountsList.map((acc) => (
                   <li
@@ -407,7 +402,7 @@ export const Accounts = ({
                       <strong>{acc.booruUrl}</strong>
                       {!acc.apiKey && (
                         <span className="badge bg-secondary ms-2" style={{ fontSize: '0.7rem' }}>
-                          Anonymous
+                          {t('anonymous')}
                         </span>
                       )}
                     </div>
@@ -416,7 +411,7 @@ export const Accounts = ({
                       onClick={() => handleRemoveAccount(acc.id, acc.booruUrl)}
                       disabled={isLoading}
                     >
-                      Remove
+                      {t('remove')}
                     </button>
                   </li>
                 ))
@@ -429,7 +424,7 @@ export const Accounts = ({
                   onClick={handleClearAllAccounts}
                   disabled={isLoading}
                 >
-                  Delete All
+                  {t('deleteAll')}
                 </button>
               </div>
             )}

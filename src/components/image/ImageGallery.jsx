@@ -1,3 +1,4 @@
+import { t } from '../../i18n.js';
 import { ManagedImage } from '../utils/ManagedImage.jsx';
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
@@ -80,7 +81,7 @@ const ContextMenuGroup = ({ id, icon, label, url, openLeft, onActionRecord, onCl
             onClick={() => handleAction('copy')}
           >
             <i className="fa-solid fa-copy me-2" style={{ width: '16px', textAlign: 'center' }}></i>{' '}
-            Copy URL
+            {t('copyUrl')}
           </button>
           <button
             className="dropdown-item fw-semibold rounded py-1"
@@ -91,7 +92,7 @@ const ContextMenuGroup = ({ id, icon, label, url, openLeft, onActionRecord, onCl
               className="fa-solid fa-arrow-up-right-from-square me-2"
               style={{ width: '16px', textAlign: 'center' }}
             ></i>{' '}
-            New Tab
+            {t('newTab')}
           </button>
           <button
             className="dropdown-item fw-semibold rounded py-1"
@@ -102,7 +103,7 @@ const ContextMenuGroup = ({ id, icon, label, url, openLeft, onActionRecord, onCl
               className="fa-solid fa-window-restore me-2"
               style={{ width: '16px', textAlign: 'center' }}
             ></i>{' '}
-            New Window
+            {t('newWindow')}
           </button>
         </div>
       )}
@@ -162,17 +163,17 @@ const ContextMenu = ({ x, y, img, onClose, onOpenImage, hostname }) => {
    * @type {Array<{ id: string, icon: string, label: string, url: string }>} - Related actions grouped by destination.
    */
   const groups = [
-    { id: 'appImage', icon: 'fa-solid fa-image', label: 'Image Page', url: appImageUrl },
+    { id: 'appImage', icon: 'fa-solid fa-image', label: t('imagePage'), url: appImageUrl },
     {
       id: 'booruImage',
       icon: 'fa-solid fa-globe',
-      label: 'Image Page (Booru)',
+      label: t('boardImage'),
       url: booruImageUrl,
     },
     {
       id: 'fullImage',
       icon: 'fa-solid fa-expand',
-      label: 'Original Full Image',
+      label: t('original'),
       url: fullImageUrl,
     },
   ];
@@ -181,7 +182,7 @@ const ContextMenu = ({ x, y, img, onClose, onOpenImage, hostname }) => {
     groups.push({
       id: 'sourceLink',
       icon: 'fa-solid fa-link',
-      label: 'Source Link',
+      label: t('sourceLink'),
       url: sourceUrl,
     });
   }
@@ -190,13 +191,13 @@ const ContextMenu = ({ x, y, img, onClose, onOpenImage, hostname }) => {
     groups.push({
       id: 'appAuthor',
       icon: 'fa-solid fa-id-badge',
-      label: 'Author Profile',
+      label: t('authorProfile'),
       url: appProfileUrl,
     });
     groups.push({
       id: 'booruAuthor',
       icon: 'fa-solid fa-user-circle',
-      label: 'Author Profile (Booru)',
+      label: t('boardAuthor'),
       url: booruProfileUrl,
     });
   }
@@ -281,9 +282,10 @@ const ContextMenu = ({ x, y, img, onClose, onOpenImage, hostname }) => {
    * @returns {{ label: string, icon: string }} - Label and icon for the menu entry.
    */
   const getActionDetails = (type) => {
-    if (type === 'copy') return { label: 'Copy', icon: 'fa-solid fa-copy' };
-    if (type === 'tab') return { label: 'New Tab', icon: 'fa-solid fa-arrow-up-right-from-square' };
-    if (type === 'window') return { label: 'New Window', icon: 'fa-solid fa-window-restore' };
+    if (type === 'copy') return { label: t('copy'), icon: 'fa-solid fa-copy' };
+    if (type === 'tab')
+      return { label: t('newTab'), icon: 'fa-solid fa-arrow-up-right-from-square' };
+    if (type === 'window') return { label: t('newWindow'), icon: 'fa-solid fa-window-restore' };
     return { label: '', icon: '' };
   };
 
@@ -353,7 +355,8 @@ const ContextMenu = ({ x, y, img, onClose, onOpenImage, hostname }) => {
                 style={{ width: '16px', textAlign: 'center' }}
               ></i>
               <span className="text-truncate">
-                Quick {getActionDetails(lastAction.actionType).label}: {lastAction.group.label}
+                {t('quick')} {getActionDetails(lastAction.actionType).label}:{' '}
+                {lastAction.group.label}
               </span>
             </button>
             <hr className="dropdown-divider my-1" style={{ borderColor: 'var(--app-border)' }} />
@@ -378,7 +381,7 @@ const ContextMenu = ({ x, y, img, onClose, onOpenImage, hostname }) => {
                 className="fa-solid fa-eye me-2 text-primary"
                 style={{ width: '16px', textAlign: 'center' }}
               ></i>
-              Open in App Viewer
+              {t('openViewer')}
             </button>
             <hr className="dropdown-divider my-1" style={{ borderColor: 'var(--app-border)' }} />
           </>
@@ -678,7 +681,7 @@ export const Image = ({ img, className, onOpenImage }) => {
                   className="badge bg-warning text-dark text-wrap px-3 py-2 text-center"
                   style={{ fontSize: '0.75rem' }}
                 >
-                  Processing...
+                  {t('working')}
                 </span>
               </div>
             )}
@@ -689,9 +692,9 @@ export const Image = ({ img, className, onOpenImage }) => {
                 style={{ zIndex: 5, pointerEvents: 'none' }}
               >
                 <div className="badge bg-danger fs-6 opacity-75 text-wrap p-2 text-center shadow mb-2">
-                  Spoilered
+                  {t('hidden')}
                   <br />
-                  <small>(Click to reveal)</small>
+                  <small>{t('reveal')}</small>
                 </div>
               </div>
             )}
@@ -722,7 +725,7 @@ export const Image = ({ img, className, onOpenImage }) => {
             {isVideo && (
               <span className="badge position-absolute bottom-0 end-0 m-2 bg-black bg-opacity-75 text-white pe-none">
                 <i className="fa-solid fa-play me-1" aria-hidden="true"></i>
-                Video
+                {t('video')}
               </span>
             )}
 
@@ -737,7 +740,7 @@ export const Image = ({ img, className, onOpenImage }) => {
                       className={`badge-interaction text-end ${isFav ? 'active-fave' : isLocal ? 'active-local-fav' : 'badge-inactive'}`}
                       onClick={localFavesEnabled ? handleToggleLocalFave : undefined}
                       style={{ cursor: localFavesEnabled ? 'pointer' : 'inherit' }}
-                      title={localFavesEnabled ? 'Click to toggle Local Fave' : undefined}
+                      title={localFavesEnabled ? t('toggleFavorite') : undefined}
                     >
                       {isFav && isLocal ? '★ [B]' : isLocal ? '★ [L]' : '★'} {img.faves}
                     </td>
@@ -783,16 +786,19 @@ export const Image = ({ img, className, onOpenImage }) => {
             >
               <small className="text-muted d-block mb-1">{hostname}</small>
               <div className="fw-semibold mb-2">
-                Uploaded by {img.uploader?.trim() || 'Anonymous'}
+                {t('uploadedBy')} {img.uploader?.trim() || t('anonymous')}
               </div>
-              <strong className="d-block border-top pt-2">Tags ({img.tags.length})</strong>
+              <strong className="d-block border-top pt-2">
+                {t('tagCount')}
+                {img.tags.length})
+              </strong>
               <div className="gallery-details-tags d-flex flex-wrap">
                 {img.tags.map((tag) => (
                   <span className="gallery-details-tag rounded px-2" key={tag}>
                     {tag}
                   </span>
                 ))}
-                {!img.tags.length && 'No tags'}
+                {!img.tags.length && t('noTags')}
               </div>
             </aside>,
             document.body,
@@ -831,7 +837,7 @@ export const ImageGallery = ({
   if (!hasImages) {
     return (
       <div className="text-center mt-4 w-100">
-        <h5 className="text-muted">No images found.</h5>
+        <h5 className="text-muted">{t('noImages')}</h5>
       </div>
     );
   }

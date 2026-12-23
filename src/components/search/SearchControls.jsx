@@ -1,3 +1,4 @@
+import { t } from '../../i18n.js';
 /**
  * Renders result controls.
  * @param {{ sf: string, sd: string, onSortChange: (sf: string, sd: string) => void, isInfiniteScroll: boolean, onInfiniteScrollChange: (val: boolean) => void }} props - Sort settings and change callbacks.
@@ -15,7 +16,7 @@ export const SearchControls = ({
       style={{ backgroundColor: 'var(--app-surface)', borderColor: 'var(--app-border)' }}
     >
       <span className="fw-bold small ms-2" style={{ color: 'var(--app-text-muted)' }}>
-        Sort by:
+        {t('sortBy')}
       </span>
       <select
         className="form-select form-select-sm w-auto fw-semibold"
@@ -27,22 +28,22 @@ export const SearchControls = ({
           borderColor: 'var(--app-border)',
         }}
       >
-        <option value="created_at">Created</option>
-        <option value="updated_at">Updated</option>
-        <option value="first_seen_at">First Seen</option>
-        <option value="wilson_score">Wilson Score</option>
-        <option value="score">Score</option>
-        <option value="upvotes">Upvotes</option>
-        <option value="downvotes">Downvotes</option>
-        <option value="faves">Faves</option>
-        <option value="comments">Comments</option>
-        <option value="size">File Size</option>
-        <option value="width">Image Width</option>
-        <option value="height">Image Height</option>
+        <option value="created_at">{t('created')}</option>
+        <option value="updated_at">{t('updated')}</option>
+        <option value="first_seen_at">{t('firstSeen')}</option>
+        <option value="wilson_score">{t('wilson')}</option>
+        <option value="score">{t('score')}</option>
+        <option value="upvotes">{t('upvotes')}</option>
+        <option value="downvotes">{t('downvotes')}</option>
+        <option value="faves">{t('faves')}</option>
+        <option value="comments">{t('comments')}</option>
+        <option value="size">{t('fileSize')}</option>
+        <option value="width">{t('width')}</option>
+        <option value="height">{t('height')}</option>
       </select>
 
       <span className="fw-bold small ms-2" style={{ color: 'var(--app-text-muted)' }}>
-        Order:
+        {t('order')}
       </span>
       <select
         className="form-select form-select-sm w-auto fw-semibold"
@@ -54,8 +55,8 @@ export const SearchControls = ({
           borderColor: 'var(--app-border)',
         }}
       >
-        <option value="desc">Descending</option>
-        <option value="asc">Ascending</option>
+        <option value="desc">{t('descending')}</option>
+        <option value="asc">{t('ascending')}</option>
       </select>
 
       {/* Infinite Scroll Switch */}
@@ -74,7 +75,7 @@ export const SearchControls = ({
             htmlFor="infiniteScrollToggle"
             style={{ color: 'var(--app-text-muted)', cursor: 'pointer' }}
           >
-            Infinite Scroll
+            {t('infinite')}
           </label>
         </div>
       </div>

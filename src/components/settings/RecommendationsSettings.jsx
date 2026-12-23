@@ -1,3 +1,4 @@
+import { t } from '../../i18n.js';
 import { useState, useEffect } from 'react';
 
 /**
@@ -44,7 +45,7 @@ export const RecommendationsSettings = () => {
   return (
     <div className="p-3">
       <h4 className="fw-bold mb-4" style={{ color: 'var(--app-text)' }}>
-        Recommendations
+        {t('recommendations')}
       </h4>
 
       <div className="form-check form-switch mb-4">
@@ -60,16 +61,16 @@ export const RecommendationsSettings = () => {
           htmlFor="enableRecsCheck"
           style={{ color: 'var(--app-text)' }}
         >
-          Enable Recommendations Sidebar
+          {t('enableSidebar')}
         </label>
         <div className="form-text" style={{ color: 'var(--app-text)' }}>
-          Shows a "Theater Mode" sidebar with similar content when viewing an image.
+          {t('sidebarHelp')}
         </div>
       </div>
 
       <div className="mb-4">
         <label className="form-label fw-bold" style={{ color: 'var(--app-text)' }}>
-          Tags to use for random querying (Max 10): {recTagLimit}
+          {t('randomTags')} {recTagLimit}
         </label>
         <input
           type="range"
@@ -84,7 +85,7 @@ export const RecommendationsSettings = () => {
 
       <div className="mb-4">
         <label className="form-label fw-bold" style={{ color: 'var(--app-text)' }}>
-          Recent Days Limit
+          {t('dayLimit')}
         </label>
         <div className="input-group">
           <input
@@ -100,11 +101,11 @@ export const RecommendationsSettings = () => {
             className="input-group-text"
             style={{ backgroundColor: 'var(--app-surface)', color: 'var(--app-text)' }}
           >
-            days ago
+            {t('daysAgo')}
           </span>
         </div>
         <div className="form-text" style={{ color: 'var(--app-text)' }}>
-          Only recommends images uploaded within this number of days.
+          {t('dayHelp')}
         </div>
       </div>
     </div>

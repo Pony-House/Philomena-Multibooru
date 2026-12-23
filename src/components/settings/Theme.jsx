@@ -1,3 +1,4 @@
+import { t } from '../../i18n.js';
 import { useRef, useState } from 'react';
 import { alert } from 'tiny-essentials/webTemplates/bootstrap/5.3/html/BootstrapDialogs';
 import { logger } from '../../Console.mjs';
@@ -236,14 +237,14 @@ export const ThemeSettings = ({ isDark }) => {
         }
 
         if (importedCount > 0) {
-          await alert('Theme imported successfully! Reloading to apply all colors.');
+          await alert(t('themeSuccess'));
           location.reload();
         } else {
-          alert('No valid colors found in the file.');
+          alert(t('invalidColors'));
         }
       } catch (err) {
         logger.error(err);
-        alert('Invalid JSON file format.');
+        alert(t('invalidJson'));
       }
     };
     reader.readAsText(file);
@@ -257,7 +258,7 @@ export const ThemeSettings = ({ isDark }) => {
           className="card-header fw-bold d-flex justify-content-between align-items-center"
           style={{ backgroundColor: 'var(--app-primary)', color: '#ffffff' }}
         >
-          <span>Theme & Colors Editor (Beta)</span>
+          <span>{t('themeEditor')}</span>
           <div>
             <input
               type="file"
@@ -270,16 +271,16 @@ export const ThemeSettings = ({ isDark }) => {
               className="btn btn-sm btn-outline-light me-2"
               onClick={() => fileInputRef.current?.click()}
             >
-              Import Theme
+              {t('importTheme')}
             </button>
             <button className="btn btn-sm btn-outline-light" onClick={handleExportTheme}>
-              Export Theme
+              {t('exportTheme')}
             </button>
           </div>
         </div>
         <div className="card-body">
           <div className="mb-4">
-            <label className="form-label fw-semibold">Appearance Mode</label>
+            <label className="form-label fw-semibold">{t('appearance')}</label>
             <select
               className="form-select"
               data-bs-theme={isDark ? 'dark' : 'light'}
@@ -287,16 +288,16 @@ export const ThemeSettings = ({ isDark }) => {
               value={themeMode}
               onChange={(e) => handleThemeModeChange(e.target.value)}
             >
-              <option value="system">System Default</option>
-              <option value="light">Light Mode</option>
-              <option value="dark">Dark Mode</option>
+              <option value="system">{t('systemDefault')}</option>
+              <option value="light">{t('light')}</option>
+              <option value="dark">{t('dark')}</option>
             </select>
           </div>
 
-          <h6 className="fw-bold mb-3 mt-4 border-bottom pb-2">Global Colors</h6>
+          <h6 className="fw-bold mb-3 mt-4 border-bottom pb-2">{t('globalColors')}</h6>
           <div className="row mb-3">
             <div className="col-md-3 mb-2">
-              <label className="form-label small fw-semibold">Primary Color</label>
+              <label className="form-label small fw-semibold">{t('primary')}</label>
               <input
                 type="color"
                 className="form-control form-control-color w-100"
@@ -305,7 +306,7 @@ export const ThemeSettings = ({ isDark }) => {
               />
             </div>
             <div className="col-md-3 mb-2">
-              <label className="form-label small fw-semibold">Danger Color</label>
+              <label className="form-label small fw-semibold">{t('danger')}</label>
               <input
                 type="color"
                 className="form-control form-control-color w-100"
@@ -314,7 +315,7 @@ export const ThemeSettings = ({ isDark }) => {
               />
             </div>
             <div className="col-md-3 mb-2">
-              <label className="form-label small fw-semibold">App Background</label>
+              <label className="form-label small fw-semibold">{t('appBackground')}</label>
               <input
                 type="color"
                 className="form-control form-control-color w-100"
@@ -323,7 +324,7 @@ export const ThemeSettings = ({ isDark }) => {
               />
             </div>
             <div className="col-md-3 mb-2">
-              <label className="form-label small fw-semibold">Navbar Background</label>
+              <label className="form-label small fw-semibold">{t('navbarBackground')}</label>
               <input
                 type="color"
                 className="form-control form-control-color w-100"
@@ -333,10 +334,10 @@ export const ThemeSettings = ({ isDark }) => {
             </div>
           </div>
 
-          <h6 className="fw-bold mb-3 mt-4 border-bottom pb-2">Inputs, Badges & Loaders</h6>
+          <h6 className="fw-bold mb-3 mt-4 border-bottom pb-2">{t('inputColors')}</h6>
           <div className="row mb-3">
             <div className="col-md-2 col-6 mb-2">
-              <label className="form-label small fw-semibold">Input BG</label>
+              <label className="form-label small fw-semibold">{t('inputBg')}</label>
               <input
                 type="color"
                 className="form-control form-control-color w-100"
@@ -347,7 +348,7 @@ export const ThemeSettings = ({ isDark }) => {
               />
             </div>
             <div className="col-md-2 col-6 mb-2">
-              <label className="form-label small fw-semibold">Input Text</label>
+              <label className="form-label small fw-semibold">{t('inputText')}</label>
               <input
                 type="color"
                 className="form-control form-control-color w-100"
@@ -358,7 +359,7 @@ export const ThemeSettings = ({ isDark }) => {
               />
             </div>
             <div className="col-md-2 col-6 mb-2">
-              <label className="form-label small fw-semibold">Badge BG</label>
+              <label className="form-label small fw-semibold">{t('badgeBg')}</label>
               <input
                 type="color"
                 className="form-control form-control-color w-100"
@@ -369,7 +370,7 @@ export const ThemeSettings = ({ isDark }) => {
               />
             </div>
             <div className="col-md-2 col-6 mb-2">
-              <label className="form-label small fw-semibold">Badge Text</label>
+              <label className="form-label small fw-semibold">{t('badgeText')}</label>
               <input
                 type="color"
                 className="form-control form-control-color w-100"
@@ -380,7 +381,7 @@ export const ThemeSettings = ({ isDark }) => {
               />
             </div>
             <div className="col-md-4 col-12 mb-2">
-              <label className="form-label small fw-semibold text-primary">Spinner Loader</label>
+              <label className="form-label small fw-semibold text-primary">{t('spinner')}</label>
               <input
                 type="color"
                 className="form-control form-control-color w-100"
@@ -390,10 +391,10 @@ export const ThemeSettings = ({ isDark }) => {
             </div>
           </div>
 
-          <h6 className="fw-bold mb-3 mt-4 border-bottom pb-2">Text Colors</h6>
+          <h6 className="fw-bold mb-3 mt-4 border-bottom pb-2">{t('textColors')}</h6>
           <div className="row mb-3">
             <div className="col-md-6 mb-2">
-              <label className="form-label small fw-semibold">Main Text</label>
+              <label className="form-label small fw-semibold">{t('mainText')}</label>
               <input
                 type="color"
                 className="form-control form-control-color w-100"
@@ -402,7 +403,7 @@ export const ThemeSettings = ({ isDark }) => {
               />
             </div>
             <div className="col-md-6 mb-2">
-              <label className="form-label small fw-semibold text-muted">Muted Text</label>
+              <label className="form-label small fw-semibold text-muted">{t('mutedText')}</label>
               <input
                 type="color"
                 className="form-control form-control-color w-100"
@@ -414,10 +415,10 @@ export const ThemeSettings = ({ isDark }) => {
             </div>
           </div>
 
-          <h6 className="fw-bold mb-3 mt-4 border-bottom pb-2">Alert Colors</h6>
+          <h6 className="fw-bold mb-3 mt-4 border-bottom pb-2">{t('alertColors')}</h6>
           <div className="row mb-3">
             <div className="col-md-6 col-lg-3 mb-2">
-              <label className="form-label small fw-semibold text-warning">Warning BG</label>
+              <label className="form-label small fw-semibold text-warning">{t('warningBg')}</label>
               <input
                 type="color"
                 className="form-control form-control-color w-100"
@@ -428,7 +429,9 @@ export const ThemeSettings = ({ isDark }) => {
               />
             </div>
             <div className="col-md-6 col-lg-3 mb-2">
-              <label className="form-label small fw-semibold text-warning">Warning Text</label>
+              <label className="form-label small fw-semibold text-warning">
+                {t('warningText')}
+              </label>
               <input
                 type="color"
                 className="form-control form-control-color w-100"
@@ -439,7 +442,7 @@ export const ThemeSettings = ({ isDark }) => {
               />
             </div>
             <div className="col-md-6 col-lg-3 mb-2">
-              <label className="form-label small fw-semibold text-info">Info BG</label>
+              <label className="form-label small fw-semibold text-info">{t('infoBg')}</label>
               <input
                 type="color"
                 className="form-control form-control-color w-100"
@@ -448,7 +451,7 @@ export const ThemeSettings = ({ isDark }) => {
               />
             </div>
             <div className="col-md-6 col-lg-3 mb-2">
-              <label className="form-label small fw-semibold text-info">Info Text</label>
+              <label className="form-label small fw-semibold text-info">{t('infoText')}</label>
               <input
                 type="color"
                 className="form-control form-control-color w-100"
@@ -459,7 +462,7 @@ export const ThemeSettings = ({ isDark }) => {
               />
             </div>
             <div className="col-md-6 col-lg-3 mb-2">
-              <label className="form-label small fw-semibold text-danger">Danger BG</label>
+              <label className="form-label small fw-semibold text-danger">{t('dangerBg')}</label>
               <input
                 type="color"
                 className="form-control form-control-color w-100"
@@ -470,7 +473,7 @@ export const ThemeSettings = ({ isDark }) => {
               />
             </div>
             <div className="col-md-6 col-lg-3 mb-2">
-              <label className="form-label small fw-semibold text-danger">Danger Text</label>
+              <label className="form-label small fw-semibold text-danger">{t('dangerText')}</label>
               <input
                 type="color"
                 className="form-control form-control-color w-100"
@@ -482,10 +485,12 @@ export const ThemeSettings = ({ isDark }) => {
             </div>
           </div>
 
-          <h6 className="fw-bold mb-3 mt-4 border-bottom pb-2">Interaction Symbols</h6>
+          <h6 className="fw-bold mb-3 mt-4 border-bottom pb-2">{t('symbols')}</h6>
           <div className="row mb-4">
             <div className="col-md-3 mb-2">
-              <label className="form-label small fw-semibold text-warning">Favorite Symbol</label>
+              <label className="form-label small fw-semibold text-warning">
+                {t('favoriteSymbol')}
+              </label>
               <input
                 type="color"
                 className="form-control form-control-color w-100"
@@ -494,7 +499,7 @@ export const ThemeSettings = ({ isDark }) => {
               />
             </div>
             <div className="col-md-3 mb-2">
-              <label className="form-label small fw-semibold text-info">Local Fave Symbol</label>
+              <label className="form-label small fw-semibold text-info">{t('localSymbol')}</label>
               <input
                 type="color"
                 className="form-control form-control-color w-100"
@@ -505,7 +510,9 @@ export const ThemeSettings = ({ isDark }) => {
               />
             </div>
             <div className="col-md-3 mb-2">
-              <label className="form-label small fw-semibold text-success">Upvote Symbol</label>
+              <label className="form-label small fw-semibold text-success">
+                {t('upvoteSymbol')}
+              </label>
               <input
                 type="color"
                 className="form-control form-control-color w-100"
@@ -514,7 +521,9 @@ export const ThemeSettings = ({ isDark }) => {
               />
             </div>
             <div className="col-md-3 mb-2">
-              <label className="form-label small fw-semibold text-danger">Downvote Symbol</label>
+              <label className="form-label small fw-semibold text-danger">
+                {t('downvoteSymbol')}
+              </label>
               <input
                 type="color"
                 className="form-control form-control-color w-100"
@@ -527,7 +536,7 @@ export const ThemeSettings = ({ isDark }) => {
           </div>
 
           <button className="btn btn-outline-danger btn-sm" onClick={resetColors}>
-            Reset All Colors to Default
+            {t('resetColors')}
           </button>
         </div>
       </div>

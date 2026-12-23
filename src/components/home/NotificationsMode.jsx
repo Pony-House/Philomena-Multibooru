@@ -1,3 +1,4 @@
+import { t } from '../../i18n.js';
 import { useState, useEffect, useRef } from 'react';
 import { logger } from '../../Console.mjs';
 import { searchImagesApi } from '../../services/api/Images.js';
@@ -161,7 +162,7 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
     try {
       setPermission(await Notification.requestPermission());
     } catch {
-      setScanError('Could not request permission. Check your browser settings.');
+      setScanError(t('permissionError'));
     }
   };
 
@@ -182,7 +183,7 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
       });
     } catch (error) {
       if (!controller.signal.aborted)
-        setScanError(error instanceof Error ? error.message : 'Unable to start scanning.');
+        setScanError(error instanceof Error ? error.message : t('scanError'));
     } finally {
       session.current = null;
       setIsActive(false);
@@ -276,12 +277,12 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
           if (previous !== undefined && latest > previous) {
             sendNotification(
               acc.booruUrl,
-              `New images on ${host}`,
+              t('newImages', { board: host }),
               searchType === 'watched'
-                ? 'New images match your watched tags.'
+                ? t('watchedMatch')
                 : searchType === 'custom'
-                  ? 'New images match your custom query.'
-                  : 'New images are available in the gallery.',
+                  ? t('queryMatch')
+                  : t('galleryMatch'),
             );
             if (swManager.isSwAvailable) swManager.emitMessage('FAVICON_UPDATE', { icon: 'alert' });
           }
@@ -290,7 +291,7 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
           failures.push(host);
         }
       }
-      setScanError(failures.length ? 'Could not check or notify for: ' + failures.join(', ') : '');
+      setScanError(failures.length ? t('scanFailure', { boards: failures.join(', ') }) : '');
       setLastChecked(new Date());
       timer = setTimeout(checkNewImages, clampMinutes(intervalMinutes) * 60000);
     };
@@ -333,32 +334,29 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
         <div className="mb-4" style={{ fontSize: '4rem' }}>
           ⏰
         </div>
-        <h2 className="fw-bold mb-4">Notifications Mode</h2>
+        <h2 className="fw-bold mb-4">{t('notificationMode')}</h2>
 
         {permission === 'unsupported' && (
           <div role="alert" className="alert alert-warning">
-            Notifications are unavailable in this browser or connection.
+            {t('unavailableNotifications')}
           </div>
         )}
         {!hasBoard && (
           <div role="status" className="alert alert-info">
-            Add an active board in Settings and select it in the gallery to start scanning.
+            {t('activeBoard')}
           </div>
         )}
         {permission === 'denied' && (
           <div className="alert alert-danger fw-semibold small mb-4">
-            You have denied notification permissions. Please click the padlock icon in your
-            browser's URL bar to allow notifications, then reload the page.
+            {t('deniedNotifications')}
           </div>
         )}
 
         {permission === 'default' && (
           <div className="mb-4">
-            <p className="text-muted fw-semibold small mb-2">
-              Notifications are currently not enabled. We need your permission to alert you.
-            </p>
+            <p className="text-muted fw-semibold small mb-2">{t('askNotifications')}</p>
             <button className="btn btn-primary fw-bold w-100" onClick={requestPermission}>
-              Allow Notifications
+              {t('allowNotifications')}
             </button>
           </div>
         )}
@@ -370,7 +368,7 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
         )}
 
         <div className="mb-3 text-start">
-          <label className="form-label fw-bold">Search Type</label>
+          <label className="form-label fw-bold">{t('searchType')}</label>
           <select
             className="form-select fw-semibold"
             style={{ backgroundColor: 'var(--app-bg)', color: 'var(--app-text)' }}
@@ -384,15 +382,18 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
             }
             disabled={isActive || isStarting}
           >
-            <option value="default">Default Gallery ({geString})</option>
-            <option value="watched">Watched List (my:watched)</option>
-            <option value="custom">Custom Query</option>
+            <option value="default">
+              {t('defaultGallery')}
+              {geString})
+            </option>
+            <option value="watched">{t('watchList')}</option>
+            <option value="custom">{t('customQuery')}</option>
           </select>
         </div>
 
         {searchType === 'custom' && (
           <div className="mb-3 text-start">
-            <label className="form-label fw-bold">Custom Query</label>
+            <label className="form-label fw-bold">{t('customQuery')}</label>
             <input
               type="text"
               className="form-control fw-semibold"
@@ -400,18 +401,16 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
               value={customQuery}
               onChange={(e) => setCustomQuery(e.target.value)}
               disabled={isActive || isStarting}
-              placeholder="Ex: pony AND pudding"
+              placeholder={t('queryExample')}
             />
             <div className="form-text text-danger small mt-2 fw-bold">
-              <i className="fa-solid fa-triangle-exclamation"></i> Warning: Be careful with the size
-              and complexity of your custom query! Very heavy queries can result in your IP or
-              Account being banned by the Booru.
+              <i className="fa-solid fa-triangle-exclamation"></i> {t('queryWarning')}
             </div>
           </div>
         )}
 
         <div className="mb-3 text-start">
-          <label className="form-label fw-bold">Check Interval (Minutes)</label>
+          <label className="form-label fw-bold">{t('checkInterval')}</label>
           <div className="input-group">
             <input
               type="number"
@@ -426,12 +425,12 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
             />
           </div>
           <div className="form-text small" style={{ color: 'var(--app-text)' }}>
-            Minimum allowed is 30 minutes to prevent API bans.
+            {t('intervalHelp')}
           </div>
         </div>
 
         <div className="mb-4 text-start">
-          <label className="form-label fw-bold">On Notification Click</label>
+          <label className="form-label fw-bold">{t('notificationClick')}</label>
           <select
             className="form-select fw-semibold"
             style={{ backgroundColor: 'var(--app-bg)', color: 'var(--app-text)' }}
@@ -445,8 +444,8 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
             }
             disabled={isActive || isStarting}
           >
-            <option value="app">Open in App Homepage</option>
-            <option value="booru">Open natively in the Booru</option>
+            <option value="app">{t('openHome')}</option>
+            <option value="booru">{t('openBoard')}</option>
           </select>
         </div>
 
@@ -461,7 +460,7 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
               disabled={isActive || isStarting}
             />
             <label className="form-check-label fw-bold" htmlFor="enableSoundSwitch">
-              Play Sound Alert
+              {t('sound')}
             </label>
           </div>
         </div>
@@ -479,19 +478,19 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
                   role="status"
                   aria-hidden="true"
                 ></span>
-                Waiting...
+                {t('waiting')}
               </>
             ) : isActive ? (
-              'Stop Scanning'
+              t('stopScan')
             ) : (
-              'Start Scanning'
+              t('startScan')
             )}
           </button>
         )}
 
         {isActive && lastChecked && (
           <div className="mt-4 text-muted small fw-semibold">
-            Running... Last checked at: {lastChecked.toLocaleTimeString()}
+            {t('running')} {lastChecked.toLocaleTimeString(document.documentElement.lang)}
           </div>
         )}
 
@@ -504,20 +503,19 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
             className="bi bi-exclamation-triangle-fill flex-shrink-0 me-2"
             viewBox="0 0 16 16"
             role="img"
-            aria-label="Warning:"
+            aria-label={t('warning')}
           >
             <path d="M8.982 1.566a1.13 1.13 0 0 0-1.96 0L.165 13.233c-.457.778.091 1.767.98 1.767h13.713c.889 0 1.438-.99.98-1.767L8.982 1.566zM8 5c.535 0 .954.462.9.995l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 5.995A.905.905 0 0 1 8 5zm.002 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2z" />
           </svg>
           <div>
-            <strong>Note:</strong> Notifications will only be processed while this page remains open
-            in your browser.
+            <strong>{t('note')}</strong> {t('keepOpen')}
           </div>
         </div>
 
         <hr className="my-4" style={{ borderColor: 'var(--app-border)' }} />
 
         <button className="btn btn-outline-secondary btn-sm fw-bold w-100" onClick={onClose}>
-          Close Notifications Mode
+          {t('closeNotifications')}
         </button>
       </div>
     </div>

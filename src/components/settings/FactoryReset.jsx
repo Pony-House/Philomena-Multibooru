@@ -1,3 +1,4 @@
+import { t } from '../../i18n.js';
 import { confirm } from 'tiny-essentials/webTemplates/bootstrap/5.3/html/BootstrapDialogs';
 import { factoryResetDatabase } from '../../services/api/System.js';
 
@@ -16,18 +17,14 @@ export const FactoryReset = ({ isLoading }) => {
      * Initial confirmation.
      * @type {boolean} - Whether to show the final warning.
      */
-    const firstWarning = await confirm(
-      'WARNING: This will delete ALL data, including cached images, tags, and accounts. Do you want to proceed?',
-    );
+    const firstWarning = await confirm(t('resetWarning'));
     if (!firstWarning) return;
 
     /**
      * Final confirmation.
      * @type {boolean} - Whether to erase stored data.
      */
-    const secondWarning = await confirm(
-      'FINAL WARNING: This action is completely irreversible. Are you absolutely sure you want to factory reset the database?',
-    );
+    const secondWarning = await confirm(t('resetFinal'));
     if (secondWarning) {
       await factoryResetDatabase();
       location.reload();
@@ -37,10 +34,10 @@ export const FactoryReset = ({ isLoading }) => {
   return (
     <div className="alert alert-danger d-flex flex-column flex-md-row justify-content-between align-items-center mb-0 mt-2 shadow-sm">
       <div className="mb-2 mb-md-0">
-        <strong>Danger Zone:</strong> Factory reset will wipe the entire JsStore database.
+        <strong>{t('dangerZone')}</strong> {t('resetInfo')}
       </div>
       <button className="btn btn-danger fw-bold" onClick={handleFactoryReset} disabled={isLoading}>
-        FACTORY RESET
+        {t('factoryReset')}
       </button>
     </div>
   );

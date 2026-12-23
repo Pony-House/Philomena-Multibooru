@@ -1,3 +1,4 @@
+import { t, timeSince } from '../../i18n.js';
 import { ManagedImage } from '../utils/ManagedImage.jsx';
 import { useState, useEffect, useRef } from 'react';
 import { shuffleArray } from 'tiny-essentials/basics/array';
@@ -32,29 +33,6 @@ import { parseQueryResults } from '../../queries/globalTags.js';
  * @typedef {import('../../services/api/Images.js').ImageResult} ImageResult - Image and interaction data.
  * @typedef {import('../../services/api/Images.js').CommentData} CommentData - Individual board comment.
  */
-
-/**
- * Calculates a relative time string (e.g., "11 years ago")
- * @param {Date|number} date - Timestamp of the event.
- * @returns {string} - Relative age for display.
- */
-const timeSince = (date) => {
-  const seconds = Math.floor(
-    (new Date().valueOf() - (date instanceof Date ? date.valueOf() : date)) / 1000,
-  );
-
-  let interval = seconds / 31536000;
-  if (interval > 1) return Math.floor(interval) + ' years ago';
-  interval = seconds / 2592000;
-  if (interval > 1) return Math.floor(interval) + ' months ago';
-  interval = seconds / 86400;
-  if (interval > 1) return Math.floor(interval) + ' days ago';
-  interval = seconds / 3600;
-  if (interval > 1) return Math.floor(interval) + ' hours ago';
-  interval = seconds / 60;
-  if (interval > 1) return Math.floor(interval) + ' minutes ago';
-  return Math.floor(seconds) + ' seconds ago';
-};
 
 /**
  * Formats media size.
@@ -711,9 +689,7 @@ export const ImageViewer = ({
 
           // Anti-Spam Protection: If this trigger happens less than 2000ms after the last fetch started, lock it.
           if ((lastFetchTime.current ?? 0) > 0 && now - (lastFetchTime.current ?? 0) < 2000) {
-            logger.warn(
-              '⚠️ Security Lock: API request spam detected in recommendations. Infinite scroll paused.',
-            );
+            logger.warn(t('recommendationLock'));
             setIsRateLimited(true);
             setHasMoreRecs(false);
             return;
@@ -732,11 +708,11 @@ export const ImageViewer = ({
     return (
       <div className="container mt-5 fade-in">
         <button onClick={onClose} className="btn btn-secondary mb-4">
-          &laquo; Back
+          {t('goBack')}
         </button>
         <div className="alert alert-danger text-center shadow-sm">
-          <h4 className="alert-heading">User not found</h4>
-          <p>We couldn't retrieve the image. They might not exist or the API is unavailable.</p>
+          <h4 className="alert-heading">{t('imageMissing')}</h4>
+          <p>{t('imageUnavailable')}</p>
         </div>
       </div>
     );
@@ -859,7 +835,7 @@ export const ImageViewer = ({
    */
   const copyToClipboard = (text) => {
     navigator.clipboard.writeText(text);
-    alert('Copied to clipboard!');
+    alert(t('copied'));
   };
 
   /**
@@ -893,8 +869,8 @@ export const ImageViewer = ({
 
   const sources = image.sourceUrls ? image.sourceUrls : image.sourceUrl ? [image.sourceUrl] : [];
 
-  const bbcodeFull = `[img]${image.representations.full}[/img]\n[url=${image.booruUrl}/images/${image.id}]View on Booru[/url] - [url=${sources[0] || ''}]Original source[/url]`;
-  const bbcodeThumb = `[url=${image.booruUrl}/images/${image.id}][img]${image.representations.thumb}[/img][/url]\n[url=${image.booruUrl}/images/${image.id}]View on Booru[/url] - [url=${sources[0] || ''}]Original source[/url]`;
+  const bbcodeFull = `[img]${image.representations.full}[/img]\n[url=${image.booruUrl}/images/${image.id}]${t('viewOnBoard')}[/url] - [url=${sources[0] || ''}]${t('originalSource')}[/url]`;
+  const bbcodeThumb = `[url=${image.booruUrl}/images/${image.id}][img]${image.representations.thumb}[/img][/url]\n[url=${image.booruUrl}/images/${image.id}]${t('viewOnBoard')}[/url] - [url=${sources[0] || ''}]${t('originalSource')}[/url]`;
 
   const isFav = image.interaction === 'faved';
   const isUp = isFav || image.interaction === 'upVote';
@@ -924,18 +900,18 @@ export const ImageViewer = ({
             onClick={() => handleNavigation('prev')}
             className="btn-tool fw-bold px-3 py-1"
             disabled={isNavigating}
-            title="Previous (Left Arrow)"
+            title={t('previousArrow')}
           >
             &lt;
           </button>
-          <button onClick={onClose} className="btn-tool px-3 py-1 fw-bold" title="Back to Gallery">
-            Back
+          <button onClick={onClose} className="btn-tool px-3 py-1 fw-bold" title={t('backGallery')}>
+            {t('back')}
           </button>
           <button
             onClick={() => handleNavigation('next')}
             className="btn-tool fw-bold px-3 py-1"
             disabled={isNavigating}
-            title="Next (Right Arrow)"
+            title={t('nextArrow')}
           >
             &gt;
           </button>
@@ -950,7 +926,7 @@ export const ImageViewer = ({
                 color: '#fff',
               }}
               onClick={handleToggleFave}
-              title={localFavesEnabled ? 'Click to toggle Local Fave' : 'Favorites'}
+              title={localFavesEnabled ? t('toggleFavorite') : t('favorites')}
             >
               {faveText}
             </button>
@@ -989,20 +965,20 @@ export const ImageViewer = ({
             rel="noopener noreferrer"
             className="btn-tool"
           >
-            👁 View on Booru
+            {t('viewBoard')}
           </a>
           <button
             onClick={handleDownloadWithTags}
             rel="nofollow"
-            title="Download (tags in filename)"
+            title={t('downloadTags')}
             className="btn-tool"
           >
-            ⬇ Download
+            {t('download')}
           </button>
           <button
             onClick={handleDownload}
             rel="nofollow"
-            title="View (no tags in filename)"
+            title={t('viewNoTags')}
             className="btn-tool"
           >
             ⬇ DS
@@ -1012,7 +988,7 @@ export const ImageViewer = ({
 
       {/* Sub-info bar */}
       <div className="viewer-subinfo border-bottom" style={{ borderColor: 'var(--app-border)' }}>
-        Uploaded {timeSince(uploadDate)} by{' '}
+        {t('uploaded')} {timeSince(uploadDate)} {t('by')}{' '}
         <strong>
           {image.uploaderId ? (
             <ProfileLink
@@ -1031,8 +1007,8 @@ export const ImageViewer = ({
             <span className="px-2">{uploaderName}</span>
           )}
         </strong>{' '}
-        {image.width}x{image.height} {fileExtension.toUpperCase()} {formatBytes(image.size)} in{' '}
-        {new URL(image.booruUrl).hostname}
+        {image.width}x{image.height} {fileExtension.toUpperCase()} {formatBytes(image.size)}{' '}
+        {t('in')} {new URL(image.booruUrl).hostname}
       </div>
 
       {/* Image Area */}
@@ -1071,9 +1047,9 @@ export const ImageViewer = ({
             <div role="status" className="d-flex align-items-center gap-2 text-white">
               <span className="spinner-border text-primary" aria-hidden="true" />
               {zoomPlaceholder ? (
-                'Loading new image size…'
+                t('loadingSize')
               ) : (
-                <span className="visually-hidden">Loading…</span>
+                <span className="visually-hidden">{t('loadingMedia')}</span>
               )}
             </div>
           </div>
@@ -1124,10 +1100,11 @@ export const ImageViewer = ({
             className="position-absolute top-0 start-0 w-100 h-100 d-flex justify-content-center align-items-center"
             style={{ backgroundColor: 'rgba(0,0,0,0.4)', cursor: 'pointer', zIndex: 10 }}
             onClick={() => setRevealed(true)}
-            title="Click to reveal spoiler"
+            title={t('revealSpoiler')}
           >
             <span className="badge bg-danger fs-6 fw-bold shadow-sm">
-              <i className="bi bi-eye-slash me-1"></i>Spoiler
+              <i className="bi bi-eye-slash me-1"></i>
+              {t('spoiler')}
             </span>
           </div>
         )}
@@ -1155,8 +1132,8 @@ export const ImageViewer = ({
                 <div className="mb-2 fs-3">
                   <i className="bi bi-mouse3"></i>
                 </div>
-                <div>Extra details are paused during quick navigation.</div>
-                <div className="small fw-normal mt-1">Scroll to load comments and tags!</div>
+                <div>{t('paused')}</div>
+                <div className="small fw-normal mt-1">{t('scrollDetails')}</div>
               </div>
             )}
 
@@ -1164,7 +1141,7 @@ export const ImageViewer = ({
               <>
                 {/* Description Panel */}
                 <div className="philo-panel">
-                  <div className="philo-panel-header">📄 Description</div>
+                  <div className="philo-panel-header">{t('description')}</div>
                   <div className="philo-panel-body text-muted p-2">
                     {image.description ? (
                       <CommentBody
@@ -1177,7 +1154,7 @@ export const ImageViewer = ({
                         setIsLoading={setIsLoading}
                       />
                     ) : (
-                      <i>No description provided.</i>
+                      <i>{t('noDescription')}</i>
                     )}
                   </div>
                 </div>
@@ -1185,14 +1162,15 @@ export const ImageViewer = ({
                 {/* Tags Panel */}
                 <div className="philo-panel">
                   <div className="philo-panel-header">
-                    🏷️ Tags{' '}
+                    {t('tags')}{' '}
                     <a
                       className="text-muted ms-auto fw-normal text-sm"
                       href={`${image.booruUrl}/images/${image.id}/tag_changes`}
                       target="_blank"
                       rel="noopener noreferrer"
                     >
-                      History ({image.tags?.length || 0} tags)
+                      {t('history')}
+                      {image.tags?.length || 0} {t('tagsSuffix')}
                     </a>
                   </div>
                   <div className="philo-panel-body p-2">
@@ -1203,7 +1181,7 @@ export const ImageViewer = ({
                           className={`philo-tag ${getTagClass(tag)}`}
                           style={{ cursor: 'pointer' }}
                           onClick={() => onSearch(tag)}
-                          title={`Search for ${tag}`}
+                          title={t('searchTag', { tag: tag })}
                         >
                           <span className={'philo-tag-name'}>{tag}</span>
                         </div>
@@ -1214,7 +1192,7 @@ export const ImageViewer = ({
 
                 {/* Source Panel */}
                 <div className="philo-panel">
-                  <div className="philo-panel-header">🔗 Sources</div>
+                  <div className="philo-panel-header">{t('sources')}</div>
                   <div className="philo-panel-body p-2">
                     {sources.length > 0 ? (
                       sources.map((sourceUrl, i) => (
@@ -1229,7 +1207,7 @@ export const ImageViewer = ({
                         </a>
                       ))
                     ) : (
-                      <i className="text-muted">No source provided.</i>
+                      <i className="text-muted">{t('noSource')}</i>
                     )}
                   </div>
                 </div>
@@ -1242,13 +1220,13 @@ export const ImageViewer = ({
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    ⚠️ Report
+                    {t('report')}
                   </a>
                   <button
                     className={`btn btn-sm fw-bold px-3 ${showShare ? 'btn-primary' : 'btn-secondary'}`}
                     onClick={() => setShowShare(!showShare)}
                   >
-                    ➡️ Share
+                    {t('share')}
                   </button>
                 </div>
 
@@ -1258,7 +1236,7 @@ export const ImageViewer = ({
                     <div className="philo-panel-body p-2">
                       <div className="mb-3 d-flex align-items-center">
                         <label className="fw-bold me-2" style={{ width: '120px' }}>
-                          Small thumbnail
+                          {t('smallThumb')}
                         </label>
                         <input
                           type="text"
@@ -1270,12 +1248,12 @@ export const ImageViewer = ({
                           className="btn btn-sm btn-outline-secondary"
                           onClick={() => copyToClipboard(`>>${image.id}s`)}
                         >
-                          📋 Copy
+                          {t('copyButton')}
                         </button>
                       </div>
                       <div className="mb-3 d-flex align-items-center">
                         <label className="fw-bold me-2" style={{ width: '120px' }}>
-                          Thumbnail
+                          {t('thumbnail')}
                         </label>
                         <input
                           type="text"
@@ -1287,7 +1265,7 @@ export const ImageViewer = ({
                           className="btn btn-sm btn-outline-secondary"
                           onClick={() => copyToClipboard(`>>${image.id}t`)}
                         >
-                          📋 Copy
+                          {t('copyButton')}
                         </button>
                       </div>
                       <div
@@ -1295,7 +1273,7 @@ export const ImageViewer = ({
                         style={{ borderColor: '#333' }}
                       >
                         <label className="fw-bold me-2" style={{ width: '120px' }}>
-                          Preview
+                          {t('preview')}
                         </label>
                         <input
                           type="text"
@@ -1307,19 +1285,19 @@ export const ImageViewer = ({
                           className="btn btn-sm btn-outline-secondary"
                           onClick={() => copyToClipboard(`>>${image.id}p`)}
                         >
-                          📋 Copy
+                          {t('copyButton')}
                         </button>
                       </div>
 
                       <h6 className="fw-normal mb-3">BBCode</h6>
                       <div className="mb-3">
                         <div className="d-flex justify-content-between mb-1">
-                          <label className="fw-bold fs-6">Full size BBCode</label>
+                          <label className="fw-bold fs-6">{t('fullCode')}</label>
                           <button
                             className="btn btn-sm btn-link text-decoration-none text-muted p-0"
                             onClick={() => copyToClipboard(bbcodeFull)}
                           >
-                            📋 Copy
+                            {t('copyButton')}
                           </button>
                         </div>
                         <textarea
@@ -1331,12 +1309,12 @@ export const ImageViewer = ({
                       </div>
                       <div className="mb-2">
                         <div className="d-flex justify-content-between mb-1">
-                          <label className="fw-bold fs-6">Thumbnailed BBCode</label>
+                          <label className="fw-bold fs-6">{t('thumbCode')}</label>
                           <button
                             className="btn btn-sm btn-link text-decoration-none text-muted p-0"
                             onClick={() => copyToClipboard(bbcodeThumb)}
                           >
-                            📋 Copy
+                            {t('copyButton')}
                           </button>
                         </div>
                         <textarea
@@ -1355,12 +1333,14 @@ export const ImageViewer = ({
                   className="d-flex align-items-center mb-3 border-bottom pb-2"
                   style={{ borderColor: 'var(--app-border)' }}
                 >
-                  <h5 className="fw-bold mb-0 me-3">{comments.length} comments posted</h5>
+                  <h5 className="fw-bold mb-0 me-3">
+                    {comments.length} {t('postedComments')}
+                  </h5>
                   <button
                     className="btn btn-sm btn-outline-secondary"
                     onClick={() => setRefreshTrigger((prev) => prev + 1)}
                   >
-                    🔄 Refresh
+                    {t('refresh')}
                   </button>
                 </div>
 
@@ -1369,7 +1349,7 @@ export const ImageViewer = ({
                     <div className="spinner-border text-primary" role="status"></div>
                   </div>
                 ) : comments.length === 0 ? (
-                  <div className="text-center">No comments yet.</div>
+                  <div className="text-center">{t('emptyComments')}</div>
                 ) : (
                   <div className="d-flex flex-column gap-3">
                     {comments.map((comment) => (
@@ -1419,7 +1399,7 @@ export const ImageViewer = ({
                                   {comment.author}
                                 </ProfileLink>
                               ) : (
-                                (comment.author ?? 'Anonymous')
+                                (comment.author ?? t('anonymous'))
                               )}
                             </span>
                           </div>
@@ -1439,7 +1419,7 @@ export const ImageViewer = ({
                             style={{ fontSize: '0.75rem' }}
                           >
                             <div>
-                              Posted {timeSince(comment.createdAt)}
+                              {t('posted')} {timeSince(comment.createdAt)}
                               <br />
                               <a
                                 href={`${image.booruUrl}/images/${image.id}/comments/${comment.id}/reports/new`}
@@ -1447,7 +1427,7 @@ export const ImageViewer = ({
                                 rel="noopener noreferrer"
                                 className="text-muted text-decoration-none"
                               >
-                                ⚑ Report
+                                {t('reportComment')}
                               </a>
                             </div>
                             <div className="d-flex align-items-end gap-2">
@@ -1457,7 +1437,7 @@ export const ImageViewer = ({
                                 rel="noopener noreferrer"
                                 className="text-muted text-decoration-none"
                               >
-                                🔗 Link
+                                {t('link')}
                               </a>
                             </div>
                           </div>
@@ -1477,7 +1457,7 @@ export const ImageViewer = ({
                 className="fw-bold mb-0 border-bottom pb-2"
                 style={{ borderColor: 'var(--app-border)' }}
               >
-                You may also like...
+                {t('similar')}
               </h5>
 
               {!isInteractionReady ? (
@@ -1485,7 +1465,7 @@ export const ImageViewer = ({
                   className="text-muted text-center p-3 border rounded border-dashed"
                   style={{ borderColor: 'var(--app-border)' }}
                 >
-                  Waiting for interaction...
+                  {t('waitingAction')}
                 </div>
               ) : isLoadingRecs && recommendations.length === 0 ? (
                 <div className="text-center py-5">
@@ -1497,14 +1477,14 @@ export const ImageViewer = ({
                     className="text-muted text-center p-3 border rounded border-dashed"
                     style={{ borderColor: 'var(--app-border)' }}
                   >
-                    No similar recommendations found right now.
+                    {t('noRecommendations')}
                   </div>
                   {/* Fix 2: Button to try to search again by image new tags from the original image */}
                   <button
                     className="btn btn-sm btn-outline-primary fw-bold"
                     onClick={handleRetryRecs}
                   >
-                    🔄 Try Again
+                    {t('retryRecommendations')}
                   </button>
                 </div>
               ) : (
@@ -1529,12 +1509,10 @@ export const ImageViewer = ({
                 >
                   <div className="d-flex flex-column text-center">
                     <h6 className="fw-bold text-danger mb-2">
-                      <i className="fa-solid fa-shield-halved me-2"></i>Security Lock
+                      <i className="fa-solid fa-shield-halved me-2"></i>
+                      {t('securityLock')}
                     </h6>
-                    <span className="small fw-semibold text-muted">
-                      Auto-load disabled to prevent API spam. Your screen resolution triggered the
-                      anti-spam protection.
-                    </span>
+                    <span className="small fw-semibold text-muted">{t('autoLoadDisabled')}</span>
                   </div>
                 </div>
               )}
@@ -1551,7 +1529,7 @@ export const ImageViewer = ({
                         role="status"
                       ></div>
                     ) : (
-                      <span className="text-muted small fw-semibold">Scroll for more...</span>
+                      <span className="text-muted small fw-semibold">{t('scrollMore')}</span>
                     )}
                   </div>
                 )}

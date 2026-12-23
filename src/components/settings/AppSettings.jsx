@@ -1,3 +1,4 @@
+import { useLanguage, languages } from '../../i18n.js';
 import { getImageMemory, saveImageMemory, imageLimits } from '../../services/imageMemory.js';
 import { useState, useEffect, useRef } from 'react';
 import { alert, confirm } from 'tiny-essentials/webTemplates/bootstrap/5.3/html/BootstrapDialogs';
@@ -28,6 +29,7 @@ export const AppSettings = ({
   setMaxItemsLimit,
   isLoading,
 }) => {
+  const { t, preference, locale, setLanguage } = useLanguage();
   /**
    * Refresh preference.
    * @type {UseStateTemplate<boolean>} - Whether automatic updates are enabled.
@@ -227,7 +229,7 @@ export const AppSettings = ({
       const faves = await exportLocalFaves();
 
       if (!faves || faves.length === 0) {
-        alert('You have no Local Favorites to export.');
+        alert(t('noExport'));
         setIsProcessingFaves(false);
         return;
       }
@@ -241,7 +243,7 @@ export const AppSettings = ({
       URL.revokeObjectURL(url);
     } catch (err) {
       logger.error(err);
-      alert('An error occurred while exporting Local Favorites.');
+      alert(t('exportError'));
     } finally {
       setIsProcessingFaves(false);
     }
@@ -263,18 +265,18 @@ export const AppSettings = ({
         const json = JSON.parse(typeof e.target?.result === 'string' ? e.target.result : '');
 
         if (!Array.isArray(json)) {
-          alert('Invalid JSON format. Expected an array of favorite images.');
+          alert(t('invalidFavorites'));
           return;
         }
 
         const successCount = await importLocalFaves(json);
-        await alert(`Successfully imported ${successCount} Local Favorites!`);
+        await alert(t('importedFavorites', { count: successCount }));
 
         // Reload the page to update the application status.
         location.reload();
       } catch (err) {
         logger.error(err);
-        alert('Invalid JSON file format or error during import.');
+        alert(t('importError'));
       } finally {
         setIsProcessingFaves(false);
         if (fileInputRef.current) fileInputRef.current.value = '';
@@ -291,20 +293,16 @@ export const AppSettings = ({
     if (isProcessingFaves) return;
 
     // Confirmation alert using confirm
-    if (
-      await confirm(
-        'Are you SURE you want to delete ALL your Local Favorites? This action cannot be undone unless you have a backup!',
-      )
-    ) {
+    if (await confirm(t('resetPrompt'))) {
       setIsProcessingFaves(true);
       try {
         await clearLocalFaves();
-        await alert('All Local Favorites have been successfully deleted.');
+        await alert(t('resetSuccess'));
         // Reload the page to clear the UI.
         location.reload();
       } catch (err) {
         logger.error(err);
-        alert('Failed to reset Local Favorites.');
+        alert(t('resetError'));
       } finally {
         setIsProcessingFaves(false);
       }
@@ -318,10 +316,30 @@ export const AppSettings = ({
   return (
     <div className="fade-in pt-3">
       <div className="card no-anim">
-        <div className="card-header fw-bold">App & Storage Settings</div>
+        <div className="card-header fw-bold">{t('appStorageSettings')}</div>
         <div className="card-body">
           <div className="mb-3">
-            <label className="form-label">Maximum Cached Items</label>
+            <label className="form-label" htmlFor="appLanguage">
+              {t('language')}
+            </label>
+            <select
+              className="form-select"
+              id="appLanguage"
+              value={preference}
+              onChange={(event) => setLanguage(event.target.value)}
+            >
+              <option value="auto">
+                {t('automatic')} — {locale}
+              </option>
+              {languages.map((code) => (
+                <option key={code} value={code} lang={code}>
+                  {new Intl.DisplayNames([code], { type: 'language' }).of(code)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="mb-3">
+            <label className="form-label">{t('maximumCachedItems')}</label>
             <input
               type="number"
               className="form-control"
@@ -330,7 +348,7 @@ export const AppSettings = ({
               disabled={isLoading || isRequestingStorage || isPersistent}
               step="1000"
             />
-            <small className="text-muted">Ignored when automatic cache cleanup is disabled.</small>
+            <small className="text-muted">{t('cacheLimitHelp')}</small>
           </div>
           <div className="form-check form-switch mb-2">
             <input
@@ -343,7 +361,7 @@ export const AppSettings = ({
               disabled={isLoading || isRequestingStorage}
             />
             <label className="form-check-label" htmlFor="persistSwitch">
-              Skip automatic cache cleanup (requires persistent storage)
+              {t('skipCleanup')}
             </label>
           </div>
           <fieldset className="mt-3 pt-3 border-top">
@@ -357,13 +375,10 @@ export const AppSettings = ({
                 onChange={(event) => updateMemory({ enabled: event.target.checked })}
               />
               <label className="form-check-label fw-semibold" htmlFor="imageMemory">
-                Keep images in memory
+                {t('keepImagesInMemory')}
               </label>
             </div>
-            <small className="text-muted">
-              Each tab reuses recently viewed images until either limit is reached. Visible images
-              stay loaded. Decoding and playback can use extra memory.
-            </small>
+            <small className="text-muted">{t('imageMemoryHelp')}</small>
             {
               /**
                * Memory controls.
@@ -373,7 +388,8 @@ export const AppSettings = ({
                 return (
                   <div className="mt-2" key={field}>
                     <label htmlFor={'imageMemory-' + field}>
-                      {limit.label} ({limit.min}–{limit.max}) · <strong>{memory[field]}</strong>
+                      {t(field === 'count' ? 'maxImages' : 'maxSize')} ({limit.min}–{limit.max}) ·{' '}
+                      <strong>{memory[field]}</strong>
                     </label>
                     <input
                       type="range"
@@ -404,12 +420,12 @@ export const AppSettings = ({
               }}
             />
             <label className="form-check-label fw-semibold" htmlFor="galleryHoverSwitch">
-              Show tags and uploader on gallery hover
+              {t('galleryHover')}
             </label>
           </div>
           <div className="mt-2" style={{ maxWidth: '22rem' }}>
             <label className="form-label mb-0" htmlFor="galleryHoverDelay">
-              Hover delay ({(hoverDelay / 1000).toFixed(1)} s)
+              {t('hoverDelay')} ({(hoverDelay / 1000).toFixed(1)} s)
             </label>
             <input
               className="form-range"
@@ -447,7 +463,7 @@ export const AppSettings = ({
               className="form-check-label fw-semibold text-primary"
               htmlFor="inAppViewerSwitch"
             >
-              Enable In-App Image Viewer (Opens images within the app instead of new tabs)
+              {t('enableInAppImageViewer')}
             </label>
           </div>
           <div className="form-check form-switch mt-2">
@@ -467,7 +483,7 @@ export const AppSettings = ({
               className="form-check-label fw-semibold text-primary"
               htmlFor="inAppProfileViewerSwitch"
             >
-              Enable In-App Profile Viewer (Opens user profiles within the app)
+              {t('enableInAppProfileViewer')}
             </label>
           </div>
           <div className="form-check form-switch my-3">
@@ -479,12 +495,9 @@ export const AppSettings = ({
               onChange={handleToggleAutoRefresh}
             />
             <label className="form-check-label fw-bold" htmlFor="autoRefreshToggle">
-              Enable Auto-Refresh on Inactivity
+              {t('autoRefresh')}
             </label>
-            <div className="form-text text-muted small">
-              If enabled, the app will automatically fetch new images when you return to the tab
-              after 60 seconds of inactivity.
-            </div>
+            <div className="form-text text-muted small">{t('autoRefreshHelp')}</div>
           </div>
           <div className="form-check form-switch mb-4">
             <input
@@ -499,17 +512,17 @@ export const AppSettings = ({
               htmlFor="videoModeCheck"
               style={{ color: 'var(--app-text)' }}
             >
-              Video Mode (Beta)
+              {t('videoMode')}
             </label>
             <div className="form-text" style={{ color: 'var(--app-text)' }}>
-              Appends the "video" tag to force video recommendations (Requires a page restart).
+              {t('videoModeHelp')}
             </div>
           </div>
         </div>
       </div>
 
       <div className="card no-anim mt-4">
-        <div className="card-header fw-bold">Video Player Settings</div>
+        <div className="card-header fw-bold">{t('videoPlayerSettings')}</div>
         <div className="card-body">
           <div className="form-check form-switch mb-2">
             <input
@@ -523,7 +536,7 @@ export const AppSettings = ({
               }
             />
             <label className="form-check-label fw-semibold" htmlFor="plyrAutoplaySwitch">
-              Autoplay videos
+              {t('autoplayVideos')}
             </label>
           </div>
           <div className="form-check form-switch mb-2">
@@ -538,7 +551,7 @@ export const AppSettings = ({
               }
             />
             <label className="form-check-label fw-semibold" htmlFor="plyrMutedSwitch">
-              Start muted
+              {t('startMuted')}
             </label>
           </div>
           <div className="form-check form-switch mb-2">
@@ -553,7 +566,7 @@ export const AppSettings = ({
               }
             />
             <label className="form-check-label fw-semibold" htmlFor="plyrLoopSwitch">
-              Loop videos
+              {t('loopVideos')}
             </label>
           </div>
           <div className="form-check form-switch mb-2">
@@ -572,7 +585,7 @@ export const AppSettings = ({
               }
             />
             <label className="form-check-label fw-semibold" htmlFor="plyrHideControlsSwitch">
-              Hide controls automatically
+              {t('hideControls')}
             </label>
           </div>
           <div
@@ -593,14 +606,14 @@ export const AppSettings = ({
               className="form-check-label fw-semibold text-primary"
               htmlFor="plyrStorageSwitch"
             >
-              Enable Player Local Storage (Remembers volume and player settings)
+              {t('enablePlayerLocalStorage')}
             </label>
           </div>
         </div>
       </div>
 
       <div className="card no-anim mt-4">
-        <div className="card-header fw-bold">Local Favorites Management</div>
+        <div className="card-header fw-bold">{t('localFavoritesManagement')}</div>
         <div className="card-body">
           <div className={`form-check form-switch${localFavesEnabled ? ' mb-4' : ''}`}>
             <input
@@ -611,12 +624,9 @@ export const AppSettings = ({
               onChange={handleToggleLocalFaves}
             />
             <label className="form-check-label fw-bold text-info" htmlFor="localFavesToggle">
-              Enable Local Favorites
+              {t('enableLocalFavorites')}
             </label>
-            <div className="form-text text-muted small">
-              Allows you to fav images directly to your browser's local storage. Great for anonymous
-              accounts!
-            </div>
+            <div className="form-text text-muted small">{t('localFavoritesHelp')}</div>
           </div>
 
           {localFavesEnabled && (
@@ -639,7 +649,8 @@ export const AppSettings = ({
                   onClick={handleExportLocalFaves}
                   disabled={isProcessingFaves}
                 >
-                  <i className="fa-solid fa-file-export me-2"></i>Export JSON
+                  <i className="fa-solid fa-file-export me-2"></i>
+                  {t('exportJSON')}
                 </button>
 
                 <button
@@ -647,7 +658,8 @@ export const AppSettings = ({
                   onClick={() => fileInputRef.current?.click()}
                   disabled={isProcessingFaves}
                 >
-                  <i className="fa-solid fa-file-import me-2"></i>Import JSON
+                  <i className="fa-solid fa-file-import me-2"></i>
+                  {t('importJSON')}
                 </button>
 
                 <div className="ms-auto">
@@ -656,7 +668,8 @@ export const AppSettings = ({
                     onClick={handleResetLocalFaves}
                     disabled={isProcessingFaves}
                   >
-                    <i className="fa-solid fa-trash me-2"></i>Reset All
+                    <i className="fa-solid fa-trash me-2"></i>
+                    {t('resetAll')}
                   </button>
                 </div>
               </div>
@@ -664,7 +677,7 @@ export const AppSettings = ({
               {isProcessingFaves && (
                 <div className="text-center text-primary mt-2">
                   <div className="spinner-border spinner-border-sm me-2" role="status"></div>
-                  <span className="fw-bold small">Processing... Please wait.</span>
+                  <span className="fw-bold small">{t('processing')}</span>
                 </div>
               )}
             </div>

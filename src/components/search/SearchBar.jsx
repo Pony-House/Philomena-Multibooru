@@ -1,3 +1,4 @@
+import { t } from '../../i18n.js';
 import { useState, useEffect } from 'react';
 import { alert } from 'tiny-essentials/webTemplates/bootstrap/5.3/html/BootstrapDialogs';
 
@@ -42,9 +43,7 @@ export const SearchBar = ({ onSearchSubmit, initialQuery, initialMode, isLoading
       const hasSeenAlert = localStorage.getItem('app_localFavAlertSeen');
 
       if (!hasSeenAlert) {
-        alert(
-          "Philomena's complex query syntax (like AND/OR/NOT) may not work identically in the local database search.",
-        );
+        alert(t('localSyntax'));
         localStorage.setItem('app_localFavAlertSeen', 'true');
       }
     }
@@ -74,21 +73,21 @@ export const SearchBar = ({ onSearchSubmit, initialQuery, initialMode, isLoading
             disabled={isLoading}
           >
             <option value="api">API</option>
-            <option value="local_fav">Local Faves</option>
+            <option value="local_fav">{t('localFaves')}</option>
           </select>
         )}
 
         <input
           type="search"
           className="form-control form-control-sm me-2 bg-dark text-light border-secondary"
-          placeholder="Search tags (e.g., safe, pony)..."
+          placeholder={t('searchPlaceholder')}
           value={inputValue}
           onChange={(e) => setInputValue(e.target.value)}
           disabled={isLoading}
         />
 
         <button type="submit" className="btn btn-primary btn-sm px-3 fw-bold" disabled={isLoading}>
-          Search
+          {t('search')}
         </button>
       </form>
     </div>

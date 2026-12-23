@@ -1,3 +1,4 @@
+import { useLanguage } from './i18n.js';
 import { ManagedImage } from './components/utils/ManagedImage.jsx';
 import { useEffect, useState, useRef } from 'react';
 import TinySimpleDice from 'tiny-essentials/libs/math/TinySimpleDice';
@@ -86,6 +87,7 @@ const scrollUp = () => window.scrollTo({ top: 0, behavior: 'smooth' });
  * The main application component.
  */
 const App = () => {
+  const { t, locale } = useLanguage();
   /**
    * Startup gate.
    * @type {UseStateTemplate<boolean>} - Whether the database and worker are ready.
@@ -319,33 +321,32 @@ const App = () => {
   // Synchronizes document <title> with the active view
   useEffect(() => {
     const baseTitle = 'Philomena Multi-Booru';
-    let description = 'Run philomena multibooru instances in a single page.';
+    let description = t('siteDescription');
     let img = `${location.origin}/img/repository-open-graph-template.jpg`;
 
     if (is404) {
-      document.title = `Page Not Found - ${baseTitle}`;
-      description =
-        'The URL you requested does not exist or it belongs to a Booru account that is not currently connected in your settings.';
+      document.title = t('notFoundTitle', { title: baseTitle });
+      description = t('missingRoute');
     } else if (showSettings) {
-      document.title = `Settings - ${baseTitle}`;
-      description = 'The settings page.';
+      document.title = t('settingsTitle', { title: baseTitle });
+      description = t('settingsDescription');
     } else if (showNotifications) {
-      document.title = `Notifications Mode - ${baseTitle}`;
-      description = 'The notifications page.';
+      document.title = t('notificationsTitle', { title: baseTitle });
+      description = t('notificationsDescription');
     } else if (viewingProfile) {
-      document.title = `${viewingProfile.username}'s Profile - ${baseTitle}`;
+      document.title = t('profileTitle', { user: viewingProfile.username, title: baseTitle });
       // if (viewingProfile.avatarUrl) img = viewingProfile.avatarUrl;
     } else if (viewingImage) {
       const tagSnippet =
         viewingImage.tags && viewingImage.tags.length > 0
           ? ` - ${viewingImage.tags.join(', ')}`
           : '';
-      document.title = `Image #${viewingImage.id}${tagSnippet} - ${baseTitle}`;
-      description = `The image page of ${viewingImage.uploader}.`;
+      document.title = t('imageTitle', { id: viewingImage.id, tags: tagSnippet, title: baseTitle });
+      description = t('imageDescription', { user: viewingImage.uploader });
       if (viewingImage.representations.thumb) img = viewingImage.representations.thumb;
     } else if (!isHomepage && searchQuery && searchQuery !== geString) {
-      document.title = `Search: ${searchQuery} - ${baseTitle}`;
-      description = `The search page.`;
+      document.title = t('searchTitle', { query: searchQuery, title: baseTitle });
+      description = t('searchDescription');
     } else {
       document.title = baseTitle;
     }
@@ -357,6 +358,7 @@ const App = () => {
       image: img,
     });
   }, [
+    locale,
     showSettings,
     showNotifications,
     viewingProfile,
@@ -1185,9 +1187,7 @@ const App = () => {
         ) {
           const now = Date.now();
           if (lastGalleryFetchTime.current > 0 && now - lastGalleryFetchTime.current < 2000) {
-            logger.warn(
-              '⚠️ Security Lock: API request spam detected in gallery. Infinite scroll paused.',
-            );
+            logger.warn(t('galleryLock'));
             setGalleryRateLimited(true);
             return;
           }
@@ -1289,7 +1289,7 @@ const App = () => {
             return;
           }
         } else {
-          alert('There are no images in the current query to navigate to.');
+          alert(t('emptyQuery'));
           return;
         }
       } catch (e) {
@@ -1361,7 +1361,7 @@ const App = () => {
           logger.error(e);
         }
       } else {
-        alert('There are no more images to display in this direction.');
+        alert(t('noMoreImages'));
       }
     } else if (direction === 'prev') {
       if (idx > 0) {
@@ -1426,7 +1426,7 @@ const App = () => {
           logger.error(e);
         }
       } else {
-        alert('There are no more images to display in this direction.');
+        alert(t('noMoreImages'));
       }
     }
   };
@@ -1608,9 +1608,9 @@ const App = () => {
       >
         <div className="text-center">
           <div className="spinner-border text-primary" role="status">
-            <span className="visually-hidden">Loading page...</span>
+            <span className="visually-hidden">{t('loadingPage')}</span>
           </div>
-          <p className="mt-3 text-muted fw-semibold">Initializing session...</p>
+          <p className="mt-3 text-muted fw-semibold">{t('initializing')}</p>
         </div>
       </div>
     );
@@ -1687,7 +1687,7 @@ const App = () => {
             className="navbar-brand mb-0 fw-bold d-flex align-items-center text-decoration-none"
             style={{ color: 'var(--app-navbar-text)' }}
           >
-            <ManagedImage src="/icon/512.png" alt="Logo" className="app-logo" />
+            <ManagedImage src="/icon/512.png" alt={t('logo')} className="app-logo" />
             Philomena Multi-Booru
           </a>
 
@@ -1712,14 +1712,14 @@ const App = () => {
               style={{ borderColor: 'var(--app-border)' }}
             >
               <h5 className="offcanvas-title fw-bold" style={{ color: 'var(--app-navbar-text)' }}>
-                Menu
+                {t('menu')}
               </h5>
               <button
                 type="button"
                 className="btn-close"
                 style={{ filter: 'invert(1)' }}
                 data-bs-dismiss="offcanvas"
-                aria-label="Close"
+                aria-label={t('close')}
               ></button>
             </div>
 
@@ -1761,10 +1761,10 @@ const App = () => {
                         role="status"
                         aria-hidden="true"
                       ></span>
-                      Rolling...
+                      {t('rolling')}
                     </>
                   ) : (
-                    '🎲 Random'
+                    t('random')
                   )}
                 </button>
 
@@ -1783,7 +1783,7 @@ const App = () => {
                     data-bs-auto-close={!is404 ? 'outside' : null}
                   >
                     <span className="fw-bold">
-                      Boorus ({visibleBoorus.length}/{connectedAccounts?.length || 0})
+                      {t('boorus')} ({visibleBoorus.length}/{connectedAccounts?.length || 0})
                     </span>
                     <i className="bi bi-chevron-down"></i>
                   </button>
@@ -1804,7 +1804,7 @@ const App = () => {
                             applyBooruChanges(allAccounts);
                           }}
                         >
-                          Select All
+                          {t('selectAll')}
                         </button>
                       </li>
                       <li>
@@ -1815,7 +1815,7 @@ const App = () => {
                             applyBooruChanges([]);
                           }}
                         >
-                          Deselect All
+                          {t('deselectAll')}
                         </button>
                       </li>
                       <li>
@@ -1861,7 +1861,7 @@ const App = () => {
                               target="_blank"
                               rel="noopener noreferrer"
                               className="text-decoration-none d-flex align-items-center px-1"
-                              title={`Visit ${booruHostname}`}
+                              title={t('visit', { host: booruHostname })}
                               onClick={(e) => e.stopPropagation()}
                             >
                               <i
@@ -1892,10 +1892,10 @@ const App = () => {
                   }}
                 >
                   {showNotifications ? (
-                    'Back to Page'
+                    t('backToPage')
                   ) : (
                     <>
-                      <i className="fa-solid fa-bell"></i> <span> Notifications</span>
+                      <i className="fa-solid fa-bell"></i> <span> {t('notifications')}</span>
                     </>
                   )}
                 </button>
@@ -1915,7 +1915,7 @@ const App = () => {
                     else backPage();
                   }}
                 >
-                  {showSettings ? 'Back to Page' : 'Settings'}
+                  {showSettings ? t('backToPage') : t('settings')}
                 </button>
               </div>
             </div>
@@ -1958,7 +1958,7 @@ const App = () => {
           {!isDbReady ? (
             <div className="text-center mt-5">
               <div className="spinner-border text-primary" role="status">
-                <span className="visually-hidden">Loading database...</span>
+                <span className="visually-hidden">{t('loadingDatabase')}</span>
               </div>
             </div>
           ) : connectedAccounts && connectedAccounts.length === 0 ? (
@@ -1982,7 +1982,7 @@ const App = () => {
                           className="card-header fw-bold d-flex justify-content-between"
                           style={{ borderColor: 'var(--app-border)' }}
                         >
-                          <span>Featured Image</span>
+                          <span>{t('featured')}</span>
                         </div>
                         <Image
                           className="rounded-0"
@@ -1995,7 +1995,7 @@ const App = () => {
                     {/* Trending Images */}
                     <div className="card shadow-sm border-0 mb-4">
                       <div className="card-header fw-bold d-flex justify-content-between align-items-center">
-                        <span>Trending Images</span>
+                        <span>{t('trending')}</span>
                         <a
                           href={`/search?q=first_seen_at.gt%3A3+days+ago&sf=wilson_score`}
                           target="_blank"
@@ -2010,7 +2010,7 @@ const App = () => {
                           }
                           className="btn btn-link text-white text-decoration-none small p-0 align-baseline"
                         >
-                          View all
+                          {t('viewAll')}
                         </a>
                       </div>
                       <div className="card-body p-3">
@@ -2033,7 +2033,7 @@ const App = () => {
                             borderBottomWidth: '2px',
                           }}
                         >
-                          <span className="mb-2 mb-sm-0">Links:</span>
+                          <span className="mb-2 mb-sm-0">{t('links')}</span>
                           <select
                             className="form-select form-select-sm w-auto py-0"
                             style={{
@@ -2066,7 +2066,7 @@ const App = () => {
                           rel="noopener noreferrer"
                           className="list-group-item list-group-item-action fw-semibold"
                         >
-                          🌟 All Time Top Scoring
+                          {t('topRated')}
                         </a>
                         <a
                           href={`${selectedLinkAccount.booruUrl}/comments`}
@@ -2074,7 +2074,7 @@ const App = () => {
                           rel="noopener noreferrer"
                           className="list-group-item list-group-item-action fw-semibold"
                         >
-                          💬 Recent Comments
+                          {t('recentLink')}
                         </a>
                         <a
                           href={`/search?q=first_seen_at.gt%3A3+days+ago&sf=comments&sd=desc`}
@@ -2090,7 +2090,7 @@ const App = () => {
                           }
                           className="list-group-item list-group-item-action fw-semibold"
                         >
-                          🔥 Most Commented-on
+                          {t('mostDiscussed')}
                         </a>
                       </div>
                     )}
@@ -2112,11 +2112,9 @@ const App = () => {
                   {isSearching ? (
                     <div className="text-center mt-5">
                       <div className="spinner-border text-primary" role="status">
-                        <span className="visually-hidden">Fetching from APIs...</span>
+                        <span className="visually-hidden">{t('fetching')}</span>
                       </div>
-                      <p className="mt-2 text-muted fw-semibold">
-                        Fetching latest images from connected boorus...
-                      </p>
+                      <p className="mt-2 text-muted fw-semibold">{t('fetchingLatest')}</p>
                     </div>
                   ) : (
                     <>
@@ -2132,14 +2130,14 @@ const App = () => {
                       )}
                       <center className="text-muted small fw-bold  mb-4">
                         {totalItems > 0 &&
-                          `Showing ${startItem} to ${endItem} of ${totalItems} items`}
+                          t('resultRange', { start: startItem, end: endItem, total: totalItems })}
                       </center>
 
                       {searchMode === 'api' && failedBoards.length > 0 && (
                         <div className="alert alert-warning" role="alert">
                           {failedBoards.map(({ hostname, message }, index) => (
                             <div key={`${hostname}-${index}`} className="mb-1">
-                              Could not load images from <strong>{hostname}</strong>.
+                              {t('loadFailed')} <strong>{hostname}</strong>.
                               <div className="fw-normal text-break">{message}</div>
                             </div>
                           ))}
@@ -2148,7 +2146,7 @@ const App = () => {
                             className="btn btn-sm btn-outline-secondary mt-2"
                             onClick={refreshHomepage}
                           >
-                            Retry
+                            {t('retry')}
                           </button>
                         </div>
                       )}
@@ -2179,18 +2177,18 @@ const App = () => {
                             >
                               <div className="d-flex flex-column text-center">
                                 <h6 className="fw-bold text-danger mb-2">
-                                  <i className="fa-solid fa-shield-halved me-2"></i>Security Lock
+                                  <i className="fa-solid fa-shield-halved me-2"></i>
+                                  {t('securityLock')}
                                 </h6>
                                 <span className="small fw-semibold text-muted">
-                                  Auto-load disabled to prevent API spam. Your screen resolution
-                                  triggered the anti-spam protection.
+                                  {t('autoLoadDisabled')}
                                 </span>
                               </div>
                             </div>
                           ) : currentPage < totalPages ? (
-                            <span className="text-muted small fw-semibold">Scroll for more...</span>
+                            <span className="text-muted small fw-semibold">{t('scrollMore')}</span>
                           ) : (
-                            <span className="text-muted small fw-semibold">End of results.</span>
+                            <span className="text-muted small fw-semibold">{t('resultsEnd')}</span>
                           )}
                         </div>
                       )}
@@ -2198,7 +2196,7 @@ const App = () => {
                       {/* Top Pagination and Info */}
                       <center className="text-muted small fw-bold  mt-4">
                         {totalItems > 0 &&
-                          `Showing ${startItem} to ${endItem} of ${totalItems} items`}
+                          t('resultRange', { start: startItem, end: endItem, total: totalItems })}
                       </center>
                       {!infinityScrollMode && currentImages.length > 0 && (
                         <PaginationBar

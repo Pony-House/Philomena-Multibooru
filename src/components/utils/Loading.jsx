@@ -1,3 +1,4 @@
+import { t } from '../../i18n.js';
 /**
  * A loading component.
  */
@@ -16,7 +17,7 @@ export const Loading = () => {
         style={{ width: '4rem', height: '4rem' }}
         role="status"
       >
-        <span className="visually-hidden">Loading...</span>
+        <span className="visually-hidden">{t('loading')}</span>
       </div>
     </div>
   );

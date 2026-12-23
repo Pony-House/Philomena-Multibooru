@@ -1,3 +1,4 @@
+import { t } from '../../i18n.js';
 import { ManagedImage } from '../utils/ManagedImage.jsx';
 /**
  * Displays the welcome panel.
@@ -52,23 +53,21 @@ export const Welcome = ({ onClick }) => {
         <ManagedImage
           src="/icon/icon.png"
           height={350}
-          alt="Magical icon"
+          alt={t('magicIcon')}
           className="magical-float"
           style={{ zIndex: 2, position: 'relative' }}
         />
       </div>
 
       <h1 className="display-5 fw-bold mb-3" style={{ color: 'var(--app-text)' }}>
-        Welcome to <span className="sparkle-text">Philomena Multi-Booru!</span> ✨
+        {t('welcome')} <span className="sparkle-text">Philomena Multi-Booru!</span> ✨
       </h1>
 
       <p
         className="lead mb-4 mx-auto"
         style={{ maxWidth: '650px', color: 'var(--app-text-muted)' }}
       >
-        Your unified gallery experience is almost ready! To start exploring a universe of art and
-        bringing multiple instances together, you just need to weave your first spell: connecting
-        your favorite Boorus.
+        {t('welcomeIntro')}
       </p>
 
       <div
@@ -80,15 +79,14 @@ export const Welcome = ({ onClick }) => {
         }}
       >
         <i className="bi bi-info-circle-fill text-primary me-2"></i>
-        <strong>It's empty here!</strong> Add at least one Philomena API account to unlock the
-        portal and start syncing data.
+        <strong>{t('emptyHome')}</strong> {t('connectFirst')}
       </div>
 
       <button
         className="btn btn-lg magical-button text-white fw-bold px-5 py-3 rounded-pill mt-2"
         onClick={onClick}
       >
-        <i className="bi bi-magic me-2"></i> Let the Magic Begin!
+        <i className="bi bi-magic me-2"></i> {t('begin')}
       </button>
     </div>
   );

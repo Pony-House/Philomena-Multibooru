@@ -8,6 +8,8 @@ Philomena Multi-Booru brings several Philomena-compatible image boards, such as 
 2. Leave the API key blank for anonymous access, or enter a key issued by that board to use features available to your account. Select **Save Account**.
 3. Repeat for other boards. Choose which active boards to include in the gallery, then enter a tag such as `landscape` in the search bar.
 
+In **Settings → App & Storage → Language**, the default **Automatic (browser)** follows your browser’s preferred languages in order. The interface supports English and Brazilian Portuguese. Browser preferences such as `en-GB` use English, and `pt-BR` or `pt` select Brazilian Portuguese. English is the fallback when no preference matches. Choosing either language manually saves the override in localStorage across tabs and visits. Select Automatic to clear it. Board content stays in its original language.
+
 Each board determines which content and account features its API makes available. If a search returns fewer results than expected, check the selected boards, filters and account permissions.
 
 ## Search and results

@@ -1,3 +1,4 @@
+import { t } from '../../i18n.js';
 import { ImageGallery } from '../image/ImageGallery.jsx';
 
 /**
@@ -31,7 +32,7 @@ export const WatchedImages = ({
           className="d-flex justify-content-between align-items-center mb-4 border-bottom pb-2"
           style={{ borderColor: 'var(--app-border)' }}
         >
-          <h3 className="mb-0">Watched Images</h3>
+          <h3 className="mb-0">{t('watchedImages')}</h3>
           <a
             href={`/search?q=my%3Awatched`}
             target="_blank"
@@ -39,7 +40,7 @@ export const WatchedImages = ({
             className="btn btn-outline-secondary btn-sm fw-bold"
             onClick={(e) => handleQuickLinkClick(e, 'my:watched', 'created_at', 'desc')}
           >
-            Browse Watched Images
+            {t('browseWatched')}
           </a>
         </div>
 

@@ -1,3 +1,4 @@
+import { t } from '../../i18n.js';
 import { useEffect, useState } from 'react';
 
 /**
@@ -57,7 +58,7 @@ export const PaginationBar = ({ currentPage, isHomepage, totalPages, onPageChang
           <button
             className="page-link"
             onClick={() => onPageChange(currentPage - 1)}
-            aria-label="Previous"
+            aria-label={t('previous')}
           >
             <span aria-hidden="true">&laquo;</span>
           </button>
@@ -82,7 +83,7 @@ export const PaginationBar = ({ currentPage, isHomepage, totalPages, onPageChang
           <button
             className="page-link"
             onClick={() => onPageChange(currentPage + 1)}
-            aria-label="Next"
+            aria-label={t('next')}
           >
             <span aria-hidden="true">&raquo;</span>
           </button>
@@ -93,7 +94,7 @@ export const PaginationBar = ({ currentPage, isHomepage, totalPages, onPageChang
         className="d-flex align-items-center mt-3 mt-md-0 p-1 rounded border"
         style={{ backgroundColor: 'var(--app-surface)', borderColor: 'var(--app-border)' }}
       >
-        <span className="text-muted mx-2 small fw-semibold">Page:</span>
+        <span className="text-muted mx-2 small fw-semibold">{t('page')}</span>
         <input
           type="number"
           className="form-control form-control-sm text-center page-jump-input"
@@ -106,7 +107,7 @@ export const PaginationBar = ({ currentPage, isHomepage, totalPages, onPageChang
         />
         <span className="text-muted mx-2 small fw-semibold">/ {totalPages}</span>
         <button className="btn btn-sm btn-secondary me-1" onClick={handleJump}>
-          Go
+          {t('go')}
         </button>
       </div>
     </div>
