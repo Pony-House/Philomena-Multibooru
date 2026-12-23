@@ -52,6 +52,8 @@ Replace `:host` with the configured board's hostname, without the URL scheme, an
 
 ## Deployment and source
 
+The [crawler rules](/robots.txt) allow the home page and public documentation. They ask crawlers to skip searches, settings, notifications and board-specific image and profile views. These rules do not restrict access to those URLs.
+
 Vite builds the React app and its service worker for static hosting. The routes above require JavaScript. The deployment provides no public search API of its own. This guide and the [documentation index](/llms.txt) are readable without running the app.
 
 The [source repository](https://github.com/JasminDreasond/Philomena-Multibooru) includes setup instructions, a [code map](https://github.com/JasminDreasond/Philomena-Multibooru/blob/HEAD/AGENTS.md), [release history](https://github.com/JasminDreasond/Philomena-Multibooru/tree/HEAD/changelog) and the GNU Affero General Public License v3. Repository changes may be newer than the deployed app.

@@ -1,7 +1,11 @@
 User-agent: *
-
-Disallow: /profiles/
-Disallow: /images/
-Disallow: /settings
-
 Allow: /
+
+# Views that depend on browser settings and selected boards
+Disallow: /settings
+Disallow: /notifications
+Disallow: /search
+
+# Board-specific image and profile routes
+Disallow: /*/images/
+Disallow: /*/profiles/
