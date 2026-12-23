@@ -1,3 +1,5 @@
+import { BoardResponseError } from './Philomena.js';
+import { t } from '../../i18n.js';
 /**
  * Utility function to validate arrays and their elements in API responses.
  * @param {any[]} item The array to check.
@@ -7,7 +9,7 @@
  */
 export const checkArray = (item, itemType) => {
   if (!Array.isArray(item) || !item.every((i) => typeof i === itemType)) {
-    throw new Error(`Data Validation Error: Expected an array of type "${itemType}".`);
+    throw new BoardResponseError(t('apiArray', { type: itemType }));
   }
   return item;
 };
@@ -21,9 +23,7 @@ export const checkArray = (item, itemType) => {
  */
 export const checkItem = (item, itemType) => {
   if (typeof item !== itemType) {
-    throw new Error(
-      `Data Validation Error: Expected item of type "${itemType}" but received "${typeof item}".`,
-    );
+    throw new BoardResponseError(t('apiItem', { expected: itemType, actual: typeof item }));
   }
   return item;
 };

@@ -1,6 +1,9 @@
 import { t } from '../../i18n.js';
 import { swManager } from '../../sw/browser/sw.mjs';
 
+/** Identify scan failures with messages already translated for display. */
+export class ScannerError extends Error {}
+
 /**
  * Hold both locks for the lifetime of the page's scan, even if the worker goes idle.
  * @param {string} query - Expression identifying competing scans.
@@ -17,7 +20,7 @@ export async function runScanner(query, signal, start) {
       'philomena:query:' + query,
       { ifAvailable: true },
       async (lock) => {
-        if (!lock) throw new Error(t('duplicateScan'));
+        if (!lock) throw new ScannerError(t('duplicateScan'));
         for (let slot = 0; slot < 3 && !signal.aborted; slot++) {
           const acquired = await navigator.locks.request(
             'philomena:scanner:' + slot,
@@ -31,7 +34,7 @@ export async function runScanner(query, signal, start) {
           );
           if (acquired) return;
         }
-        if (!signal.aborted) throw new Error(t('scanLimit'));
+        if (!signal.aborted) throw new ScannerError(t('scanLimit'));
       },
     );
   }
@@ -54,7 +57,7 @@ export async function runScanner(query, signal, start) {
       swManager.off('SCANNER_DUPLICATE_QUERY', repeated);
       signal.removeEventListener('abort', stop);
       swManager.emitMessage('STOP_SCANNER');
-      if (message) reject(new Error(message));
+      if (message) reject(new ScannerError(message));
       else resolve(undefined);
     };
     const full = () => finish(t('scanLimit'));

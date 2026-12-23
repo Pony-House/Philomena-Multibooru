@@ -1,5 +1,5 @@
 import { t } from '../../i18n.js';
-import { confirm } from 'tiny-essentials/webTemplates/bootstrap/5.3/html/BootstrapDialogs';
+import { confirm } from '../../dialogs.js';
 import { factoryResetDatabase } from '../../services/api/System.js';
 
 /**

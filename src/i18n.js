@@ -1,3 +1,4 @@
+import recovery from './locales/recovery.js';
 import { useSyncExternalStore } from 'react';
 import TinyI18 from 'tiny-essentials/libs/text/TinyI18/Browser';
 
@@ -57,7 +58,7 @@ function resolveLanguage(preference) {
 /**
  * Load English and the selected overrides in parallel. TinyI18 resolves missing keys in English.
  * @param {string} code - Supported language tag.
- * @returns {Promise<TinyI18>} Translator ready for synchronous rendering.
+ * @returns {Promise<{translator: TinyI18, player: Record<string,string>}>} Active translator and Vidstack labels indexed by the original control names.
  */
 async function loadLanguage(code) {
   const [english, selected] = await Promise.all([
@@ -73,12 +74,17 @@ async function loadLanguage(code) {
     translator.loadLocaleLocal(code, selected.default);
     await translator.setLocale(code);
   }
-  return translator;
+  const player = Object.fromEntries(
+    Object.keys(english.default)
+      .filter((key) => key.startsWith('player.'))
+      .map((key) => [key.slice('player.'.length), String(translator.t(key))]),
+  );
+  return { translator, player };
 }
 
 let preference = readPreference();
 let locale = resolveLanguage(preference);
-/** Active translator. @type {TinyI18} Initialized before React mounts. */
+/** Active translator. @type {Awaited<ReturnType<typeof loadLanguage>>} Translator and controls initialized before React mounts. */
 let messages;
 let revision = 0;
 
@@ -119,8 +125,8 @@ export async function initializeLanguage() {
     messages = await loadLanguage(requested);
   } catch (error) {
     if (requested === 'en') throw error;
+    messages = await loadLanguage('en');
     locale = 'en';
-    messages = await loadLanguage(locale);
   }
   document.documentElement.lang = locale;
   window.addEventListener('languagechange', () => {
@@ -166,7 +172,24 @@ export function useLanguage() {
  * @returns {string} Selected translation or its English default.
  */
 export function t(key, params) {
-  return String(messages.t(key, params));
+  return String(messages.translator.t(key, params));
+}
+
+/**
+ * Share the current translated controls across the audio and video layouts.
+ * @returns {Record<string, string>} Vidstack labels for the active language.
+ */
+export function playerTranslations() {
+  return messages.player;
+}
+
+/**
+ * Apply the requested language to the recovery page when the English download fails.
+ * @returns {{error: string, retry: string}} Explanation and reload button text.
+ */
+export function recoveryLabels() {
+  document.documentElement.lang = locale;
+  return recovery[locale] ?? recovery.en;
 }
 
 /**

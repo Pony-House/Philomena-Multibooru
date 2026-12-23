@@ -1,4 +1,4 @@
-import { t, timeSince } from '../../i18n.js';
+import { t, timeSince, playerTranslations } from '../../i18n.js';
 import { ManagedImage } from '../utils/ManagedImage.jsx';
 import { useState, useEffect, useRef } from 'react';
 import { shuffleArray } from 'tiny-essentials/basics/array';
@@ -10,7 +10,7 @@ import {
   DefaultAudioLayout,
 } from '@vidstack/react/player/layouts/default';
 
-import { alert } from 'tiny-essentials/webTemplates/bootstrap/5.3/html/BootstrapDialogs';
+import { alert } from '../../dialogs.js';
 
 import { logger } from '../../Console.mjs';
 import { fetchComments, searchImages, syncUserGalleryPages } from '../../services/api/Images.js';
@@ -40,11 +40,19 @@ import { parseQueryResults } from '../../queries/globalTags.js';
  * @returns {string} - Size with a readable unit.
  */
 const formatBytes = (bytes) => {
-  if (!bytes || bytes === 0) return '0 Bytes';
-  const k = 1024;
-  const sizes = ['Bytes', 'KiB', 'MiB', 'GiB'];
-  const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(0)) + ' ' + sizes[i];
+  const units = /** Binary units in increasing order. @type {const} Ordered catalog keys. */ ([
+    'byteUnit',
+    'kibUnit',
+    'mibUnit',
+    'gibUnit',
+    'tibUnit',
+  ]);
+  const size = Math.max(0, bytes || 0);
+  const index = Math.min(units.length - 1, Math.floor(Math.log2(size || 1) / 10));
+  const amount = new Intl.NumberFormat(document.documentElement.lang, {
+    maximumFractionDigits: 0,
+  }).format(size / 1024 ** index);
+  return amount + ' ' + t(units[index]);
 };
 
 /**
@@ -305,7 +313,7 @@ export const ImageViewer = ({
       }.${fileExtension}`
     : '';
   const uploadDate = image ? image.createdAt : new Date();
-  const uploaderName = image ? (image.uploader ?? 'Background Pony') : '';
+  const uploaderName = image ? (image.uploader ?? t('unknownUploader')) : '';
 
   const plyrAutoplay = localStorage.getItem('app_plyrAutoplay') !== 'false';
   const plyrMuted = localStorage.getItem('app_plyrMuted') !== 'false';
@@ -981,7 +989,7 @@ export const ImageViewer = ({
             title={t('viewNoTags')}
             className="btn-tool"
           >
-            ⬇ DS
+            {t('downloadShort')}
           </button>
         </div>
       </div>
@@ -993,7 +1001,7 @@ export const ImageViewer = ({
           {image.uploaderId ? (
             <ProfileLink
               booruUrl={image.booruUrl}
-              username={uploaderName}
+              username={image.uploader ?? ''}
               userId={image.uploaderId}
               className="btn-tool"
               onClick={(e) =>
@@ -1071,8 +1079,8 @@ export const ImageViewer = ({
           >
             <MediaProvider />
             {/* Layouts */}
-            <DefaultAudioLayout icons={defaultLayoutIcons} />
-            <DefaultVideoLayout icons={defaultLayoutIcons} />
+            <DefaultAudioLayout icons={defaultLayoutIcons} translations={playerTranslations()} />
+            <DefaultVideoLayout icons={defaultLayoutIcons} translations={playerTranslations()} />
           </MediaPlayer>
         ) : (
           <ManagedImage
@@ -1289,7 +1297,7 @@ export const ImageViewer = ({
                         </button>
                       </div>
 
-                      <h6 className="fw-normal mb-3">BBCode</h6>
+                      <h6 className="fw-normal mb-3">{t('bbCode')}</h6>
                       <div className="mb-3">
                         <div className="d-flex justify-content-between mb-1">
                           <label className="fw-bold fs-6">{t('fullCode')}</label>

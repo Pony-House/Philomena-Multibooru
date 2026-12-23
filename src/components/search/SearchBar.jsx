@@ -1,6 +1,6 @@
 import { t } from '../../i18n.js';
 import { useState, useEffect } from 'react';
-import { alert } from 'tiny-essentials/webTemplates/bootstrap/5.3/html/BootstrapDialogs';
+import { alert } from '../../dialogs.js';
 
 /**
  * Renders the search form.
@@ -72,7 +72,7 @@ export const SearchBar = ({ onSearchSubmit, initialQuery, initialMode, isLoading
             onChange={handleModeChange}
             disabled={isLoading}
           >
-            <option value="api">API</option>
+            <option value="api">{t('apiSource')}</option>
             <option value="local_fav">{t('localFaves')}</option>
           </select>
         )}

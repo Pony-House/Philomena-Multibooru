@@ -1,6 +1,6 @@
 import { t } from '../../i18n.js';
 import { useEffect, useState } from 'react';
-import { alert } from 'tiny-essentials/webTemplates/bootstrap/5.3/html/BootstrapDialogs';
+import { alert } from '../../dialogs.js';
 import { logger } from '../../Console.mjs';
 import { fixBooruUrl } from '../../services/api/utils.js';
 import {

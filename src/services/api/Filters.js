@@ -1,3 +1,4 @@
+import { t } from '../../i18n.js';
 import { logger } from '../../Console.mjs';
 import { clearImageCache } from './Images.js';
 import { fetchPhilomena, throwApiError } from './Philomena.js';
@@ -31,7 +32,7 @@ import { fetchPhilomena, throwApiError } from './Philomena.js';
  * @returns {FilterObj} Formatted and validated filter list.
  */
 const parseFilterList = (result) => {
-  const ctx = 'Filter List';
+  const ctx = t('apiFilters');
   if (typeof result.total !== 'number') throwApiError(ctx, 'result.total');
   if (!Array.isArray(result.filters)) throwApiError(ctx, 'result.filters');
 

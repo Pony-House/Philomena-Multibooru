@@ -1,5 +1,6 @@
+import { t } from '../i18n.js';
 import TinyPromiseQueue from 'tiny-essentials/libs/utils/TinyPromiseQueue';
-import { alert } from 'tiny-essentials/webTemplates/bootstrap/5.3/html/BootstrapDialogs';
+import { alert } from '../dialogs.js';
 
 import { logger } from '../Console.mjs';
 import { fetchProfile } from '../services/api/Profile.js';
@@ -44,12 +45,12 @@ export const openImageLink = async (booruUrl, onOpenImageLink, setIsLoading, ref
     if (imgData) {
       onOpenImageLink(imgData);
     } else {
-      alert('Image not found or could not be loaded.');
+      alert(t('imageLinkMissing'));
     }
   } catch (err) {
     setIsLoading(false);
     logger.error('Error fetching image link:', err);
-    alert('Error fetching image data.');
+    alert(t('imageLinkFailed'));
   }
 };
 
@@ -75,12 +76,12 @@ export const openProfileLink = async (booruUrl, onOpenProfileLink, setIsLoading,
     if (profileData) {
       onOpenProfileLink(booruUrl, profileData.name, profileData.id);
     } else {
-      alert('Profile not found or could not be loaded.');
+      alert(t('profileLinkMissing'));
     }
   } catch (err) {
     setIsLoading(false);
     logger.error('Error fetching profile link:', err);
-    alert('Error fetching profile data.');
+    alert(t('profileLinkFailed'));
   }
 };
 

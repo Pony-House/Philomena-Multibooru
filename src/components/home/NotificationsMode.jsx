@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from 'react';
 import { logger } from '../../Console.mjs';
 import { searchImagesApi } from '../../services/api/Images.js';
 import { geString, parseQueryResults } from '../../queries/globalTags.js';
-import { runScanner } from './scannerLock.js';
+import { runScanner, ScannerError } from './scannerLock.js';
 import { swManager } from '../../sw/browser/sw.mjs';
 
 // Browser timers use a signed 32-bit delay in milliseconds.
@@ -183,7 +183,7 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
       });
     } catch (error) {
       if (!controller.signal.aborted)
-        setScanError(error instanceof Error ? error.message : t('scanError'));
+        setScanError(error instanceof ScannerError ? error.message : t('scanError'));
     } finally {
       session.current = null;
       setIsActive(false);

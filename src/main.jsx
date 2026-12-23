@@ -1,10 +1,8 @@
-import { initializeLanguage } from './i18n.js';
+import { alert } from './dialogs.js';
+import { initializeLanguage, recoveryLabels } from './i18n.js';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import {
-  BootstrapDialogs,
-  alert,
-} from 'tiny-essentials/webTemplates/bootstrap/5.3/html/BootstrapDialogs';
+import { BootstrapDialogs } from 'tiny-essentials/webTemplates/bootstrap/5.3/html/BootstrapDialogs';
 import { Modal } from 'bootstrap/dist/js/bootstrap.bundle.min.js';
 
 import '@vidstack/react/player/styles/default/theme.css';
@@ -47,13 +45,12 @@ initializeLanguage().then(
       </StrictMode>,
     ),
   () => {
-    // The English catalog is unavailable, so recovery must work without translations.
+    const labels = recoveryLabels();
     createRoot(root).render(
       <main className="container py-5">
-        <p lang="en">Could not load the language. Check your connection.</p>
-        <p lang="pt-BR">Não foi possível carregar o idioma. Verifique sua conexão.</p>
+        <p>{labels.error}</p>
         <button className="btn btn-primary" onClick={() => location.reload()}>
-          Retry / Tentar novamente
+          {labels.retry}
         </button>
       </main>,
     );

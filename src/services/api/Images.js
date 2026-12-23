@@ -3,7 +3,7 @@ import TinySimpleDice from 'tiny-essentials/libs/math/TinySimpleDice';
 import { logger } from '../../Console.mjs';
 import { dbConnection } from '../../db/connection.js';
 import { getBooruFilterId } from './Filters.js';
-import { fetchPhilomena, throwApiError } from './Philomena.js';
+import { BoardResponseError, fetchPhilomena, throwApiError } from './Philomena.js';
 import { enforceStorageLimit, getActiveAccounts } from './System.js';
 import { checkArray, checkItem } from './utils.js';
 
@@ -57,7 +57,7 @@ export const fetchComments = async (
     { q: query, page },
     signal,
   );
-  const ctx = 'Comments Search';
+  const ctx = t('apiComments');
 
   if (typeof result.total !== 'number') throwApiError(ctx, 'result.total');
   if (!Array.isArray(result.comments)) throwApiError(ctx, 'result.comments');
@@ -224,7 +224,7 @@ export const searchImagesApi = async (
   }
 
   const result = await fetchPhilomena(booruUrl, 'search/images', apiKey, data, signal);
-  const ctx = 'Image Search';
+  const ctx = t('apiImages');
 
   if (typeof result.total !== 'number') throwApiError(ctx, 'result.total');
   if (!Array.isArray(result.interactions)) throwApiError(ctx, 'result.interactions');
@@ -411,19 +411,13 @@ const getInteractions = (booruUrl, data) => {
  */
 const galleryErrorMessage = (error) => {
   if (error instanceof Error) {
-    const status = error.message.trim().match(/Status: (\d{3})\b(?: ([a-zA-Z -]{1,60}))?$/);
-    if (status) return `HTTP ${status[1]} ${status[2] || ''}`.trim();
+    if (error instanceof BoardResponseError) return error.message;
     if (error.name === 'TimeoutError') return t('requestTimeout');
     if (error.name === 'AbortError') return t('requestCancelled');
     if (error instanceof SyntaxError) return t('invalidResponse');
-    if (/^(Philomena API Error|Data Validation Error): [\w ."_-]+$/.test(error.message))
-      return error.message;
     if (error instanceof TypeError && /fetch|NetworkError|Load failed/i.test(error.message)) {
-      const reason = error.message.match(
-        /^(Failed to fetch|NetworkError when attempting to fetch resource|Load failed)/i,
-      );
       const detail = navigator.onLine === false ? t('offline') : t('networkFailure');
-      return `TypeError: ${reason?.[0] || 'Failed to fetch'}. ${detail}`;
+      return `${t('apiFetch')} ${detail}`;
     }
   }
   return t('galleryFailure');
@@ -879,7 +873,7 @@ export const countImages = async (query = '*', allowedBoorus = null) => {
 export const fetchSingleImage = async (booruUrl, apiKey, imageId) => {
   try {
     const result = await fetchPhilomena(booruUrl, `images/${imageId}`, apiKey);
-    const ctx = 'Single Image Fetch';
+    const ctx = t('apiImage');
 
     if (!result.image) throwApiError(ctx, 'image');
 

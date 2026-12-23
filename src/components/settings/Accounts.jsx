@@ -1,6 +1,6 @@
 import { t } from '../../i18n.js';
 import { useEffect, useState } from 'react';
-import { confirm } from 'tiny-essentials/webTemplates/bootstrap/5.3/html/BootstrapDialogs';
+import { confirm } from '../../dialogs.js';
 
 import {
   addAccount,

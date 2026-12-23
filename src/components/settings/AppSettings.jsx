@@ -1,7 +1,7 @@
 import { useLanguage, languages } from '../../i18n.js';
 import { getImageMemory, saveImageMemory, imageLimits } from '../../services/imageMemory.js';
 import { useState, useEffect, useRef } from 'react';
-import { alert, confirm } from 'tiny-essentials/webTemplates/bootstrap/5.3/html/BootstrapDialogs';
+import { alert, confirm } from '../../dialogs.js';
 
 import { checkPersistentStorage, requestPersistentStorage } from './persistentStorage.js';
 import { getHoverDelay, isHoverEnabled, maxHoverDelay } from '../../services/galleryHover.js';
@@ -425,7 +425,15 @@ export const AppSettings = ({
           </div>
           <div className="mt-2" style={{ maxWidth: '22rem' }}>
             <label className="form-label mb-0" htmlFor="galleryHoverDelay">
-              {t('hoverDelay')} ({(hoverDelay / 1000).toFixed(1)} s)
+              {t('hoverDelay')} (
+              {new Intl.NumberFormat(locale, {
+                style: 'unit',
+                unit: 'second',
+                unitDisplay: 'short',
+                minimumFractionDigits: 1,
+                maximumFractionDigits: 1,
+              }).format(hoverDelay / 1000)}
+              )
             </label>
             <input
               className="form-range"

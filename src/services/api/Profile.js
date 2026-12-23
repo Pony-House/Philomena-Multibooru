@@ -1,3 +1,4 @@
+import { t } from '../../i18n.js';
 import { logger } from '../../Console.mjs';
 import { fetchPhilomena, throwApiError } from './Philomena.js';
 
@@ -50,7 +51,7 @@ export const fetchProfile = async (booruUrl, userId) => {
     if (!result) return null;
     const user = result.user;
 
-    const ctx = 'User Profile';
+    const ctx = t('apiProfile');
     if (typeof user.id !== 'number') throwApiError(ctx, 'user.id');
     if (typeof user.uploads_count !== 'number') throwApiError(ctx, 'user.uploads_count');
     if (typeof user.comments_count !== 'number') throwApiError(ctx, 'user.comments_count');

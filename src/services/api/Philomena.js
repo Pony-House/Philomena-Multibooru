@@ -1,3 +1,7 @@
+import { t } from '../../i18n.js';
+/** Mark local diagnostics built only from known field names, types and HTTP status codes. */
+export class BoardResponseError extends Error {}
+
 /**
  * Helper function to throw standardized and coherent API validation errors.
  * @param {string} context The area or entity where the error occurred.
@@ -7,9 +11,7 @@
  * @private
  */
 export const throwApiError = (context, field) => {
-  throw new Error(
-    `Philomena API Error: Invalid or missing field "${field}" in the ${context} response.`,
-  );
+  throw new BoardResponseError(t('apiInvalidField', { field, context }));
 };
 
 /**
@@ -33,9 +35,7 @@ export const fetchPhilomena = async (
 
   const response = await fetch(url, signal ? { signal } : {});
   if (!response.ok) {
-    throw new Error(
-      `Network Error: Failed to fetch data from ${booruUrl} (${endpoint}). Status: ${response.status} ${response.statusText}`,
-    );
+    throw new BoardResponseError(t('apiHttp', { status: response.status }));
   }
 
   return response.json();

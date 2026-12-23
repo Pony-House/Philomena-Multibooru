@@ -10,7 +10,7 @@ Philomena Multi-Booru brings several Philomena-compatible image boards, such as 
 
 In **Settings → App & Storage → Language**, the default **Automatic (browser)** follows your browser’s preferred languages in order. The interface supports English and Brazilian Portuguese. Browser preferences such as `en-GB` use English, and `pt-BR` or `pt` select Brazilian Portuguese. English is the fallback when no preference matches. Choosing either language manually saves the override in localStorage across tabs and visits. Select Automatic to clear it. Board content stays in its original language.
 
-The app always loads English and requests another catalog only when selected. Missing translations use the English text. If the selected catalog fails to load at startup, the app opens in English without changing your saved preference. Switching to another language may require a connection the first time. A failed switch keeps the current interface and does not save the new selection.
+The app always loads English and requests another catalog only when selected. Missing translations use the English text. If the selected catalog fails to load at startup, the app opens in English without changing your saved preference. If English cannot load, the app shows a retry screen in the requested language. The language selection also covers dialogs, video controls and app-generated board errors. Switching to another language may require a connection the first time. A failed switch keeps the current interface and does not save the new selection.
 
 Each board determines which content and account features its API makes available. If a search returns fewer results than expected, check the selected boards, filters and account permissions.
 

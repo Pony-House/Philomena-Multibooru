@@ -1,5 +1,5 @@
 import { t } from '../../i18n.js';
-import { alert } from 'tiny-essentials/webTemplates/bootstrap/5.3/html/BootstrapDialogs';
+import { alert } from '../../dialogs.js';
 
 /**
  * Checks whether browser storage is persistent.
@@ -20,14 +20,16 @@ export const checkPersistentStorage = async () => {
 export const requestPersistentStorage = async () => {
   try {
     if (!navigator.storage?.persist) {
-      throw new Error(t('storageUnavailable'));
+      await alert(t('storageUnavailable'));
+      return false;
     }
     if (!(await navigator.storage.persist())) {
-      throw new Error(t('storageDenied'));
+      await alert(t('storageDenied'));
+      return false;
     }
     return true;
-  } catch (error) {
-    await alert(error instanceof Error ? error.message : String(error));
+  } catch {
+    await alert(t('storageFailed'));
     return false;
   }
 };

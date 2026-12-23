@@ -9,6 +9,8 @@
 | Home and notifications | Check `home/` with no accounts and with active accounts. For notification changes, trace [NotificationsMode.jsx](home/NotificationsMode.jsx) through [scannerLock.js](home/scannerLock.js). Check duplicate queries across tabs and stop a scan during a request. |
 | Missing routes         | Check [404.jsx](errors/404.jsx), its adjacent CSS and the Home action in App.                                                                                                                                                                                     |
 
+Use [localized dialogs](../dialogs.js) for alerts and confirmations. The `player.` keys in each catalog match Vidstack’s default layout words. Check the playback buttons and their accessible labels when updating the player.
+
 [ReactRouter.jsx](utils/ReactRouter.jsx) coordinates worker registration and favicon updates. App owns route handling. Clean up timers, listeners and pending media requests when switching views.
 
 Use [ManagedImage.jsx](utils/ManagedImage.jsx) for images, including avatars and comment previews. Use lazy loading for fixed-size slots so releasing an offscreen source preserves layout. Check scrolling, zoom, navigation and hosts that block cross-origin fetch.
