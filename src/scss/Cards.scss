@@ -56,4 +56,8 @@
   overflow-wrap: anywhere;
   background: var(--app-surface);
   color: var(--app-text);
+
+  .gallery-details-tag {
+    background-color: var(--app-border);
+  }
 }

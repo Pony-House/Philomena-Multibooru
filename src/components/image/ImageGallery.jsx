@@ -658,7 +658,7 @@ export const Image = ({ img, className, onOpenImage }) => {
               <strong>Tags ({img.tags.length})</strong>
               <div className="d-flex flex-wrap gap-1 mt-1">
                 {img.tags.map((tag) => (
-                  <span className="rounded px-2 bg-body-secondary" key={tag}>
+                  <span className="gallery-details-tag rounded px-2" key={tag}>
                     {tag}
                   </span>
                 ))}
