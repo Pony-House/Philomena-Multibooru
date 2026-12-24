@@ -47,6 +47,7 @@ The React app uses **Bootstrap 5** for layout, controls and interactive componen
 
 | Area                                           | Where to start                                             |
 | ---------------------------------------------- | ---------------------------------------------------------- |
+| Testing and regression investigation           | [templates/testing.agent.md](templates/testing.agent.md)   |
 | Reusable TinyI18 implementation guide          | [templates/i18n.agent.md](templates/i18n.agent.md)         |
 | App startup, navigation and shared utilities   | [src/AGENTS.md](src/AGENTS.md)                             |
 | Gallery, viewer, profiles, search and settings | [src/components/AGENTS.md](src/components/AGENTS.md)       |
@@ -60,6 +61,8 @@ The React app uses **Bootstrap 5** for layout, controls and interactive componen
 Use [package.json](package.json) for tasks and dependencies, [tsconfig.json](tsconfig.json) for app type checking and [vite.config.js](vite.config.js) for builds. Repository artwork lives in [img/](img/). Vite copies [public/](public/) to the site root, so keep internal guides out of that directory.
 
 ## Run and verify
+
+Use the [testing agent](templates/testing.agent.md) when planning regression checks, reproducing browser failures or investigating memory retention.
 
 1. Install with `yarn` using the committed lockfile. Run `yarn dev` (default port 5174).
 2. Exercise the changed flow in a disposable browser profile. For search changes, check empty results, switching pages and browser Back. For settings, reload to verify persistence.
