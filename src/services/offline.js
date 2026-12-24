@@ -143,9 +143,13 @@ export async function resetOffline() {
  * @param {Entry} item - Selected file.
  */
 export async function preview(item) {
-  const data = await fs.readFile(directory + '/' + item.file);
-  if (typeof data === 'string') throw Error();
-  return new Blob([new Uint8Array(data)], { type: item.type });
+  // Keep the preview file-backed. Reading a whole video into a typed array
+  // would retain a second copy while the media element decodes it.
+  const root = await navigator.storage.getDirectory();
+  const folder = await root.getDirectoryHandle(directory.slice(1));
+  const handle = await folder.getFileHandle(item.file);
+  const file = await handle.getFile();
+  return file.slice(0, file.size, item.type);
 }
 
 /** Saves a viewed original or refreshes an existing record from fresh board data.

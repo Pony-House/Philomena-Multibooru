@@ -1,3 +1,4 @@
+import { VideoStill } from './VideoStill.jsx';
 import { useAppOnlyMenu } from '../../pwaPreferences.js';
 import { ContextMenuGroup } from './ContextMenuGroup.jsx';
 import { useSyncExternalStore } from 'react';
@@ -475,7 +476,7 @@ export const Image = ({ img, className, onOpenImage }) => {
     (isVideo ? undefined : img.representations.small || img.sourceUrl);
   const png = useSyncExternalStore(subscribeImageMemory, staticVideo);
   const thumbnailUrl = isVideo
-    ? thumbnail?.replace(/\.(?:webm|mp4|gif|png)(?=[?#]|$)/i, png ? '.png' : '.gif')
+    ? thumbnail?.replace(/\.(?:webm|mp4|gif|png)(?=[?#]|$)/i, '.gif')
     : thumbnail;
   /**
    * Vote balance.
@@ -635,19 +636,28 @@ export const Image = ({ img, className, onOpenImage }) => {
                 height: '100%',
               }}
             >
-              {thumbnailUrl && (
-                <ManagedImage
-                  booruUrl={img.booruUrl}
+              {thumbnailUrl && isVideo && png ? (
+                <VideoStill
                   key={thumbnailUrl}
                   src={thumbnailUrl}
-                  loading="lazy"
-                  onError={(event) => {
-                    if (isVideo) event.currentTarget.hidden = true;
-                  }}
-                  className="w-100 h-100"
-                  alt={img.tags?.join(', ') || ''}
-                  style={{ objectFit: isVideo ? 'contain' : 'cover' }}
+                  board={img.booruUrl}
+                  alt={img.tags?.join(', ') || t('video')}
                 />
+              ) : (
+                thumbnailUrl && (
+                  <ManagedImage
+                    booruUrl={img.booruUrl}
+                    key={thumbnailUrl}
+                    src={thumbnailUrl}
+                    loading="lazy"
+                    onError={(event) => {
+                      if (isVideo) event.currentTarget.hidden = true;
+                    }}
+                    className="w-100 h-100"
+                    alt={img.tags?.join(', ') || ''}
+                    style={{ objectFit: isVideo ? 'contain' : 'cover' }}
+                  />
+                )
               )}
             </div>
 

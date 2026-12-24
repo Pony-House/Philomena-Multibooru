@@ -13,7 +13,6 @@ import {
   saveOffline,
   supported,
 } from '../../services/offline.js';
-import { ManagedImage } from '../utils/ManagedImage.jsx';
 
 /** Saves an original from the viewer and reports the result.
  * @param {{image:import('../../services/api/Images.js').ImageResult}} props - Current image and board.
@@ -56,10 +55,10 @@ export function OfflineButton({ image }) {
   );
 }
 
-/** Shows media only while expanded and releases its object URL on close.
- * @param {{item:import('../../services/offline.js').Entry}} props - Selected copy.
+/** Show a local image thumbnail or expanded media and release its URL on unmount.
+ * @param {{item:import('../../services/offline.js').Entry,compact?:boolean}} props - Saved copy and optional thumbnail presentation.
  */
-function Preview({ item }) {
+function Preview({ item, compact = false }) {
   const { t } = useLanguage();
   const [url, setUrl] = useState('');
   useEffect(() => {
@@ -80,18 +79,28 @@ function Preview({ item }) {
       if (src) URL.revokeObjectURL(src);
     };
   }, [item.file]);
-  if (!url) return t('loading');
-  if (url === '!') return t('offlineError');
+  if (!url)
+    return (
+      <span className="spinner-border spinner-border-sm" role="status" aria-label={t('loading')} />
+    );
+  if (url === '!')
+    return compact ? <i className="fa-regular fa-image" aria-hidden="true" /> : t('offlineError');
   return item.type?.startsWith('video/') ? (
-    <video controls className="w-100" src={url} />
+    <video controls playsInline className="w-100" src={url} onError={() => setUrl('!')} />
   ) : (
-    <ManagedImage className="img-fluid" src={url} alt={item.tags.join(', ')} />
+    <img
+      loading={compact ? 'lazy' : 'eager'}
+      decoding="async"
+      src={url}
+      alt={compact ? '' : item.tags.join(', ')}
+      onError={() => setUrl('!')}
+    />
   );
 }
 
 /** Manages browser-local copies independently of active accounts and search caches. */
 export function Offline() {
-  const { t } = useLanguage();
+  const { t, locale } = useLanguage();
   const [state, setState] = useState(
     /** Current index. @type {import('../../services/offline.js').Library|null} - Null until loaded. */ (
       null
@@ -132,16 +141,22 @@ export function Offline() {
         if (active) fail();
       }
     };
+    /** Ignore download-history notifications that do not change the library index.
+     * @param {MessageEvent} event - Cross-window OPFS notification.
+     */
+    const refreshLibrary = (event) => {
+      if (event.data !== 'downloads') void load();
+    };
     void load();
     events.addEventListener('change', load);
     events.addEventListener('error', fail);
-    changes?.addEventListener('message', load);
+    changes?.addEventListener('message', refreshLibrary);
     window.addEventListener('focus', load);
     return () => {
       active = false;
       events.removeEventListener('change', load);
       events.removeEventListener('error', fail);
-      changes?.removeEventListener('message', load);
+      changes?.removeEventListener('message', refreshLibrary);
       window.removeEventListener('focus', load);
     };
   }, []);
@@ -153,13 +168,35 @@ export function Offline() {
     .map((term) => term.trim())
     .filter(Boolean);
   const results = state.items.filter((item) => {
+    if (!terms.length) return true;
     const text = [item.board, item.id, item.uploader, ...item.tags].join(' ').toLowerCase();
     return terms.every((term) => text.includes(term));
   });
-  if (sort === 'new') results.reverse();
-  if (sort === 'size') results.sort((a, b) => b.bytes - a.bytes);
+  results.sort((a, b) =>
+    sort === 'size' ? b.bytes - a.bytes : sort === 'new' ? b.saved - a.saved : a.saved - b.saved,
+  );
   const current = Math.min(page, Math.max(0, Math.ceil(results.length / 20) - 1));
   const bytes = usage(state.items);
+  const percentage = Math.min(100, (bytes / (state.mb * 1e6)) * 100);
+  const dates = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
+  const sizes = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+  /** Format saved file sizes in binary units.
+   * @param {number} value - File or library bytes.
+   */
+  function size(value) {
+    const units = /** Localized labels. @type {const} - Bytes through tebibytes. */ ([
+      'byteUnit',
+      'kibUnit',
+      'mibUnit',
+      'gibUnit',
+      'tibUnit',
+    ]);
+    const index = Math.min(
+      units.length - 1,
+      Math.floor(Math.log(Math.max(1, value)) / Math.log(1024)),
+    );
+    return sizes.format(value / 1024 ** index) + ' ' + t(units[index]);
+  }
   /** Confirms removal and reports storage failures.
    * @param {string[]} files - Selected media names.
    */
@@ -176,11 +213,30 @@ export function Offline() {
     }
   }
   return (
-    <section className="py-4">
-      <h3>{t('offlineTitle')} · OPFS</h3>
+    <section className="offline-library py-4">
+      <header className="d-flex gap-3 align-items-center flex-wrap mb-3">
+        <i className="fa-solid fa-hard-drive fs-4 library-symbol" aria-hidden="true" />
+        <h3 className="h5 mb-0 fw-bold me-auto">
+          {t('offlineTitle')} <span className="library-count">{state.items.length}</span>
+        </h3>
+        <strong className="library-size">
+          {size(bytes)}{' '}
+          {state.automatic && !state.unlimited && <small>/ {sizes.format(state.mb)} MB</small>}
+        </strong>
+      </header>
+      {state.automatic && !state.unlimited && (
+        <div
+          className="progress mb-3"
+          role="progressbar"
+          aria-label={t('fileSize')}
+          aria-valuenow={Math.round(percentage)}
+        >
+          <div className="progress-bar" style={{ width: percentage + '%' }} />
+        </div>
+      )}
       <form
         onChange={() => setSaved(false)}
-        className="d-flex flex-wrap gap-3 align-items-center mb-3"
+        className="library-options d-flex flex-wrap gap-3 align-items-center p-3 rounded-3 mb-4"
         onSubmit={async (event) => {
           event.preventDefault();
           setError(false);
@@ -209,14 +265,17 @@ export function Offline() {
       >
         <button
           type="button"
-          className="btn btn-outline-primary"
+          className="btn btn-sm btn-secondary"
           disabled={persistent}
           onClick={async () => setPersistent(await requestPersistentStorage())}
         >
+          <i className="fa-solid fa-shield-halved me-2" aria-hidden="true" />
           {t(persistent ? 'storageEnabled' : 'storageDisabled')}
         </button>
-        <label>
+        <label className="form-check form-switch mb-0 flex-grow-1">
           <input
+            className="form-check-input"
+            role="switch"
             type="checkbox"
             checked={auto}
             disabled={!persistent && !auto}
@@ -226,8 +285,10 @@ export function Offline() {
         </label>
         {auto && (
           <>
-            <label>
+            <label className="form-check form-switch mb-0">
               <input
+                className="form-check-input"
+                role="switch"
                 type="checkbox"
                 checked={unlimited}
                 onChange={(e) => setUnlimited(e.target.checked)}
@@ -235,9 +296,10 @@ export function Offline() {
               {t('offlineUnlimited')}
             </label>
             {!unlimited && (
-              <label>
-                MB{' '}
+              <label className="input-group input-group-sm w-auto">
+                <span className="input-group-text">MB</span>
                 <input
+                  className="form-control"
                   type="number"
                   required
                   min="0.000001"
@@ -251,14 +313,14 @@ export function Offline() {
           </>
         )}
         <button
-          className="btn btn-primary"
+          className="btn btn-primary btn-sm"
           disabled={busy || (auto && !persistent) || (!unlimited && auto && !(Number(limit) > 0))}
         >
           {saved ? '✓ ' : ''}
           {t('saveChanges')}
         </button>
+        <p className="small text-muted w-100 mb-0">{t('offlineHelp')}</p>
       </form>
-      <p>{t('offlineHelp')}</p>
       {error && (
         <p role="alert" className="text-danger">
           {t('offlineError')}
@@ -267,7 +329,7 @@ export function Offline() {
       <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
         <input
           type="search"
-          className="form-control flex-grow-1 w-auto"
+          className="form-control library-query"
           aria-label={t('search')}
           placeholder={t('offlineSearch')}
           value={query}
@@ -285,45 +347,100 @@ export function Offline() {
             setPage(0);
           }}
         >
-          <option value="new">📅 ↓</option>
-          <option value="old">📅 ↑</option>
-          <option value="size">MB ↓</option>
+          <option value="new">{t('created')} ↓</option>
+          <option value="old">{t('created')} ↑</option>
+          <option value="size">{t('fileSize')} ↓</option>
         </select>
-        <span>
-          {results.length} / {state.items.length} ·{' '}
-          {(bytes / 1e6).toLocaleString(undefined, { maximumFractionDigits: 6 })} MB
-        </span>
         <button
           className="btn btn-outline-danger"
           disabled={busy || !results.length}
           onClick={() => remove(results.map((item) => item.file))}
         >
+          <i className="fa-regular fa-trash-can me-2" aria-hidden="true" />
           {t('remove')} ({results.length})
         </button>
       </div>
-      {!results.length && <p>{t('noImages')}</p>}
-      {results.slice(current * 20, current * 20 + 20).map((item) => (
-        <article key={item.file} className="border-top py-3 text-break">
-          <button
-            className="btn btn-outline-danger float-end"
-            disabled={busy}
-            onClick={() => remove([item.file])}
-          >
-            {t('remove')}
-          </button>
-          <button
-            className="btn btn-link p-0"
-            aria-expanded={opened === item.file}
-            onClick={() => setOpened(opened === item.file ? '' : item.file)}
-          >
-            {item.board} #{item.id}
-          </button>{' '}
-          · {item.uploader} · {new Date(item.saved).toLocaleString()} ·{' '}
-          {(item.bytes / 1e6).toLocaleString(undefined, { maximumFractionDigits: 6 })} MB
-          <div className="small">{item.tags.join(', ')}</div>
-          {opened === item.file && <Preview item={item} />}
-        </article>
-      ))}
+      {results.length === 0 ? (
+        <div className="text-center py-5 rounded-3 library-options">
+          <i className="fa-regular fa-images fs-2 mb-3" aria-hidden="true" />
+          <p className="mb-0">{t('noImages')}</p>
+        </div>
+      ) : (
+        <div className="small text-muted mb-2" role="status">
+          {t('resultRange', {
+            start: current * 20 + 1,
+            end: Math.min(results.length, current * 20 + 20),
+            total: results.length,
+          })}
+        </div>
+      )}
+      <div className="d-grid gap-2 mb-3">
+        {results.slice(current * 20, current * 20 + 20).map((item) => {
+          const expanded = opened === item.file;
+          const video = item.type?.startsWith('video/');
+          const label = new URL(item.board).host + ' #' + item.id;
+          return (
+            <article key={item.file} className="library-entry rounded-3">
+              <div className="d-flex align-items-center gap-2 p-2">
+                <button
+                  type="button"
+                  className="library-open text-start"
+                  aria-expanded={expanded}
+                  onClick={() => setOpened(expanded ? '' : item.file)}
+                >
+                  <span className="library-thumb">
+                    {video ? (
+                      <i className="fa-solid fa-film" aria-hidden="true" />
+                    ) : (
+                      <Preview item={item} compact />
+                    )}
+                  </span>
+                  <span className="library-description">
+                    <strong className="d-block text-truncate" title={label}>
+                      {label}
+                    </strong>
+                    <small className="d-block text-truncate">
+                      <i className="fa-regular fa-user me-1" aria-hidden="true" />
+                      {item.uploader || t('unknownUploader')}
+                    </small>
+                    <small className="d-block text-truncate">{dates.format(item.saved)}</small>
+                  </span>
+                  <span className="library-info">
+                    <span className="library-count">{item.type?.split('/')[1]?.toUpperCase()}</span>
+                    <small>{size(item.bytes)}</small>
+                  </span>
+                  <i
+                    className={'fa-solid fa-chevron-' + (expanded ? 'up' : 'down')}
+                    aria-hidden="true"
+                  />
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm library-remove"
+                  aria-label={t('remove') + ' ' + label}
+                  title={t('remove')}
+                  disabled={busy}
+                  onClick={() => remove([item.file])}
+                >
+                  <i className="fa-regular fa-trash-can" aria-hidden="true" />
+                </button>
+              </div>
+              {expanded && (
+                <div className="library-detail p-3">
+                  <Preview item={item} />
+                  <div className="d-flex gap-1 flex-wrap mt-3">
+                    {item.tags.map((tag) => (
+                      <span className="library-tag" key={tag}>
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </article>
+          );
+        })}
+      </div>
       {results.length > 20 && (
         <div className="d-flex gap-2 align-items-center">
           <button

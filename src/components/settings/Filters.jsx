@@ -89,6 +89,8 @@ export const Filters = ({ loadAccounts, accounts, activeTab }) => {
 
   useEffect(() => {
     if (selectedFilterAccount) {
+      const controller = new AbortController();
+      const { signal } = controller;
       /**
        * Fetches filter options.
        * @param {Account} account - Board account to query.
@@ -105,24 +107,30 @@ export const Filters = ({ loadAccounts, accounts, activeTab }) => {
            */
           const fixedUrl = fixBooruUrl(account.booruUrl);
 
-          const sysPromise = fetchSystemFilters(fixedUrl, sPage).catch(() => ({ filters: [] }));
+          const sysPromise = fetchSystemFilters(fixedUrl, sPage, signal).catch(() => ({
+            filters: [],
+          }));
           const userPromise =
             account.apiKey && account.apiKey.trim() !== ''
-              ? fetchUserFilters(fixedUrl, account.apiKey, uPage).catch(() => ({ filters: [] }))
+              ? fetchUserFilters(fixedUrl, account.apiKey, uPage, signal).catch(() => ({
+                  filters: [],
+                }))
               : Promise.resolve({ filters: [] });
 
           const [sysRes, userRes] = await Promise.all([sysPromise, userPromise]);
 
+          if (signal.aborted) return;
           setSystemFilters(sysRes.filters || []);
           setUserFilters(userRes.filters || []);
         } catch (err) {
           logger.error('Failed to load filters', err);
         } finally {
-          setIsLoadingFilters(false);
+          if (!signal.aborted) setIsLoadingFilters(false);
         }
       };
 
-      loadFiltersData(selectedFilterAccount, sysPage, userPage);
+      void loadFiltersData(selectedFilterAccount, sysPage, userPage);
+      return () => controller.abort();
     }
   }, [selectedFilterAccount, sysPage, userPage]);
 

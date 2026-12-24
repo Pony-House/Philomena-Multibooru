@@ -97,6 +97,7 @@ let locale = resolveLanguage(preference);
 /** Active translator. @type {Awaited<ReturnType<typeof loadLanguage>>} Translator and controls initialized before React mounts. */
 let messages;
 let revision = 0;
+let waitingForWorker = false;
 
 /** Synchronize text direction and language on startup, recovery and language changes. */
 function applyDocumentLanguage() {
@@ -114,17 +115,23 @@ function applyDocumentLanguage() {
   }
   // The first catalog can load before registration, and the browser may defer manifest requests.
   if (import.meta.env.PROD && 'serviceWorker' in navigator && messages) {
-    const language = locale;
-    // Keep the top-level language for workers from before the message migration.
-    const payload = { type: 'CACHE_LANGUAGE', language, data: { language } };
-    if (swManager.isSwAvailable) swManager.postMessage(payload);
-    else
+    // Share one readiness listener while control is pending and send only the current locale.
+    const publish = () => {
+      const language = locale;
+      const payload = { type: 'CACHE_LANGUAGE', language, data: { language } };
+      swManager.postMessage(payload);
+    };
+    if (swManager.isSwAvailable) publish();
+    else if (!waitingForWorker) {
+      waitingForWorker = true;
       void swManager
         .waitForReady()
-        .then(() => swManager.postMessage(payload))
-        .catch(() => {
-          // An unavailable worker must not prevent a language change.
+        .then(publish)
+        .catch(() => {})
+        .finally(() => {
+          waitingForWorker = false;
         });
+    }
   }
 }
 
@@ -138,8 +145,11 @@ async function changeLanguage(value, save = false) {
   const request = ++revision;
   const next = resolveLanguage(value);
   try {
-    const translator = next === locale ? messages : await loadLanguage(next);
-    if (request !== revision) return;
+    const loaded = next === locale ? messages : await loadLanguage(next);
+    if (request !== revision) {
+      if (loaded !== messages) loaded.translator.destroy();
+      return;
+    }
     if (save) {
       try {
         if (value === 'auto') localStorage.removeItem(storageKey);
@@ -148,7 +158,8 @@ async function changeLanguage(value, save = false) {
         // Keep the selection in this tab if the browser blocks writes.
       }
     }
-    messages = translator;
+    if (messages !== loaded) messages.translator.destroy();
+    messages = loaded;
     preference = value;
     locale = next;
     applyDocumentLanguage();
@@ -157,6 +168,22 @@ async function changeLanguage(value, save = false) {
     if (request === revision) window.alert(t('languageLoadError'));
   }
 }
+
+function browserLanguage() {
+  if (preference === 'auto') void changeLanguage('auto');
+}
+/** Apply locale choices from other documents.
+ * @param {StorageEvent} event - Changed preference or a full reset.
+ */
+function storedLanguage(event) {
+  if (event.key === storageKey || event.key === null) void changeLanguage(readPreference());
+}
+
+if (import.meta.hot)
+  import.meta.hot.dispose(() => {
+    window.removeEventListener('languagechange', browserLanguage);
+    window.removeEventListener('storage', storedLanguage);
+  });
 
 /**
  * Load the selected catalog before rendering and watch for changes in other tabs.
@@ -173,12 +200,8 @@ export async function initializeLanguage() {
     locale = defaultLanguage;
   }
   applyDocumentLanguage();
-  window.addEventListener('languagechange', () => {
-    if (preference === 'auto') void changeLanguage('auto');
-  });
-  window.addEventListener('storage', (event) => {
-    if (event.key === storageKey || event.key === null) void changeLanguage(readPreference());
-  });
+  window.addEventListener('languagechange', browserLanguage);
+  window.addEventListener('storage', storedLanguage);
   const current = readPreference();
   if (current !== preference || resolveLanguage(current) !== requested)
     await changeLanguage(current);

@@ -96,10 +96,11 @@ const parseFilterList = (result) => {
  * Fetches the system-wide filters natively available on the specific booru.
  * @param {string} booruUrl Target booru URL.
  * @param {number} [page=1] Page number.
+ * @param {AbortSignal} [signal] - Cancel when leaving the settings page or changing filters.
  * @returns {Promise<FilterObj>} List of system filters.
  */
-export const fetchSystemFilters = async (booruUrl, page = 1) => {
-  const data = await fetchPhilomena(booruUrl, 'filters/system', '', { page });
+export const fetchSystemFilters = async (booruUrl, page = 1, signal) => {
+  const data = await fetchPhilomena(booruUrl, 'filters/system', '', { page }, signal);
   return parseFilterList(data);
 };
 
@@ -108,10 +109,11 @@ export const fetchSystemFilters = async (booruUrl, page = 1) => {
  * @param {string} booruUrl Target booru URL.
  * @param {string} apiKey User authentication key.
  * @param {number} [page=1] Page number.
+ * @param {AbortSignal} [signal] - Cancel when leaving the settings page or changing filters.
  * @returns {Promise<FilterObj>} List of user filters.
  */
-export const fetchUserFilters = async (booruUrl, apiKey, page = 1) => {
-  const data = await fetchPhilomena(booruUrl, 'filters/user', apiKey, { page });
+export const fetchUserFilters = async (booruUrl, apiKey, page = 1, signal) => {
+  const data = await fetchPhilomena(booruUrl, 'filters/user', apiKey, { page }, signal);
   return parseFilterList(data);
 };
 

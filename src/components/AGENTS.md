@@ -17,4 +17,6 @@ Use [localized dialogs](../dialogs.js) for alerts and confirmations. The `player
 
 Use [ManagedImage.jsx](utils/ManagedImage.jsx) for images, including avatars and comment previews. Pass the source board’s `booruUrl` for remote media so CORS failures stay scoped to that board. Verify that disabling image memory passes the original URL and loading attribute directly to the browser. Use lazy loading for fixed-size slots so releasing an offscreen source preserves layout. Check scrolling, zoom, navigation and hosts that block cross-origin fetch.
 
+[VideoStill.jsx](image/VideoStill.jsx) reads the animated thumbnail via ManagedImage, then owns the local PNG or canvas until the card leaves the viewport. Test black lead frames and live mode changes. Local PNGs and OPFS blob URLs bypass the network cache. Cancel filter requests when the selected account, page or panel changes.
+
 [Offline.jsx](settings/Offline.jsx) supplies the viewer save button and OPFS settings. Verify offline previews, filtered deletion across pages and updates between tabs with a disposable profile.
