@@ -22,12 +22,13 @@ import { parseQueryResults } from '../../queries/globalTags.js';
 
 /**
  * Displays a board profile.
- * @param {{ booruUrl: string, username: string, userId: number, handleQuickLinkClick: import('../../App.jsx').HandleQuickLinkClick, onClose: () => void, onOpenImage: (img: ImageResult) => void, onOpenProfile: (booruUrl: string, username: string, id: number) => void }} props - User identity and navigation callbacks.
+ * @param {{ booruUrl: string, username: string, userId: number, onProfileSlug: (slug: string) => void, handleQuickLinkClick: import('../../App.jsx').HandleQuickLinkClick, onClose: () => void, onOpenImage: (img: ImageResult) => void, onOpenProfile: (booruUrl: string, username: string, id: number) => void }} props - User identity and navigation callbacks.
  */
 export const UserProfile = ({
   booruUrl,
   userId,
   username,
+  onProfileSlug,
   onClose,
   onOpenImage,
   onOpenProfile,
@@ -87,7 +88,10 @@ export const UserProfile = ({
       setIsLoading(true);
       try {
         const userProfile = await fetchProfile(booruUrl, userId);
-        if (loadCache.isMounted) setProfile(userProfile);
+        if (loadCache.isMounted) {
+          setProfile(userProfile);
+          if (userProfile?.slug) onProfileSlug(userProfile.slug);
+        }
 
         if (userProfile) {
           // Fetch secondary data concurrently to populate the profile panels

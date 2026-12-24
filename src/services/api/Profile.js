@@ -128,3 +128,47 @@ export const fetchProfile = async (booruUrl, userId, onFailure) => {
     return null;
   }
 };
+
+/**
+ * Resolve a public profile name from an exact uploader or comment author match.
+ * @param {string} booruUrl - Active board origin for both anonymous searches.
+ * @param {string} segment - Encoded profile name from the URL.
+ * @param {(message:string)=>void} onFailure - Report a sanitized error if neither search succeeds.
+ * @returns {Promise<number|null>} Positive board user ID or null when no identity can be verified.
+ */
+export async function resolveProfileId(booruUrl, segment, onFailure) {
+  let name;
+  try {
+    name = decodeURIComponent(segment.replaceAll('+', ' '));
+  } catch {
+    return null;
+  }
+  if (!name || /[\x00-\x1f/]/.test(name)) return null;
+
+  let failure = '';
+  for (const [collection, field, idField] of [
+    ['images', 'uploader', 'uploader_id'],
+    ['comments', 'author', 'user_id'],
+  ]) {
+    try {
+      const result = await fetchPhilomena(booruUrl, 'search/' + collection, '', {
+        q: field + ':' + name,
+        per_page: 1,
+      });
+      const row = result?.[collection]?.[0];
+      const id = row?.[idField];
+      if (
+        typeof row?.[field] === 'string' &&
+        row[field].toLowerCase() === name.toLowerCase() &&
+        Number.isSafeInteger(id) &&
+        id > 0
+      )
+        return id;
+    } catch (error) {
+      if (!(error instanceof BoardHttpError && error.status === 404))
+        failure = boardErrorMessage(error, '');
+    }
+  }
+  if (failure) onFailure(failure);
+  return null;
+}

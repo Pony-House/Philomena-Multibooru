@@ -637,7 +637,8 @@ function TabStrip({ first }) {
                 destination &&
                 input === current.address &&
                 !current.forbidden &&
-                address(current.path, boards) === input
+                (address(current.path, boards) === input ||
+                  /^\/[^/]+\/profiles\//.test(current.path))
                   ? current.path
                   : destination;
               if (!path) {
@@ -662,7 +663,8 @@ function TabStrip({ first }) {
                 );
                 return;
               }
-              const submittedAddress = address(path, boards);
+              const submittedAddress =
+                path === current.path && input === current.address ? input : address(path, boards);
 
               setTabs((list) =>
                 list.map((tab) =>

@@ -73,13 +73,23 @@ export function boardPath(text, boards, toolbar = false) {
 /** Display the public equivalent when a route identifies one board.
  * @param {string} path - Local route.
  * @param {string[]} boards - Active board origins.
+ * @param {string} [profileSlug] - Public profile slug or username once the board resolves the user.
  * @returns {string} Display URL with app-only search options omitted for remote boards.
  */
-export function address(path, boards) {
+export function address(path, boards, profileSlug) {
   const local = new URL(path, location.origin);
   const match = local.pathname.match(/^\/([^/]+)(\/(?:images|profiles)\/[^/]+)$/);
   if (match) {
     const board = boards.find((value) => new URL(value).hostname === match[1]);
+    if (
+      board &&
+      match[2].startsWith('/profiles/') &&
+      profileSlug &&
+      !/^\.{1,2}$/.test(profileSlug)
+    ) {
+      const slug = encodeURIComponent(profileSlug.replace(/ /g, '+')).replace(/%2B/g, '+');
+      return new URL('/profiles/' + slug, board).href;
+    }
     if (board) return new URL(match[2], board).href;
   }
   if (boards.length === 1) {

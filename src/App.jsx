@@ -27,7 +27,7 @@ import {
 } from './services/api/Images.js';
 import { setMediaBoards } from './services/imageMemory.js';
 import { getActiveAccounts } from './services/api/System.js';
-import { fetchProfile } from './services/api/Profile.js';
+import { fetchProfile, resolveProfileId } from './services/api/Profile.js';
 import { searchLocalFaves } from './services/api/LocalFaves.js';
 
 import { SearchBar } from './components/search/SearchBar.jsx';
@@ -78,7 +78,7 @@ const imageCache = new TinyMapCache();
 /**
  * Cache for profiles.
  *
- * @type {TinyMapCache<{ booruUrl: string; username: string; id: number; }>} - Board identities for previously opened users.
+ * @type {TinyMapCache<{ booruUrl: string; username: string; slug: string; id: number; }>} - Board identities for previously opened users.
  */
 const profileCache = new TinyMapCache();
 
@@ -217,7 +217,7 @@ const App = () => {
   const [viewingProfile, setViewingProfile] = useState(
     /**
      * Profile selection.
-     * @type {{ booruUrl: string, username: string, id: number }|null} - User to display or null when closed.
+     * @type {{ booruUrl: string, username: string, slug: string, id: number }|null} - User to display or null when closed.
      */ (null),
   );
 
@@ -366,6 +366,7 @@ const App = () => {
         address: address(
           resolvedPath,
           (connectedAccounts || []).map((a) => a.booruUrl),
+          is404 ? undefined : viewingProfile?.slug,
         ),
       });
     updateEmbedMetadata({
@@ -539,55 +540,61 @@ const App = () => {
     // ROUTE: PROFILE
     router.current.add('/:host/profiles/:id', async (match) => {
       const request = navigation;
-      const { host, id } = match.params;
-      const cacheKey = `${host}_${id}`;
-
-      const disableOldPage = () => {
-        setIsHomepage(false);
-        setShowSettings(false);
-        setShowNotifications(false);
-      };
-
-      // 1. Attempt to retrieve from cache
-      const cachedProfile = profileCache.get(cacheKey);
-      if (cachedProfile) {
-        logger.log(`[Cache] [${host}] Profile ${id} retrieved from cache.`);
-        disableOldPage();
-        setIs404(false);
-        setViewingImage(null);
-        setViewingProfile(cachedProfile);
+      const { host } = match.params;
+      const accounts = await getActiveAccounts();
+      if (navigation !== request || location.pathname !== match.path) return;
+      setConnectedAccounts(accounts);
+      const acc = accounts.find((account) => new URL(account.booruUrl).hostname === host);
+      if (!acc) {
+        setIs404(true);
+        return;
+      }
+      const segment = match.path.slice(match.path.lastIndexOf('/') + 1);
+      const id = /^\d+$/.test(segment)
+        ? Number(segment)
+        : await resolveProfileId(acc.booruUrl, segment, (message) => {
+            if (navigation === request && location.pathname === match.path) setRouteError(message);
+          });
+      if (navigation !== request || location.pathname !== match.path) return;
+      if (!id || !Number.isSafeInteger(id)) {
+        setIs404(true);
         return;
       }
 
-      // 2. If not in cache, fetch from API
-      const accounts = await getActiveAccounts();
-      if (navigation !== request) return;
-      setConnectedAccounts(accounts);
-      const acc = accounts.find((na) => new URL(na.booruUrl).hostname === host);
-
-      if (acc) {
-        const profileData = await fetchProfile(acc.booruUrl, id, (message) => {
-          if (navigation === request) setRouteError(message);
+      const cacheKey = `${host}_${id}`;
+      let profile = profileCache.get(cacheKey);
+      if (!profile) {
+        const data = await fetchProfile(acc.booruUrl, id, (message) => {
+          if (navigation === request && location.pathname === match.path) setRouteError(message);
         });
-        if (navigation !== request) return;
-        if (profileData) {
-          const profileObj = {
-            booruUrl: acc.booruUrl,
-            username: profileData.name,
-            id: profileData.id,
-          };
-          // 3. Save to cache
-          profileCache.set(cacheKey, profileObj);
-          disableOldPage();
-          setIs404(false);
-          setViewingImage(null);
-          setViewingProfile(profileObj);
-        } else {
+        if (navigation !== request || location.pathname !== match.path) return;
+        if (!data) {
           setIs404(true);
+          return;
         }
-      } else {
-        setIs404(true);
+        profile = {
+          booruUrl: acc.booruUrl,
+          username: data.name,
+          slug: data.slug || data.name,
+          id: data.id,
+        };
+        profileCache.set(cacheKey, profile);
       }
+
+      const path = `/${host}/profiles/${id}`;
+      if (path !== match.path) {
+        // Keep the lookup and its numeric destination in a single history entry.
+        history.replaceState(history.state, '', path + location.search);
+        setResolvedPath(path + (match.query.size ? '?' + match.query : ''));
+        resetSharedPagination();
+        scrollUp();
+      }
+      setIsHomepage(false);
+      setShowSettings(false);
+      setShowNotifications(false);
+      setIs404(false);
+      setViewingImage(null);
+      setViewingProfile(profile);
     });
 
     router.current.on('BeforeRouteChanged', () => {
@@ -1548,7 +1555,7 @@ const App = () => {
    */
   const handleOpenProfile = (booruUrl, username, id) => {
     const host = new URL(booruUrl).hostname;
-    profileCache.set(`${host}_${id}`, { booruUrl, username, id });
+    profileCache.set(`${host}_${id}`, { booruUrl, username, id, slug: username });
     router.current?.navigate(`/${host}/profiles/${id}`);
   };
 
@@ -1958,6 +1965,12 @@ const App = () => {
           booruUrl={viewingProfile.booruUrl}
           userId={viewingProfile.id}
           username={viewingProfile.username}
+          onProfileSlug={(slug) => {
+            if (viewingProfile.slug === slug) return;
+            const profile = { ...viewingProfile, slug };
+            profileCache.set(`${new URL(profile.booruUrl).hostname}_${profile.id}`, profile);
+            setViewingProfile((current) => (current === viewingProfile ? profile : current));
+          }}
           onClose={() => setViewingProfile(null)}
           onOpenImage={handleOpenImage}
           onOpenProfile={handleOpenProfile}
