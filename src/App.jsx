@@ -1,3 +1,4 @@
+import { routeTitle, siteTitle } from './pageTitle.js';
 import { shell } from './tabEvents.js';
 import { boardPath, address } from './boardLinks.js';
 import { useLanguage } from './i18n.js';
@@ -321,7 +322,7 @@ const App = () => {
 
   // Synchronizes document <title> with the active view
   useEffect(() => {
-    const baseTitle = 'Philomena Multi-Booru';
+    const baseTitle = siteTitle;
     let description = t('siteDescription');
     let img = `${location.origin}/img/repository-open-graph-template.jpg`;
 
@@ -347,8 +348,8 @@ const App = () => {
       document.title = t('imageTitle', { id: viewingImage.id, tags: tagSnippet, title: baseTitle });
       description = t('imageDescription', { user: viewingImage.uploader });
       if (viewingImage.representations.thumb) img = viewingImage.representations.thumb;
-    } else if (!isHomepage && searchQuery && searchQuery !== geString) {
-      document.title = t('searchTitle', { query: searchQuery, title: baseTitle });
+    } else if (location.pathname === '/search') {
+      document.title = routeTitle(location.pathname + location.search);
       description = t('searchDescription');
     } else {
       document.title = baseTitle;
@@ -505,6 +506,7 @@ const App = () => {
 
       // 2. If not in cache, fetch from API
       const accounts = await getActiveAccounts();
+      setConnectedAccounts(accounts);
       const acc = accounts.find((a) => new URL(a.booruUrl).hostname === host);
 
       if (acc) {
@@ -546,6 +548,7 @@ const App = () => {
 
       // 2. If not in cache, fetch from API
       const accounts = await getActiveAccounts();
+      setConnectedAccounts(accounts);
       const acc = accounts.find((na) => new URL(na.booruUrl).hostname === host);
 
       if (acc) {
@@ -559,6 +562,7 @@ const App = () => {
           // 3. Save to cache
           profileCache.set(cacheKey, profileObj);
           disableOldPage();
+          setIs404(false);
           setViewingImage(null);
           setViewingProfile(profileObj);
         } else {
@@ -571,7 +575,7 @@ const App = () => {
 
     router.current.on('BeforeRouteChanged', () => {
       setRouteError('');
-      shell?.winEmit('routing', null);
+      shell?.winEmit('routing', { title: routeTitle(location.pathname + location.search) });
     });
     router.current.start();
     if (!shell) return;

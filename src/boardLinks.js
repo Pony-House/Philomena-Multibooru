@@ -1,41 +1,68 @@
+/** Return a canonical search route, dropping credentials and unsupported parameters.
+ * @param {URLSearchParams} input - Search parameters from a board or app link.
+ * @param {boolean} local - Whether app-only favorites mode is available.
+ * @returns {string} Search path without a dangling question mark.
+ */
+function searchPath(input, local) {
+  const params = new URLSearchParams();
+  for (const key of ['q', 'sf', 'sd', 'page']) {
+    const value = input.get(key);
+    if (!value) continue;
+    if (key === 'page' && (!/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value))))
+      continue;
+    if (key === 'sd' && !['asc', 'desc'].includes(value)) continue;
+    params.set(key, value);
+  }
+  if (local && input.get('mode') === 'local_fav') params.set('mode', 'local_fav');
+  return '/search' + (params.size ? '?' + params : '');
+}
+
 /** Map a supported public URL to a local route without copying credentials.
  * @param {string} text - Submitted address or search expression.
  * @param {string[]} boards - Active board base URLs.
+ * @param {boolean} [toolbar] - Accept app navigation links and scheme-less board addresses in the address bar only.
+ * @returns {string|null} Local route or null for an unsupported destination.
  */
-export function boardPath(text, boards) {
+export function boardPath(text, boards, toolbar = false) {
   try {
-    const url = new URL(text.trim());
-    if (url.username || url.password) return null;
+    const raw = text.trim();
+    if (!raw || raw.includes('\\')) return null;
+    const url = new URL(toolbar && !/^[a-z][\w+.-]*:\/\//i.test(raw) ? 'https://' + raw : raw);
+    if (!/^https?:$/.test(url.protocol) || url.username || url.password) return null;
+    const path = url.pathname.replace(/\/$/, '');
     if (url.origin === location.origin) {
-      const local = url.pathname.match(/^\/([^/]+)(\/(?:images\/\d+|profiles\/[\w.%+-]+))\/?$/);
+      const local = path.match(/^\/([^/]+)(\/(?:images\/\d+|profiles\/[\w.%+-]+))$/);
       if (local && boards.some((board) => new URL(board).hostname === local[1]))
         return '/' + local[1] + local[2];
+      if (toolbar) {
+        if (!path || path === '/settings' || path === '/notifications') return path || '/';
+        if (path === '/search') return searchPath(url.searchParams, true);
+      }
     }
     if (!boards.some((board) => new URL(board).origin === url.origin)) return null;
-    const path = url.pathname.replace(/\/$/, '');
     if (!path) return '/';
     if (/^\/images\/\d+$|^\/profiles\/[\w.%+-]+$/.test(path)) return '/' + url.hostname + path;
-    if (['/search', '/images'].includes(path)) {
-      const params = new URLSearchParams();
-      for (const field of ['q', 'sf', 'sd', 'page'])
-        if (url.searchParams.has(field)) params.set(field, url.searchParams.get(field) || '');
-      return '/search?' + params;
-    }
+    if (['/search', '/images'].includes(path)) return searchPath(url.searchParams, false);
   } catch {}
   return null;
 }
+
 /** Display the public equivalent when a route identifies one board.
  * @param {string} path - Local route.
  * @param {string[]} boards - Active board origins.
+ * @returns {string} Display URL with app-only search options omitted for remote boards.
  */
 export function address(path, boards) {
-  const [, host, ...parts] = path.split('/');
-  const board = boards.find((value) => new URL(value).hostname === host);
-  if (board) return new URL('/' + parts.join('/'), board).href;
-  if (
-    boards.length === 1 &&
-    (path === '/' || (path.startsWith('/search?') && !path.includes('mode=local')))
-  )
-    return new URL(path, boards[0]).href;
-  return new URL(path, location.origin).href;
+  const local = new URL(path, location.origin);
+  const match = local.pathname.match(/^\/([^/]+)(\/(?:images|profiles)\/[^/]+)$/);
+  if (match) {
+    const board = boards.find((value) => new URL(value).hostname === match[1]);
+    if (board) return new URL(match[2], board).href;
+  }
+  if (boards.length === 1) {
+    if (local.pathname === '/') return new URL('/', boards[0]).href;
+    if (local.pathname === '/search' && local.searchParams.get('mode') !== 'local_fav')
+      return new URL(searchPath(local.searchParams, false), boards[0]).href;
+  }
+  return local.href;
 }

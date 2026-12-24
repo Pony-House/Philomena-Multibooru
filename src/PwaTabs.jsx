@@ -1,3 +1,4 @@
+import { routeTitle, siteTitle } from './pageTitle.js';
 import { ErrorPage } from './components/errors/404.jsx';
 import { events as offlineEvents, downloadsChanged } from './services/offline.js';
 import { useTheme } from './services/theme.js';
@@ -69,8 +70,11 @@ const tab = (id, path) => ({
   entries: [{ path, fromGallery: false }],
   cursor: 0,
   ready: false,
-  title: path,
+  title: routeTitle(path),
   address: new URL(path, location.origin).href,
+  rejectedAddress: '',
+  queuedPath: '',
+  submittedAddress: '',
   forbidden: false,
   scan: false,
   scannerReady: false,
@@ -87,6 +91,10 @@ function TabStrip() {
   const [active, select] = useState(0);
   const [split, pin] = useState(-1);
   const [panel, show] = useState('');
+  const [draft, setDraft] = useState(
+    /** Address being edited. @type {string|null} - Null follows the active page. */ (null),
+  );
+  useLayoutEffect(() => setDraft(null), [active]);
   const [reload, setReload] = useState(() => getImageMemory().reloadTabs);
   const [downloads, setDownloads] = useState(
     /** History snapshot. @type {Download[]} - Newest saves first. */ ([]),
@@ -125,7 +133,10 @@ function TabStrip() {
     tabs.find((tab) => tab.scan && tab.scannerReady);
   const scanning = !!scan || !!scanningTab;
 
-  const current = tabs.find((item) => item.id === active) ?? tabs[0];
+  const displayTabs = tabs.map((item) =>
+    item.forbidden ? { ...item, title: '403 · ' + t('forbidden') + ' - ' + siteTitle } : item,
+  );
+  const current = displayTabs.find((item) => item.id === active) ?? tabs[0];
   /** Give the selected pane the toolbar without moving either document.
    * @param {number} id - Tab selected by pointer, keyboard or tab strip.
    */
@@ -148,7 +159,15 @@ function TabStrip() {
     if (!item.ready || !destination || !target) return;
     setTabs((list) =>
       list.map((x) =>
-        x.id === item.id ? { ...x, cursor, path: destination.path, ready: false } : x,
+        x.id === item.id
+          ? {
+              ...x,
+              cursor,
+              path: destination.path,
+              title: routeTitle(destination.path),
+              ready: false,
+            }
+          : x,
       ),
     );
     target.winEmit('navigate', destination);
@@ -199,7 +218,10 @@ function TabStrip() {
        */
       const update = (fields) =>
         setTabs((list) => list.map((x) => (x.id === item.id ? { ...x, ...fields } : x)));
-      const loading = () => update({ ready: false });
+      /** Show the destination while its board request is pending.
+       * @param {{title:string}|null} data - Provisional title, absent with older frames.
+       */
+      const loading = (data) => update({ ready: false, title: data?.title || item.title });
       /** Record resolved routes while preserving the cursor during history traversal.
        * @param {{path:string,title:string,address:string,fromGallery:boolean}} data - Local route, title, public address and gallery return flag.
        */
@@ -217,8 +239,8 @@ function TabStrip() {
               ready: true,
               path: data.path,
               address: data.address,
-              title: data.title,
-              forbidden: x.forbidden && x.path === data.path,
+              title: data.title.trim() || routeTitle(data.path),
+              submittedAddress: x.queuedPath ? x.submittedAddress : '',
             };
           }),
         );
@@ -257,6 +279,22 @@ function TabStrip() {
       swManager.off('open-home', activate);
     };
   });
+  // A new frame registers its router asynchronously. Hold submissions until it acknowledges a page.
+  useEffect(() => {
+    for (const item of tabs) {
+      if (!item.ready || !item.queuedPath) continue;
+      const channel = frames.current.get(item.id);
+      if (!channel) continue;
+      setTabs((list) =>
+        list.map((tab) => (tab.id === item.id ? { ...tab, queuedPath: '', ready: false } : tab)),
+      );
+      if (item.queuedPath === item.path) channel.winEmit('reload', null);
+      else channel.winEmit('navigate', { path: item.queuedPath });
+    }
+  }, [tabs]);
+  const displayedAddress = current.forbidden
+    ? current.rejectedAddress
+    : current.submittedAddress || current.address;
   const frame = () => frames.current.get(active);
   useEffect(() => {
     if (panel !== 'downloads') return;
@@ -311,7 +349,7 @@ function TabStrip() {
   }
   const tasks = panel === 'tasks';
   const rows = tasks
-    ? tabs.map((item) => ({
+    ? displayTabs.map((item) => ({
         ...item,
         bytes: reload && item.id !== active && item.id !== split ? 0 : item.bytes,
       }))
@@ -328,7 +366,7 @@ function TabStrip() {
       )}
       <div className="pwa-tabs d-flex align-items-center px-2 gap-2 position-relative">
         <div className="pwa-tab-list d-flex gap-2 overflow-x-auto">
-          {tabs.map(({ id, title }, index) => (
+          {displayTabs.map(({ id, title }, index) => (
             <div key={id} className="pwa-tab d-flex align-items-center" data-active={id === active}>
               <button
                 className="text-truncate"
@@ -363,23 +401,56 @@ function TabStrip() {
         className="pwa-tabs d-flex align-items-center gap-2 px-2"
         onSubmit={async (e) => {
           e.preventDefault();
-          const field = e.currentTarget.querySelector('input');
-          if (!field) return;
-          const input = field.value;
-          if (input === current.address && !current.forbidden) {
-            frame()?.winEmit('reload', null);
-            return;
-          }
+          const input = (draft ?? displayedAddress).trim();
+          setDraft(null);
+          const id = current.id;
           await ready.current;
           const boards = (await getActiveAccounts()).map((a) => a.booruUrl);
-          const path = boardPath(input, boards);
+          const destination = boardPath(input, boards, true);
+          const path =
+            destination &&
+            input === current.address &&
+            !current.forbidden &&
+            address(current.path, boards) === input
+              ? current.path
+              : destination;
           if (!path) {
-            setTabs((list) => list.map((x) => (x.id === active ? { ...x, forbidden: true } : x)));
+            // Never put credentials or arbitrary query parameters in a blocked tab's state.
+            const rejectedAddress = input
+              .split(/[?#]/)[0]
+              .replace(/^[^/]*:\/\/[^/]*@/, '')
+              .replace(/^[^/]*@/, '');
+
+            setTabs((list) =>
+              list.map((tab) =>
+                tab.id === id
+                  ? {
+                      ...tab,
+                      forbidden: true,
+                      rejectedAddress,
+                      queuedPath: '',
+                      submittedAddress: '',
+                    }
+                  : tab,
+              ),
+            );
             return;
           }
-          field.value = address(path, boards);
-          setTabs((list) => list.map((x) => (x.id === active ? { ...x, forbidden: false } : x)));
-          frame()?.winEmit('navigate', { path });
+          const submittedAddress = address(path, boards);
+
+          setTabs((list) =>
+            list.map((tab) =>
+              tab.id === id
+                ? {
+                    ...tab,
+                    forbidden: false,
+                    rejectedAddress: '',
+                    queuedPath: path,
+                    submittedAddress,
+                  }
+                : tab,
+            ),
+          );
         }}
       >
         <button
@@ -400,7 +471,12 @@ function TabStrip() {
         >
           →
         </button>
-        <button type="button" title={t('refresh')} onClick={() => frame()?.winEmit('reload', null)}>
+        <button
+          type="button"
+          title={t('refresh')}
+          disabled={current.forbidden || !current.ready}
+          onClick={() => frame()?.winEmit('reload', null)}
+        >
           ↻
         </button>
         <input
@@ -408,8 +484,16 @@ function TabStrip() {
           style={{ minWidth: 0 }}
           name="address"
           aria-label="URL"
-          key={active + current.address + current.forbidden}
-          defaultValue={current.address}
+          value={draft ?? displayedAddress}
+          onChange={(event) => setDraft(event.currentTarget.value)}
+          onBlur={() => setDraft(null)}
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          inputMode="url"
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') setDraft(null);
+          }}
         />
         <button
           type="button"
@@ -554,7 +638,7 @@ function TabStrip() {
         </dialog>
       )}
       <div className="pwa-panes d-flex flex-column flex-sm-row">
-        {tabs.map((item) => {
+        {displayTabs.map((item) => {
           const visible = item.id === active || item.id === split;
           if (!visible && reload) return null;
           return (
