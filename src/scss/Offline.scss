@@ -97,6 +97,14 @@
     justify-items: end;
     gap: 0.35rem;
   }
+  .library-download {
+    color: var(--app-text-muted);
+    &:hover,
+    &:focus-visible {
+      color: var(--app-primary);
+      background: var(--library-tint);
+    }
+  }
   .library-remove {
     color: var(--app-text-muted);
     &:hover,

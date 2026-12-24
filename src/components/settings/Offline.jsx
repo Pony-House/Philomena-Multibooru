@@ -8,6 +8,7 @@ import {
   usage,
   configure,
   discard,
+  exportOffline,
   preview,
   events,
   changes,
@@ -423,6 +424,23 @@ export function Offline({ initialQuery }) {
                     className={'fa-solid fa-chevron-' + (expanded ? 'up' : 'down')}
                     aria-hidden="true"
                   />
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm library-download"
+                  aria-label={t('download') + ' ' + label}
+                  title={t('download')}
+                  disabled={busy}
+                  onClick={async () => {
+                    setError(false);
+                    try {
+                      await exportOffline(item);
+                    } catch {
+                      setError(true);
+                    }
+                  }}
+                >
+                  <i className="fa-solid fa-download" aria-hidden="true" />
                 </button>
                 <button
                   type="button"
