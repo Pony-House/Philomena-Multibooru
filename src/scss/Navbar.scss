@@ -186,9 +186,7 @@ $tab-strip-height: 2.75rem;
     button:active {
       transform: scale(0.93);
     }
-    button:enabled:not(.tab-select):hover {
-      transform: rotate(12deg);
-    }
+
   }
 }
 
@@ -476,9 +474,6 @@ $tab-strip-height: 2.75rem;
     .group-disclosure[aria-current] {
       background: var(--app-primary);
       color: var(--app-bg);
-    }
-    [dir='rtl'] & .fa-chevron-right {
-      transform: rotate(180deg);
     }
   }
   button.group-toggle {
