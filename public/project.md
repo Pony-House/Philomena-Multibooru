@@ -40,7 +40,7 @@ Local favorites are separate from favorites on a board account. A local search c
 
 ## Links and routes
 
-In standalone PWA windows, the top bar lets you create, switch, close and split tabs. Scroll the horizontal list with the mouse wheel or its scrollbar. Below 768 CSS pixels, the tab count opens a mobile overview where you can select, close or add tabs. Drag a tab to the edge of another to reorder it. On mobile, drag the grip on a tab card. Drop in the center to create a group or join an existing one. The layer button with a count separates the group. Tabs stay in the order you choose when you change boards. Groups and order last for the current window session.
+In standalone PWA windows, the top bar lets you create, switch, close and split tabs. Scroll the horizontal list with the mouse wheel or its scrollbar. Below 768 CSS pixels, the tab count opens a mobile overview where you can select, close or add tabs. Drag a tab to the edge of another to reorder it. On mobile, drag the grip on a tab card. Drop in the center to create a group or join an existing one. Drag the layer button with the tab count to move the whole group before or after another tab or group. Click it to separate the tabs. Tabs stay in the order you choose when you change boards. Groups and order last for the current window session.
 
 In **Settings → PWA Mode**, manual grouping is enabled by default and the vertical desktop list is off by default. Disabling grouping still allows reordering. Layout preferences are saved in localStorage and update open windows.
 

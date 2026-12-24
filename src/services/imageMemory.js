@@ -394,7 +394,7 @@ async function download(group) {
     ready = true;
     for (const show of viewers.keys()) {
       const entry = cache.acquire(src);
-      if (entry) show(entry.objectUrl);
+      show(entry?.objectUrl ?? src);
     }
   } catch (error) {
     // A CDN may permit <img> while denying cross-origin fetch.
@@ -406,7 +406,7 @@ async function download(group) {
     if (pending.get(src) === group) pending.delete(src);
     loader.destroy();
     delete group.loader;
-    if (!ready && !cache.peek(src)?.refs) cache.delete(src);
+    if (!ready && !group.cancelled && !cache.peek(src)?.refs) cache.delete(src);
     trim();
     running--;
     pump();

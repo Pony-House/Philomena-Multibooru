@@ -460,6 +460,8 @@ $tab-strip-height: 2.75rem;
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--app-primary) 70%, currentColor);
   }
   button.group-toggle {
+    cursor: grab;
+    touch-action: none;
     grid-column: 1/-1;
     width: auto;
     min-width: 2.8rem;
@@ -473,6 +475,7 @@ $tab-strip-height: 2.75rem;
   .tab-select {
     cursor: grab;
   }
+  .pwa-group[data-dragging],
   .pwa-tab[data-dragging] {
     opacity: 0.48;
     cursor: grabbing;

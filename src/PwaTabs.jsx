@@ -406,10 +406,17 @@ function TabStrip() {
      * @param {number} id - Dragged tab.
      * @param {number} target - Tab under the pointer.
      * @param {import('./tabLayout.js').DropZone} zone - Edge or center of the target.
+     * @param {boolean} wholeGroup - Move every member together.
      */
-    (id, target, zone) =>
+    (id, target, zone, wholeGroup) =>
       setLayout((previous) =>
-        moveTab(groupTabs ? previous : previous.flat().map((value) => [value]), id, target, zone),
+        moveTab(
+          groupTabs ? previous : previous.flat().map((value) => [value]),
+          id,
+          target,
+          zone,
+          wholeGroup,
+        ),
       ),
     [groupTabs],
   );

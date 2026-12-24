@@ -399,15 +399,18 @@ const App = () => {
       lastGalleryFetchTime.current = 0;
     };
 
+    let navigation = 0;
     router.current = new TinyRouter({
       debugMode: import.meta.env.DEV,
       useLogColors: true,
       onRouteChanged: ({ path, query }) => {
+        if (path !== location.pathname) return;
         setResolvedPath(path + (query.size ? '?' + query : ''));
         resetSharedPagination();
         if (!returnToCard.current) scrollUp();
       },
       onRouteNotFound: ({ path, query }) => {
+        navigation++;
         setResolvedPath(path + (query.size ? '?' + query : ''));
         resetSharedPagination();
         setIs404(true);
@@ -476,6 +479,7 @@ const App = () => {
 
     // ROUTE: IMAGE VIEW
     router.current.add('/:host/images/:id', async (match) => {
+      const request = navigation;
       const { host, id } = match.params;
       const cacheKey = `${host}_${id}`;
 
@@ -506,12 +510,16 @@ const App = () => {
 
       // 2. If not in cache, fetch from API
       const accounts = await getActiveAccounts();
+      if (navigation !== request) return;
       setConnectedAccounts(accounts);
       const acc = accounts.find((a) => new URL(a.booruUrl).hostname === host);
 
       if (acc) {
         disableOldPage();
-        const imgData = await fetchSingleImage(acc.booruUrl, acc.apiKey, id, setRouteError);
+        const imgData = await fetchSingleImage(acc.booruUrl, acc.apiKey, id, (message) => {
+          if (navigation === request) setRouteError(message);
+        });
+        if (navigation !== request) return;
         if (imgData) {
           // 3. Save to cache for future use
           imageCache.set(cacheKey, imgData);
@@ -526,6 +534,7 @@ const App = () => {
 
     // ROUTE: PROFILE
     router.current.add('/:host/profiles/:id', async (match) => {
+      const request = navigation;
       const { host, id } = match.params;
       const cacheKey = `${host}_${id}`;
 
@@ -548,11 +557,15 @@ const App = () => {
 
       // 2. If not in cache, fetch from API
       const accounts = await getActiveAccounts();
+      if (navigation !== request) return;
       setConnectedAccounts(accounts);
       const acc = accounts.find((na) => new URL(na.booruUrl).hostname === host);
 
       if (acc) {
-        const profileData = await fetchProfile(acc.booruUrl, id, setRouteError);
+        const profileData = await fetchProfile(acc.booruUrl, id, (message) => {
+          if (navigation === request) setRouteError(message);
+        });
+        if (navigation !== request) return;
         if (profileData) {
           const profileObj = {
             booruUrl: acc.booruUrl,
@@ -574,6 +587,7 @@ const App = () => {
     });
 
     router.current.on('BeforeRouteChanged', () => {
+      navigation++;
       setRouteError('');
       shell?.winEmit('routing', { title: routeTitle(location.pathname + location.search) });
     });
@@ -998,8 +1012,7 @@ const App = () => {
                   setIsHomepage(false);
                   isDeepLinkSpecial = true;
                   skipMainSync = true;
-                  setIs404(false);
-
+                  // The router owns detail requests and their error state, including on reload.
                   if (imgMatch) {
                     // Pre-load memory of search navigation in case user exits image
                     const q = params.get('q') || geString;
@@ -1022,32 +1035,6 @@ const App = () => {
                         initialPage === 1 &&
                         initialMode === 'api',
                     );
-
-                    const imgData = await fetchSingleImage(
-                      acc.booruUrl,
-                      acc.apiKey,
-                      imgMatch[2],
-                      setRouteError,
-                    );
-                    if (imgData) setViewingImage(imgData);
-                    else {
-                      setIs404(true);
-                    }
-                  } else if (profMatch) {
-                    const profileData = await fetchProfile(
-                      acc.booruUrl,
-                      profMatch[2],
-                      setRouteError,
-                    );
-                    if (profileData) {
-                      setViewingProfile({
-                        booruUrl: acc.booruUrl,
-                        username: profileData.name,
-                        id: profileData.id,
-                      });
-                    } else {
-                      setIs404(true);
-                    }
                   }
                 } else {
                   setIsHomepage(false);

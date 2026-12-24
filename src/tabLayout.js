@@ -17,9 +17,19 @@ export function removeTab(layout, id) {
  * @param {number} id - Dragged session ID.
  * @param {number} target - Destination session ID.
  * @param {DropZone} zone - Requested placement relative to the destination.
+ * @param {boolean} [wholeGroup=false] - Move the complete group across other groups without merging.
  * @returns {TabLayout} Updated order, or the original when either tab is no longer available.
  */
-export function moveTab(layout, id, target, zone) {
+export function moveTab(layout, id, target, zone, wholeGroup = false) {
+  if (wholeGroup) {
+    const source = layout.find((group) => group[0] === id);
+    if (!source || source.length < 2 || zone === 'join') return layout;
+    const remaining = layout.filter((group) => group !== source);
+    const destination = remaining.findIndex((group) => group.includes(target));
+    if (destination < 0) return layout;
+    remaining.splice(destination + Number(zone === 'after'), 0, source);
+    return remaining;
+  }
   if (id === target || !layout.some((group) => group.includes(id))) return layout;
   const next = removeTab(layout, id);
   const index = next.findIndex((group) => group.includes(target));

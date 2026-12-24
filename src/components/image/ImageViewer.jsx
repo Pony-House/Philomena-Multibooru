@@ -2,7 +2,7 @@ import { useVote, publish } from '../../services/imageUpdates.js';
 import { OfflineButton } from '../settings/Offline.jsx';
 import { t, timeSince, playerTranslations } from '../../i18n.js';
 import { ManagedImage } from '../utils/ManagedImage.jsx';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { shuffleArray } from 'tiny-essentials/basics/array';
 
 import { MediaPlayer, MediaPlayerInstance, MediaProvider } from '@vidstack/react';
@@ -134,6 +134,10 @@ export const ImageViewer = ({
    * @type {UseStateTemplate<boolean>} - Whether the preview can be replaced.
    */
   const [isMediaLoaded, setIsMediaLoaded] = useState(false);
+
+  const [useOriginal, setUseOriginal] = useState(false);
+  const [mediaFailed, setMediaFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   // Recommendations States
   const [recommendations, setRecommendations] = useState(
@@ -299,7 +303,7 @@ export const ImageViewer = ({
 
   const isVideo = image && image.mimeType && image.mimeType.startsWith('video/');
   const imageSrc = image
-    ? isZoomed
+    ? isZoomed || useOriginal
       ? image.representations.full
       : image.representations.large || image.representations.full
     : '';
@@ -385,11 +389,18 @@ export const ImageViewer = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [image?.id, isNavigating, onClose]);
 
-  // Reset Core States When a New Image is Loaded
-  useEffect(() => {
+  // Reset before cached media can fire load or canplay for the new route.
+  useLayoutEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setIsMediaLoaded(false);
+    setMediaFailed(false);
+    setAttempt(0);
+    setUseOriginal(false);
+    setIsZoomed(false);
     setZoomPlaceholder(null);
+  }, [image?.booruUrl, image?.id, image?.spoilered]);
+
+  useEffect(() => {
     setRecommendations([]);
     setRecPage(1);
     setHasMoreRecs(true);
@@ -410,7 +421,7 @@ export const ImageViewer = ({
     } else {
       setIsInteractionReady(true);
     }
-  }, [image?.id, image?.spoilered]);
+  }, [image?.booruUrl, image?.id, image?.spoilered]);
 
   useEffect(() => {
     if (videoRef.current && !isMediaLoaded) {
@@ -438,7 +449,7 @@ export const ImageViewer = ({
         player.removeEventListener('provider-change', checkMediaStatus);
       };
     }
-  }, [image?.id, image?.spoilered]);
+  }, [image?.booruUrl, image?.id, image?.spoilered]);
 
   // Interaction Unlocker for Lazy Loading network-heavy tasks
   useEffect(() => {
@@ -1043,7 +1054,7 @@ export const ImageViewer = ({
           } else if (!isVideo && isMediaLoaded) {
             const { large, full } = image.representations;
             const current = e.currentTarget.querySelector('img');
-            if (current && large && large !== full) {
+            if (current && !useOriginal && large && large !== full) {
               const { width, height } = current.getBoundingClientRect();
               setZoomPlaceholder({ width, height });
             }
@@ -1052,20 +1063,42 @@ export const ImageViewer = ({
         }}
       >
         {/* Visual Loading State overlay for the media box */}
-        {(!isMediaLoaded || zoomPlaceholder) && (
+        {mediaFailed ? (
           <div
-            className="position-absolute top-0 start-0 w-100 h-100 d-flex justify-content-center align-items-center bg-black"
+            className="position-absolute w-100 h-100 top-0 start-0 d-flex align-items-center justify-content-center gap-2 bg-black text-white"
             style={{ zIndex: 5 }}
+            role="alert"
           >
-            <div role="status" className="d-flex align-items-center gap-2 text-white">
-              <span className="spinner-border text-primary" aria-hidden="true" />
-              {zoomPlaceholder ? (
-                t('loadingSize')
-              ) : (
-                <span className="visually-hidden">{t('loadingMedia')}</span>
-              )}
-            </div>
+            {t('imageLinkFailed')}
+            <button
+              className="btn btn-outline-light"
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                setMediaFailed(false);
+                setUseOriginal(false);
+                setAttempt((previous) => previous + 1);
+              }}
+            >
+              {t('retry')}
+            </button>
           </div>
+        ) : (
+          (!isMediaLoaded || zoomPlaceholder) && (
+            <div
+              className="position-absolute top-0 start-0 w-100 h-100 d-flex justify-content-center align-items-center bg-black"
+              style={{ zIndex: 5 }}
+            >
+              <div role="status" className="d-flex align-items-center gap-2 text-white">
+                <span className="spinner-border text-primary" aria-hidden="true" />
+                {zoomPlaceholder ? (
+                  t('loadingSize')
+                ) : (
+                  <span className="visually-hidden">{t('loadingMedia')}</span>
+                )}
+              </div>
+            </div>
+          )
         )}
 
         {isVideo ? (
@@ -1090,7 +1123,7 @@ export const ImageViewer = ({
         ) : (
           <ManagedImage
             booruUrl={image.booruUrl}
-            key={`${image.id}:${image.spoilered}:${imageSrc}`}
+            key={`${image.booruUrl}:${image.id}:${image.spoilered}:${imageSrc}:${attempt}`}
             blankWhileLoading
             src={imageSrc}
             alt={image.tags?.join(', ')}
@@ -1098,7 +1131,13 @@ export const ImageViewer = ({
               setZoomPlaceholder(null);
               setIsMediaLoaded(true);
             }}
-            onError={() => setZoomPlaceholder(null)}
+            onError={() => {
+              setZoomPlaceholder(null);
+              setIsMediaLoaded(false);
+              if (image.representations.full && imageSrc !== image.representations.full)
+                setUseOriginal(true);
+              else setMediaFailed(true);
+            }}
             style={{
               maxWidth: '100%',
               ...zoomPlaceholder,

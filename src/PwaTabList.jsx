@@ -81,7 +81,7 @@ function bindWheel(list) {
  * @param {HTMLDivElement} list - Tab controls in the current view.
  * @param {boolean} vertical - Whether the desktop strip runs from top to bottom.
  * @param {boolean} grouping - Whether the center can create a group.
- * @param {(id:number,target:number,zone:import('./tabLayout.js').DropZone)=>void} move - Commit the requested placement.
+ * @param {(id:number,target:number,zone:import('./tabLayout.js').DropZone,wholeGroup:boolean)=>void} move - Commit the requested placement.
  * @returns {()=>void} Remove listeners and stop auto-scrolling.
  */
 function bindDrag(list, vertical, grouping, move) {
@@ -114,7 +114,9 @@ function bindDrag(list, vertical, grouping, move) {
   }
   function preview() {
     if (target) delete target.dataset.drop;
-    target = document.elementFromPoint(x, y)?.closest('[data-tab-id]') ?? null;
+    const wholeGroup = source?.matches('.pwa-group');
+    target =
+      document.elementFromPoint(x, y)?.closest(wholeGroup ? '.pwa-group' : '[data-tab-id]') ?? null;
     if (!target || target === source || !list.contains(target)) {
       target = null;
       return;
@@ -124,11 +126,20 @@ function bindDrag(list, vertical, grouping, move) {
       ? (y - rect.top) / rect.height
       : (getComputedStyle(list).direction === 'rtl' ? rect.right - x : x - rect.left) / rect.width;
     zone =
-      grouping && fraction >= 0.28 && fraction <= 0.72
+      !wholeGroup && grouping && fraction >= 0.28 && fraction <= 0.72
         ? 'join'
         : fraction < 0.5
           ? 'before'
           : 'after';
+    if (wholeGroup) {
+      const members = target.querySelectorAll('[data-tab-id]');
+      const edge = zone === 'before' ? members[0] : members[members.length - 1];
+      if (!(edge instanceof HTMLElement)) {
+        target = null;
+        return;
+      }
+      target = edge;
+    }
     target.dataset.drop = zone;
   }
   function scroll() {
@@ -150,9 +161,10 @@ function bindDrag(list, vertical, grouping, move) {
   function down(event) {
     suppressClick = false;
     if (!event.isPrimary || event.button !== 0 || !(event.target instanceof Element)) return;
-    const handle = event.target.closest('.drag-handle,.tab-select');
-    if (!handle || (event.pointerType === 'touch' && !handle.matches('.drag-handle'))) return;
-    source = handle.closest('[data-tab-id]');
+    const handle = event.target.closest('.drag-handle,.tab-select,.group-toggle');
+    if (!handle || (event.pointerType === 'touch' && !handle.matches('.drag-handle,.group-toggle')))
+      return;
+    source = handle.closest(handle.matches('.group-toggle') ? '.pwa-group' : '[data-tab-id]');
     if (!source) return;
     startX = event.clientX;
     startY = event.clientY;
@@ -184,7 +196,13 @@ function bindDrag(list, vertical, grouping, move) {
       x = event.clientX;
       y = event.clientY;
       preview();
-      if (target) move(Number(source.dataset.tabId), Number(target.dataset.tabId), zone);
+      if (target)
+        move(
+          Number(source.dataset.groupId ?? source.dataset.tabId),
+          Number(target.dataset.tabId),
+          zone,
+          source.matches('.pwa-group'),
+        );
     }
     reset();
   }
@@ -216,7 +234,7 @@ function bindDrag(list, vertical, grouping, move) {
 }
 
 /** Render the same tab actions in a desktop strip, a sidebar or the mobile overview.
- * @param {{groups:TabGroup[],grouping:boolean,move:(id:number,target:number,zone:import('./tabLayout.js').DropZone)=>void,ungroup:(id:number)=>void,active:number,split:number,vertical:boolean,mobile?:boolean,choose:(id:number)=>void,close:(id:number)=>void}} props - Ordered groups, active pane, layout and actions.
+ * @param {{groups:TabGroup[],grouping:boolean,move:(id:number,target:number,zone:import('./tabLayout.js').DropZone,wholeGroup:boolean)=>void,ungroup:(id:number)=>void,active:number,split:number,vertical:boolean,mobile?:boolean,choose:(id:number)=>void,close:(id:number)=>void}} props - Ordered groups, active pane, layout and actions.
  */
 export function PwaTabList({
   groups,
@@ -249,7 +267,11 @@ export function PwaTabList({
       }
     >
       {groups.map((items) => (
-        <div className={items.length > 1 ? 'pwa-group grouped' : 'pwa-group'} key={items[0].id}>
+        <div
+          className={items.length > 1 ? 'pwa-group grouped' : 'pwa-group'}
+          key={items[0].id}
+          data-group-id={items[0].id}
+        >
           {items.length > 1 && (
             <button
               type="button"
