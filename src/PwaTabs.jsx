@@ -1,3 +1,4 @@
+import { useWindowMemory } from './windowMemory.js';
 import { routeTitle, siteTitle } from './pageTitle.js';
 import { ErrorPage } from './components/errors/404.jsx';
 import { events as offlineEvents, downloadsChanged } from './services/offline.js';
@@ -348,13 +349,16 @@ function TabStrip() {
     }
   }
   const tasks = panel === 'tasks';
-  const rows = tasks
-    ? displayTabs.map((item) => ({
-        ...item,
-        bytes: reload && item.id !== active && item.id !== split ? 0 : item.bytes,
-      }))
-    : downloads;
-  const total = rows.reduce((sum, row) => sum + row.bytes, 0);
+  const panes =
+    split < 0 ? [] : displayTabs.filter((item) => item.id === active || item.id === split);
+  const frameBytes = tabs.reduce(
+    (sum, item) => sum + (reload && item.id !== active && item.id !== split ? 0 : item.bytes),
+    0,
+  );
+  const memory = useWindowMemory(frameBytes, tasks);
+  const total = tasks
+    ? memory.local + memory.other
+    : downloads.reduce((sum, row) => sum + row.bytes, 0);
   return (
     <main className="pwa-shell d-flex flex-column">
       {scan && (
@@ -364,7 +368,7 @@ function TabStrip() {
           onStop={() => setScan((current) => (current === scan ? null : current))}
         />
       )}
-      <div className="pwa-tabs d-flex align-items-center px-2 gap-2 position-relative">
+      <div className="pwa-tabs tabs-bar d-flex align-items-center px-2 gap-2 position-relative">
         <div className="pwa-tab-list d-flex gap-2 overflow-x-auto">
           {displayTabs.map(({ id, title }, index) => (
             <div key={id} className="pwa-tab d-flex align-items-center" data-active={id === active}>
@@ -395,10 +399,9 @@ function TabStrip() {
         <button title={t('newTab')} onClick={() => add()}>
           +
         </button>
-        <hr />
       </div>
       <form
-        className="pwa-tabs d-flex align-items-center gap-2 px-2"
+        className="pwa-tabs search-bar d-flex align-items-center gap-2 px-2"
         onSubmit={async (e) => {
           e.preventDefault();
           const input = (draft ?? displayedAddress).trim();
@@ -454,6 +457,7 @@ function TabStrip() {
         }}
       >
         <button
+          className="fw-bold"
           type="button"
           title={t('back')}
           disabled={!current.forbidden && (!current.ready || current.cursor === 0)}
@@ -462,6 +466,7 @@ function TabStrip() {
           ←
         </button>
         <button
+          className="fw-bold"
           type="button"
           title={t('next')}
           disabled={
@@ -472,6 +477,7 @@ function TabStrip() {
           →
         </button>
         <button
+          className="fw-bold"
           type="button"
           title={t('refresh')}
           disabled={current.forbidden || !current.ready}
@@ -566,24 +572,31 @@ function TabStrip() {
           <header>
             <i className={tasks ? 'fa-solid fa-microchip' : 'fa-solid fa-download'} />
             <h2 id="panel-title">{t(tasks ? 'tasks' : 'downloads')}</h2>
-            <span className="panel-count">{rows.length}</span>
+            <span className="panel-count">{tasks ? 1 + memory.count : downloads.length}</span>
             <button aria-label={t('close')} onClick={() => modal.current?.close()}>
               <i className="fa-solid fa-xmark" />
             </button>
           </header>
           <div className="overflow-auto" tabIndex={0}>
-            {rows.map((row, index) =>
-              'title' in row ? (
+            {tasks && (
+              <div className="panel-row">
+                <i className="fa-regular fa-window-maximize" />
+                <strong className="panel-details">{t('currentWindow')}</strong>
+                <span className="panel-size">{formatBytes(memory.local)}</span>
+              </div>
+            )}
+            {tasks &&
+              panes.map((row) => (
                 <button
                   key={row.id}
-                  className="panel-row"
+                  className="panel-row ps-5"
                   aria-current={active === row.id}
                   onClick={() => {
                     choose(row.id);
                     modal.current?.close();
                   }}
                 >
-                  <i className="fa-regular fa-window-maximize" />
+                  <i className="fa-solid fa-table-columns" />
                   <span className="panel-details">
                     <strong className="text-truncate">{row.title}</strong>
                     <small className="text-truncate" dir="auto">
@@ -593,11 +606,26 @@ function TabStrip() {
                   <span className="panel-size">
                     {formatBytes(row.bytes)}
                     <span className="panel-track">
-                      <span style={{ width: (total ? (100 * row.bytes) / total : 0) + '%' }} />
+                      <span
+                        style={{
+                          width: (memory.local ? (100 * row.bytes) / memory.local : 0) + '%',
+                        }}
+                      />
                     </span>
                   </span>
                 </button>
-              ) : (
+              ))}
+            {tasks && memory.count > 0 && (
+              <div className="panel-row">
+                <i className="fa-regular fa-window-restore" />
+                <strong className="panel-details">
+                  {t('otherWindows')} ({memory.count})
+                </strong>
+                <span className="panel-size">{formatBytes(memory.other)}</span>
+              </div>
+            )}
+            {!tasks &&
+              downloads.map((row, index) => (
                 <div key={index} className="panel-row">
                   <i className="fa-regular fa-file-image" />
                   <span className="panel-details">
@@ -608,9 +636,8 @@ function TabStrip() {
                   </span>
                   <span className="panel-size">{formatBytes(row.bytes)}</span>
                 </div>
-              ),
-            )}
-            {!rows.length && (
+              ))}
+            {!tasks && !downloads.length && (
               <div className="panel-empty">
                 <i className="fa-solid fa-inbox" />
                 {t('noDownloads')}
@@ -619,12 +646,19 @@ function TabStrip() {
           </div>
           <footer>
             <strong>
-              <i className="fa-solid fa-hard-drive me-2" />
+              {tasks ? (
+                <>
+                  <i className="fa-solid fa-memory me-2" />
+                  {t('allWindows')} ·{' '}
+                </>
+              ) : (
+                <i className="fa-solid fa-hard-drive me-2" />
+              )}
               {formatBytes(total)}
             </strong>
             {!tasks && (
               <button
-                disabled={!rows.length}
+                disabled={!downloads.length}
                 onClick={async () => {
                   await dbConnection.clear('Downloads');
                   downloadsChanged();

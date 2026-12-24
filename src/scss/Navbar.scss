@@ -64,6 +64,11 @@ $tab-strip-height: 2.75rem;
   min-height: $tab-strip-height;
   user-select: none;
   -webkit-user-select: none;
+
+  &.search-bar {
+    border-bottom: solid var(--app-border) 1px;
+  }
+
   input {
     user-select: text;
     -webkit-user-select: text;
@@ -83,13 +88,6 @@ $tab-strip-height: 2.75rem;
 
   + .custom-navbar {
     top: $tab-strip-height;
-  }
-
-  hr {
-    position: absolute;
-    inset: auto 0 0;
-    margin: 0;
-    opacity: 0.28;
   }
 
   .pwa-tab-list {
@@ -224,7 +222,10 @@ $tab-strip-height: 2.75rem;
       color: var(--app-primary);
       background: var(--panel-tint);
       border-radius: 0.6rem;
-      padding: 0.7rem;
+      padding: 0.7rem 1.2rem;
+      &:before {
+        margin: -7px;
+      }
     }
     .panel-count {
       padding: 0.1rem 0.55rem;
