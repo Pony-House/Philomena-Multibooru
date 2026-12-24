@@ -125,6 +125,8 @@ export default {
   appOnlyMenu: 'Permitir solo copiar los enlaces externos en los menús contextuales',
   duplicateTabs: 'Duplicar',
   closeGroup: 'Cerrar grupo',
+  collapseGroup: 'Contraer grupo',
+  expandGroup: 'Expandir grupo',
   ungroupTabs: 'Desagrupar pestañas',
   verticalTabs: 'Lista vertical de pestañas',
   splitView: 'Vista dividida',

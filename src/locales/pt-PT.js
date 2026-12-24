@@ -127,6 +127,8 @@ export default {
     'Ocultar a abertura de ligações externas nos menus de contexto e manter a opção de copiar',
   duplicateTabs: 'Duplicar',
   closeGroup: 'Fechar grupo',
+  collapseGroup: 'Recolher grupo',
+  expandGroup: 'Expandir grupo',
   ungroupTabs: 'Desagrupar separadores',
   verticalTabs: 'Lista vertical de separadores',
   splitView: 'Dividir ecrã',

@@ -125,6 +125,8 @@ export default {
   appOnlyMenu: 'コンテキストメニューで外部リンクの操作をコピーのみにする',
   duplicateTabs: '複製',
   closeGroup: 'グループを閉じる',
+  collapseGroup: 'グループを折りたたむ',
+  expandGroup: 'グループを展開',
   ungroupTabs: 'タブのグループ化を解除',
   verticalTabs: 'タブを縦に表示',
   splitView: '分割表示',

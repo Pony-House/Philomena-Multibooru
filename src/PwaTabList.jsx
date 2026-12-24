@@ -133,15 +133,6 @@ function bindDrag(list, vertical, grouping, move) {
         : fraction < 0.5
           ? 'before'
           : 'after';
-    if (wholeGroup) {
-      const members = target.querySelectorAll('[data-tab-id]');
-      const edge = zone === 'before' ? members[0] : members[members.length - 1];
-      if (!(edge instanceof HTMLElement)) {
-        target = null;
-        return;
-      }
-      target = edge;
-    }
     target.dataset.drop = zone;
   }
   function scroll() {
@@ -201,7 +192,7 @@ function bindDrag(list, vertical, grouping, move) {
       if (target)
         move(
           Number(source.dataset.groupId ?? source.dataset.tabId),
-          Number(target.dataset.tabId),
+          Number(target.dataset.groupId ?? target.dataset.tabId),
           zone,
           source.matches('.pwa-group'),
         );
@@ -236,10 +227,12 @@ function bindDrag(list, vertical, grouping, move) {
 }
 
 /** Render the same tab actions in a desktop strip, a sidebar or the mobile overview.
- * @param {{groups:TabGroup[],grouping:boolean,move:(id:number,target:number,zone:import('./tabLayout.js').DropZone,wholeGroup:boolean)=>void,ungroup:(id:number)=>void,active:number,split:number,vertical:boolean,mobile?:boolean,choose:(id:number)=>void,close:(ids:number[])=>void,duplicate:(ids:number[])=>void}} props - Ordered groups, active pane, layout and actions.
+ * @param {{groups:TabGroup[],collapsed:boolean[],toggleGroup:(index:number)=>void,grouping:boolean,move:(id:number,target:number,zone:import('./tabLayout.js').DropZone,wholeGroup:boolean)=>void,ungroup:(id:number)=>void,active:number,split:number,vertical:boolean,mobile?:boolean,choose:(id:number)=>void,close:(ids:number[])=>void,duplicate:(ids:number[])=>void}} props - Ordered groups, fold states and toggle action by group index, active pane, layout and actions.
  */
 export function PwaTabList({
   groups,
+  collapsed,
+  toggleGroup,
   grouping,
   move,
   ungroup,
@@ -348,33 +341,58 @@ export function PwaTabList({
         (mobile ? 'pwa-overview' : vertical ? 'flex-column overflow-y-auto' : 'overflow-x-auto')
       }
     >
-      {groups.map((items) => (
+      {groups.map((items, index) => (
         <div
           className={items.length > 1 ? 'pwa-group grouped' : 'pwa-group'}
           key={items[0].id}
           data-group-id={items[0].id}
         >
           {items.length > 1 && (
-            <button
-              type="button"
-              className="group-toggle"
-              title={t('ungroupTabs')}
-              aria-label={t('ungroupTabs')}
-              aria-pressed={items.every((item) => selected.includes(item.id))}
-              onContextMenu={(event) =>
-                context(
-                  event,
-                  items.map((item) => item.id),
-                )
-              }
-              onClick={(event) => {
-                if (event.shiftKey) return toggle(items.map((item) => item.id));
-                clear();
-                ungroup(items[0].id);
-              }}
-            >
-              <i className="fa-solid fa-layer-group" aria-hidden="true" /> {items.length}
-            </button>
+            <div className="group-header d-flex align-items-center">
+              <button
+                type="button"
+                className="group-disclosure btn btn-sm"
+                title={t(collapsed[index] ? 'expandGroup' : 'collapseGroup')}
+                aria-label={
+                  t(collapsed[index] ? 'expandGroup' : 'collapseGroup') + ' (' + items.length + ')'
+                }
+                aria-expanded={!collapsed[index]}
+                aria-current={
+                  collapsed[index] && items.some((item) => item.id === active) ? 'true' : undefined
+                }
+                onClick={() => {
+                  clear();
+                  toggleGroup(index);
+                }}
+              >
+                <i
+                  className={
+                    'fa-solid ' + (collapsed[index] ? 'fa-chevron-right' : 'fa-chevron-down')
+                  }
+                  aria-hidden="true"
+                />
+              </button>
+              <button
+                type="button"
+                className="group-toggle flex-grow-1"
+                title={t('ungroupTabs')}
+                aria-label={t('ungroupTabs')}
+                aria-pressed={items.every((item) => selected.includes(item.id))}
+                onContextMenu={(event) =>
+                  context(
+                    event,
+                    items.map((item) => item.id),
+                  )
+                }
+                onClick={(event) => {
+                  if (event.shiftKey) return toggle(items.map((item) => item.id));
+                  clear();
+                  ungroup(items[0].id);
+                }}
+              >
+                <i className="fa-solid fa-layer-group" aria-hidden="true" /> {items.length}
+              </button>
+            </div>
           )}
           {items.map((item) => {
             const { id, title } = item;
@@ -385,7 +403,10 @@ export function PwaTabList({
               <div
                 key={id}
                 data-tab-id={id}
-                className="pwa-tab nav-item d-flex align-items-center"
+                className={
+                  'pwa-tab nav-item align-items-center ' +
+                  (items.length > 1 && collapsed[index] ? 'd-none' : 'd-flex')
+                }
                 data-selected={selected.includes(id)}
                 onContextMenu={(event) => context(event, [id])}
                 data-active={id === active}
@@ -401,7 +422,9 @@ export function PwaTabList({
                   className="tab-select nav-link d-flex align-items-center gap-2"
                   title={title}
                   aria-label={item.dormant ? t('activateTab') + ' · ' + title : undefined}
-                  aria-current={id === active ? 'page' : undefined}
+                  aria-current={
+                    id === active && !(items.length > 1 && collapsed[index]) ? 'page' : undefined
+                  }
                   aria-pressed={selected.includes(id)}
                   onClick={(event) => {
                     if (event.shiftKey) return toggle([id]);

@@ -124,6 +124,8 @@ export default {
   appOnlyMenu: 'السماح بنسخ الروابط الخارجية فقط في قوائم السياق',
   duplicateTabs: 'تكرار',
   closeGroup: 'إغلاق المجموعة',
+  collapseGroup: 'طي المجموعة',
+  expandGroup: 'توسيع المجموعة',
   ungroupTabs: 'فك تجميع علامات التبويب',
   verticalTabs: 'قائمة علامات تبويب عمودية',
   splitView: 'تقسيم الشاشة',

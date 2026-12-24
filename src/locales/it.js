@@ -125,6 +125,8 @@ export default {
   appOnlyMenu: 'Consenti solo la copia dei link esterni nei menu contestuali',
   duplicateTabs: 'Duplica',
   closeGroup: 'Chiudi gruppo',
+  collapseGroup: 'Comprimi gruppo',
+  expandGroup: 'Espandi gruppo',
   ungroupTabs: 'Separa le schede',
   verticalTabs: 'Elenco verticale delle schede',
   splitView: 'Vista divisa',

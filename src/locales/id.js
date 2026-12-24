@@ -125,6 +125,8 @@ export default {
   appOnlyMenu: 'Hanya izinkan penyalinan tautan eksternal di menu konteks',
   duplicateTabs: 'Duplikat',
   closeGroup: 'Tutup grup',
+  collapseGroup: 'Ciutkan grup',
+  expandGroup: 'Perluas grup',
   ungroupTabs: 'Pisahkan grup tab',
   verticalTabs: 'Daftar tab vertikal',
   splitView: 'Tampilan terbagi',

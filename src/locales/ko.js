@@ -125,6 +125,8 @@ export default {
   appOnlyMenu: '상황에 맞는 메뉴에서 외부 링크 복사만 허용',
   duplicateTabs: '복제',
   closeGroup: '그룹 닫기',
+  collapseGroup: '그룹 접기',
+  expandGroup: '그룹 펼치기',
   ungroupTabs: '탭 그룹 해제',
   verticalTabs: '세로 탭 목록',
   splitView: '화면 분할',

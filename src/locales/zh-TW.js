@@ -124,6 +124,8 @@ export default {
   appOnlyMenu: '快顯選單中的外部連結僅允許複製',
   duplicateTabs: '複製分頁',
   closeGroup: '關閉群組',
+  collapseGroup: '收合群組',
+  expandGroup: '展開群組',
   ungroupTabs: '取消分頁群組',
   verticalTabs: '垂直分頁清單',
   splitView: '分割畫面',

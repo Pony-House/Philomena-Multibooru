@@ -126,6 +126,8 @@ export default {
   appOnlyMenu: 'Hide external navigation in context menus and keep link copying',
   duplicateTabs: 'Duplicate',
   closeGroup: 'Close group',
+  collapseGroup: 'Collapse group',
+  expandGroup: 'Expand group',
   ungroupTabs: 'Ungroup tabs',
   verticalTabs: 'Vertical tab list',
   splitView: 'Split view',

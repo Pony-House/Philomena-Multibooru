@@ -124,6 +124,8 @@ export default {
   appOnlyMenu: 'לאפשר רק העתקה של קישורים חיצוניים בתפריטי ההקשר',
   duplicateTabs: 'שכפול',
   closeGroup: 'סגירת קבוצה',
+  collapseGroup: 'כיווץ הקבוצה',
+  expandGroup: 'הרחבת הקבוצה',
   ungroupTabs: 'פירוק קבוצת לשוניות',
   verticalTabs: 'רשימת לשוניות אנכית',
   splitView: 'תצוגה מפוצלת',

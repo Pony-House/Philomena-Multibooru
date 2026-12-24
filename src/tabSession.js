@@ -23,10 +23,10 @@ function route(path) {
  * @param {string} launch - Route that opened this window.
  * @param {boolean} enabled - Whether to restore the saved session.
  * @param {boolean} [first=true] - Allow shared restoration only without another standalone window.
- * @returns {{paths:string[],layout:number[][],active:number,split:number}} Initial routes and pane assignments.
+ * @returns {{paths:string[],layout:number[][],collapsed:boolean[],active:number,split:number}} Initial routes and pane assignments.
  */
 export function restoreSession(launch, enabled, first = true) {
-  const fresh = { paths: [launch], layout: [[0]], active: 0, split: -1 };
+  const fresh = { paths: [launch], layout: [[0]], collapsed: [false], active: 0, split: -1 };
   if (!enabled) return fresh;
   try {
     const navigation = performance.getEntriesByType('navigation')[0];
@@ -52,7 +52,11 @@ export function restoreSession(launch, enabled, first = true) {
       active = index >= 0 ? index : paths.push(launch) - 1;
       if (index < 0) layout.push([active]);
     }
-    return { paths, layout, active, split };
+    const collapsed = layout.map(
+      (group, index) =>
+        group.length > 1 && Array.isArray(saved.collapsed) && saved.collapsed[index] === true,
+    );
+    return { paths, layout, collapsed, active, split };
   } catch {
     return fresh;
   }
@@ -64,9 +68,10 @@ export function restoreSession(launch, enabled, first = true) {
  * @param {{id:number,path:string}[]} tabs - Pages in creation order.
  * @param {number} active - Selected session ID.
  * @param {number} split - Other visible session ID or -1.
+ * @param {boolean[]} collapsed - Whether each group in layout order is folded.
  * @param {boolean} [publish=true] - Skip the shared write for a new secondary window’s initial page.
  */
-export function saveSession(enabled, layout, tabs, active, split, publish = true) {
+export function saveSession(enabled, layout, tabs, active, split, collapsed, publish = true) {
   try {
     if (!enabled) {
       forgetSession();
@@ -77,6 +82,7 @@ export function saveSession(enabled, layout, tabs, active, split, publish = true
     const groups = layout.map((group) => group.map((id) => paths.get(id)));
     const snapshot = JSON.stringify({
       groups,
+      collapsed,
       active: order.indexOf(active),
       split: order.indexOf(split),
     });

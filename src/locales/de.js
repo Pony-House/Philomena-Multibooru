@@ -125,6 +125,8 @@ export default {
   appOnlyMenu: 'Externe Ziele im Kontextmenü nur zum Kopieren anbieten',
   duplicateTabs: 'Duplizieren',
   closeGroup: 'Gruppe schließen',
+  collapseGroup: 'Gruppe einklappen',
+  expandGroup: 'Gruppe ausklappen',
   ungroupTabs: 'Tabgruppe auflösen',
   verticalTabs: 'Vertikale Tableiste',
   splitView: 'Geteilte Ansicht',

@@ -125,6 +125,8 @@ export default {
   appOnlyMenu: 'Bağlam menülerinde dış bağlantıların yalnızca kopyalanmasına izin ver',
   duplicateTabs: 'Çoğalt',
   closeGroup: 'Grubu kapat',
+  collapseGroup: 'Grubu daralt',
+  expandGroup: 'Grubu genişlet',
   ungroupTabs: 'Sekme grubunu çöz',
   verticalTabs: 'Dikey sekme listesi',
   splitView: 'Bölünmüş görünüm',

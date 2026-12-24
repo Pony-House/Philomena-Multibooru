@@ -125,6 +125,8 @@ export default {
   appOnlyMenu: 'W menu kontekstowym zezwalaj tylko na kopiowanie linków zewnętrznych',
   duplicateTabs: 'Duplikuj',
   closeGroup: 'Zamknij grupę',
+  collapseGroup: 'Zwiń grupę',
+  expandGroup: 'Rozwiń grupę',
   ungroupTabs: 'Rozgrupuj karty',
   verticalTabs: 'Pionowa lista kart',
   splitView: 'Podziel widok',

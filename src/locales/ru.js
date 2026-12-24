@@ -125,6 +125,8 @@ export default {
   appOnlyMenu: 'Разрешить только копирование внешних ссылок в контекстном меню',
   duplicateTabs: 'Дублировать',
   closeGroup: 'Закрыть группу',
+  collapseGroup: 'Свернуть группу',
+  expandGroup: 'Развернуть группу',
   ungroupTabs: 'Разгруппировать вкладки',
   verticalTabs: 'Вертикальный список вкладок',
   splitView: 'Разделить экран',

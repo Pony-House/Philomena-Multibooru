@@ -124,6 +124,8 @@ export default {
   appOnlyMenu: '右键菜单中的外部链接仅允许复制',
   duplicateTabs: '复制标签页',
   closeGroup: '关闭组',
+  collapseGroup: '折叠分组',
+  expandGroup: '展开分组',
   ungroupTabs: '取消标签页分组',
   verticalTabs: '垂直标签页列表',
   splitView: '分屏',

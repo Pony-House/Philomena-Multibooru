@@ -180,20 +180,48 @@ function TabStrip({ first }) {
   const [tabs, setTabs] = useState(() =>
     initial.paths.map((path, id) => ({ ...tab(id, path), dormant: true })),
   );
-  const [layout, setLayout] = useState(initial.layout);
+  const [{ layout, collapsed }, setGroups] = useState({
+    layout: initial.layout,
+    collapsed: initial.collapsed,
+  });
+  const setLayout = useCallback(
+    /** Keep a folded group identifiable after reordering or closing its first tab.
+     * @param {(layout:number[][])=>number[][]} change - Operation on the ordered tab IDs.
+     */
+    (change) =>
+      setGroups((previous) => {
+        const layout = change(previous.layout);
+        const folded = new Set(
+          previous.layout.flatMap((group, index) => (previous.collapsed[index] ? group : [])),
+        );
+        // A lone remaining member becomes an independent tab.
+        const collapsed = layout.map((group) => group.filter((id) => folded.has(id)).length >= 2);
+        return { layout, collapsed };
+      }),
+    [],
+  );
+  /** Toggle only the controls, leaving the live panes and their selection intact.
+   * @param {number} index - Group position in the current layout.
+   */
+  function toggleGroup(index) {
+    setGroups((previous) => ({
+      ...previous,
+      collapsed: previous.collapsed.map((value, i) => (i === index ? !value : value)),
+    }));
+  }
   const [active, select] = useState(initial.active);
   const [split, pin] = useState(initial.split);
   // Avoid rewriting another window’s session when only titles or memory reports change.
   const lastSession = useRef('');
   useLayoutEffect(() => {
     const nextSession = rememberTabs
-      ? JSON.stringify([layout, tabs.map((item) => item.path), active, split])
+      ? JSON.stringify([layout, collapsed, tabs.map((item) => item.path), active, split])
       : 'off';
     if (nextSession === lastSession.current) return;
     const publish = first || lastSession.current !== '';
     lastSession.current = nextSession;
-    saveSession(rememberTabs, layout, tabs, active, split, publish);
-  }, [rememberTabs, layout, tabs, active, split, first]);
+    saveSession(rememberTabs, layout, tabs, active, split, collapsed, publish);
+  }, [rememberTabs, layout, collapsed, tabs, active, split, first]);
   const [panel, show] = useState('');
   const [draft, setDraft] = useState(
     /** Address being edited. @type {string|null} - Null follows the active page. */ (null),
@@ -603,6 +631,8 @@ function TabStrip({ first }) {
   }
   const listProps = {
     groups,
+    collapsed,
+    toggleGroup,
     grouping: groupTabs,
     move,
     ungroup,

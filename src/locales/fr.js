@@ -126,6 +126,8 @@ export default {
   appOnlyMenu: 'Limiter les liens externes à la copie dans les menus contextuels',
   duplicateTabs: 'Dupliquer',
   closeGroup: 'Fermer le groupe',
+  collapseGroup: 'Réduire le groupe',
+  expandGroup: 'Développer le groupe',
   ungroupTabs: 'Dissocier les onglets',
   verticalTabs: 'Liste verticale des onglets',
   splitView: 'Vue partagée',
