@@ -1,8 +1,8 @@
 import { PwaSettings } from './PwaSettings.jsx';
 import { Offline } from './Offline.jsx';
 import { useLanguage } from '../../i18n.js';
-import { useState } from 'react';
-import { getActiveAccounts } from '../../services/api/System.js';
+import { useState, useEffect } from 'react';
+import { getActiveAccounts, getSystemSettings } from '../../services/api/System.js';
 
 import { Privacy } from './Privacy.jsx';
 import { About } from './About.jsx';
@@ -28,9 +28,9 @@ import { RecommendationsSettings } from './RecommendationsSettings.jsx';
 
 /**
  * Displays settings tabs.
- * @param {{ isDark: boolean; onClose: () => void; }} props - Theme and panel navigation callbacks.
+ * @param {{ isDark: boolean; offlineSearch:string }} props - Theme and optional board image URL for OPFS entry.
  */
-export const SettingsPanel = ({ isDark }) => {
+export const SettingsPanel = ({ isDark, offlineSearch }) => {
   const { t } = useLanguage();
   /**
    * Panel progress.
@@ -55,7 +55,25 @@ export const SettingsPanel = ({ isDark }) => {
    * Panel navigation.
    * @type {UseStateTemplate<string>} - Selected settings section.
    */
-  const [activeTab, setActiveTab] = useState('accounts');
+  const [activeTab, setActiveTab] = useState(offlineSearch ? 'opfs' : 'accounts');
+  // A direct OPFS launch skips the Accounts panel that normally loads these limits.
+  useEffect(() => {
+    if (!offlineSearch) return;
+    let active = true;
+    getSystemSettings()
+      .then((data) => {
+        if (!active) return;
+        setMaxItemsLimit(data.maxItems);
+        setIsPersistent(data.persistentStorage === 1);
+        setIsLoading(false);
+      })
+      .catch(() => {
+        if (active) setIsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [offlineSearch]);
 
   const [accounts, setAccounts] = useState(
     /** Configured boards. @type {Account[]} - Accounts loaded from browser storage. */ ([]),
@@ -143,7 +161,7 @@ export const SettingsPanel = ({ isDark }) => {
         {activeTab === 'recs' && <RecommendationsSettings />}
 
         {activeTab === 'pwa' && <PwaSettings />}
-        {activeTab === 'opfs' && <Offline />}
+        {activeTab === 'opfs' && <Offline initialQuery={offlineSearch} />}
         {/* APP TAB */}
         {activeTab === 'app' && (
           <AppSettings

@@ -11,7 +11,7 @@ Start with the product guide for questions about the app. The guide and this ind
 - [Gallery and notifications](/project.md#gallery-and-notifications) covers animated and frozen video thumbnails, interaction updates, playback, profiles and notification checks from an open page or the installed app toolbar.
 - [Links and routes](/project.md#links-and-routes) documents first-window PWA session restoration, link context menus and optional external navigation restrictions, per-tab history, manual drag-and-drop groups, Shift selection and tab menus, mobile and vertical layouts, responsive split view, task manager window totals, address bar navigation and local permalinks, the app's URL parameters and board-specific identifiers.
 - [Storage and privacy](/project.md#storage-and-privacy) describes offline language availability, browser data, external requests, backups, saved CORS blocks and retry controls, the default shared worker cache, per-tab image memory and persistent cache settings.
-- [Offline library](/project.md#offline-library-opfs) covers live OPFS download history, independent CORS retries, manual and automatic saves, persistence, limits, local previews and offline search in Settings.
+- [Offline library](/project.md#offline-library-opfs) covers OPFS history, file export and filtered library links, independent CORS retries, manual and automatic saves, persistence, limits, local previews and offline search in Settings.
 
 ## Interpreting results
 

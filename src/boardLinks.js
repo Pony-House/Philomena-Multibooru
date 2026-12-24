@@ -17,6 +17,25 @@ function searchPath(input, local) {
   return '/search' + (params.size ? '?' + params : '');
 }
 
+/** Validate the public board and numeric ID used to find an offline copy.
+ * @param {string|null} value - Decoded OPFS search parameter.
+ * @returns {string} Canonical library key or an empty string for an invalid link.
+ */
+export function offlineKey(value) {
+  if (!value) return '';
+  try {
+    const url = new URL(value);
+    return /^https?:$/.test(url.protocol) &&
+      !url.username &&
+      !url.password &&
+      /^\/images\/\d+$/.test(url.pathname)
+      ? url.origin + url.pathname
+      : '';
+  } catch {
+    return '';
+  }
+}
+
 /** Map a supported public URL to a local route without copying credentials.
  * @param {string} text - Submitted address or search expression.
  * @param {string[]} boards - Active board base URLs.
@@ -35,7 +54,11 @@ export function boardPath(text, boards, toolbar = false) {
       if (local && boards.some((board) => new URL(board).hostname === local[1]))
         return '/' + local[1] + local[2];
       if (toolbar) {
-        if (!path || path === '/settings' || path === '/notifications') return path || '/';
+        if (path === '/settings') {
+          const key = offlineKey(url.searchParams.get('opfs'));
+          return key ? '/settings?' + new URLSearchParams({ opfs: key }) : path;
+        }
+        if (!path || path === '/notifications') return path || '/';
         if (path === '/search') return searchPath(url.searchParams, true);
       }
     }

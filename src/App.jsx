@@ -1,7 +1,7 @@
 import { LinkContextMenu } from './components/utils/LinkContextMenu.jsx';
 import { routeTitle, siteTitle } from './pageTitle.js';
 import { shell } from './tabEvents.js';
-import { boardPath, address } from './boardLinks.js';
+import { boardPath, address, offlineKey } from './boardLinks.js';
 import { useLanguage } from './i18n.js';
 import { ManagedImage } from './components/utils/ManagedImage.jsx';
 import { useEffect, useState, useRef } from 'react';
@@ -138,6 +138,7 @@ const App = () => {
    * @type {UseStateTemplate<boolean>} - Whether the configuration panel is open.
    */
   const [showSettings, setShowSettings] = useState(false);
+  const [offlineSearch, setOfflineSearch] = useState('');
 
   /**
    * Scanner visibility.
@@ -360,7 +361,6 @@ const App = () => {
     const currentRoute = location.pathname + (urlQuery.size ? '?' + urlQuery : '');
     if (resolvedPath === currentRoute && shell)
       shell?.winEmit('page', {
-        fromGallery: history.state?.fromGallery === true,
         path: resolvedPath,
         title: document.title,
         address: address(
@@ -411,6 +411,8 @@ const App = () => {
         if (!returnToCard.current) scrollUp();
       },
       onRouteNotFound: ({ path, query }) => {
+        setShowSettings(false);
+        setShowNotifications(false);
         navigation++;
         setResolvedPath(path + (query.size ? '?' + query : ''));
         resetSharedPagination();
@@ -437,7 +439,8 @@ const App = () => {
     });
 
     // ROUTE: SETTINGS
-    router.current.add('/settings', async () => {
+    router.current.add('/settings', async (match) => {
+      setOfflineSearch(offlineKey(match.query.get('opfs')));
       setShowSettings(true);
       setShowNotifications(false);
       setIs404(false);
@@ -600,11 +603,10 @@ const App = () => {
     window.addEventListener('pointerdown', selectPane, true);
     window.addEventListener('focusin', selectPane);
     /** Restore a local route selected by the shell.
-     * @param {{path:string,fromGallery?:boolean}} destination - Full local route and optional gallery return flag.
+     * @param {{path:string}} destination - Full local route from the selected pane.
      */
-    const navigate = ({ path, fromGallery }) => {
-      if (/^\/(?![\/\\])/.test(path))
-        router.current?.navigate(path, { fromGallery: fromGallery === true });
+    const navigate = ({ path }) => {
+      if (/^\/(?![\/\\])/.test(path)) router.current?.navigate(path);
     };
     shell.on('win:navigate', navigate);
     return () => {
@@ -974,13 +976,7 @@ const App = () => {
           let initialMode = searchMode;
 
           if (isFirstLoad.current) {
-            if (path.startsWith('/settings')) {
-              setShowSettings(true);
-              isDeepLinkSpecial = true;
-              skipMainSync = true;
-              setIs404(false);
-            } else if (path.startsWith('/notifications')) {
-              setShowNotifications(true);
+            if (path === '/settings' || path === '/notifications') {
               isDeepLinkSpecial = true;
               skipMainSync = true;
               setIs404(false);
@@ -1453,11 +1449,6 @@ const App = () => {
     }
   };
 
-  const handleCloseSettings = () => {
-    setShowSettings(false);
-    hasSynced.current = false;
-  };
-
   /**
    * Submits the search query.
    *
@@ -1665,22 +1656,19 @@ const App = () => {
     router.current?.navigate(home ? '/' : `/search?${params}`);
   };
 
-  /**
-   * Back page function
-   * @param {() => void} [alternativeCallback] - Fallback when history cannot restore the view.
-   */
-  const backPage = async (alternativeCallback = () => goToHome()) => {
-    if (shell) {
-      shell?.winEmit('tab-back', null);
-      return;
-    }
-    const result = router.current ? await router.current.back() : false;
-    if (!result) alternativeCallback();
+  /** Use only history entries belonging to this app or the current PWA pane. */
+  const backPage = () => {
+    if (shell) shell.winEmit('tab-back', null);
+    else if (history.state?.appReturn === true) history.back();
+    else goToHome();
   };
 
-  const closeNotifications = () => {
-    if (window.history.state?.fromGallery) backPage();
-    else goToHome();
+  /** Register the previous page for both navbar and first-run navigation.
+   * @param {'/settings'|'/notifications'} path - Requested utility page.
+   */
+  const openPanel = (path) => {
+    hasSynced.current = false;
+    void router.current?.navigate(path, { appReturn: true });
   };
 
   const galleryFailures =
@@ -1924,16 +1912,7 @@ const App = () => {
                   disabled={showSettings}
                   data-bs-dismiss="offcanvas"
                   className={`btn btn-sm text-nowrap w-100 w-lg-auto me-lg-2 mb-2 mb-lg-0 fw-bold ${showNotifications ? 'btn-warning' : 'btn-outline-warning'}`}
-                  onClick={() => {
-                    if (is404) return open('/notifications', '_self');
-                    hasSynced.current = false; // Make sure the gallery forces a refetch!
-                    if (!showNotifications) {
-                      setShowSettings(false);
-                    }
-                    if (!showNotifications)
-                      router.current?.navigate('/notifications', { fromGallery: true });
-                    else closeNotifications();
-                  }}
+                  onClick={() => (showNotifications ? backPage() : openPanel('/notifications'))}
                 >
                   {showNotifications ? (
                     t('backToPage')
@@ -1949,15 +1928,7 @@ const App = () => {
                   className="btn btn-sm btn-outline-light text-nowrap w-100 w-lg-auto"
                   data-bs-dismiss="offcanvas"
                   style={{ borderColor: 'var(--app-navbar-text)', color: 'var(--app-navbar-text)' }}
-                  onClick={() => {
-                    if (is404) return open('/settings', '_self');
-                    hasSynced.current = false; // Make sure the gallery forces a refetch!
-                    if (!showSettings) {
-                      setShowNotifications(false);
-                    }
-                    if (!showSettings) router.current?.navigate('/settings');
-                    else backPage();
-                  }}
+                  onClick={() => (showSettings ? backPage() : openPanel('/settings'))}
                 >
                   {showSettings ? t('backToPage') : t('settings')}
                 </button>
@@ -1977,11 +1948,11 @@ const App = () => {
         <NotificationsMode
           accounts={connectedAccounts || []}
           visibleBoorus={visibleBoorus}
-          onClose={closeNotifications}
+          onClose={backPage}
           onGoHome={goToHome}
         />
       ) : showSettings ? (
-        <SettingsPanel isDark={isDark} onClose={handleCloseSettings} />
+        <SettingsPanel key={offlineSearch} offlineSearch={offlineSearch} isDark={isDark} />
       ) : viewingProfile ? (
         <UserProfile
           booruUrl={viewingProfile.booruUrl}
@@ -2010,13 +1981,7 @@ const App = () => {
               </div>
             </div>
           ) : connectedAccounts && connectedAccounts.length === 0 ? (
-            <Welcome
-              onClick={() => {
-                if (!showSettings) hasSynced.current = false;
-                setShowSettings(!showSettings);
-                scrollUp();
-              }}
-            />
+            <Welcome onClick={() => openPanel('/settings')} />
           ) : (
             <>
               <div className="row g-4">

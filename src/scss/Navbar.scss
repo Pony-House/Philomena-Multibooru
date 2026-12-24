@@ -554,3 +554,60 @@ $tab-strip-height: 2.75rem;
     text-align: center;
   }
 }
+
+.save-pulse {
+  position: absolute;
+  inset-inline-start: 100%;
+  top: 50%;
+  color: var(--app-primary);
+  background: var(--app-surface);
+  border-radius: 50%;
+  font-size: 1.25rem;
+  pointer-events: none;
+  z-index: 2;
+  animation: offline-arrival 1.1s ease-out both;
+}
+@keyframes offline-arrival {
+  0% {
+    opacity: 0;
+    transform: translateY(-130%) scale(0.7);
+  }
+  30%,
+  60% {
+    opacity: 1;
+    transform: translateY(-50%);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(0) scale(0.75);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .save-pulse {
+    animation-name: offline-flash;
+  }
+}
+@keyframes offline-flash {
+  0%,
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.pwa-dialog .download-row {
+  gap: 0.5rem;
+  button:disabled {
+    opacity: 0.4;
+  }
+  @media (max-width: 480px) {
+    padding: 0.75rem;
+    > i {
+      display: none;
+    }
+    button {
+      padding: 0.45rem;
+    }
+  }
+}

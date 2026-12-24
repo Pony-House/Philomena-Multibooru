@@ -19,4 +19,4 @@ Use [ManagedImage.jsx](utils/ManagedImage.jsx) for images, including avatars and
 
 [VideoStill.jsx](image/VideoStill.jsx) reads the animated thumbnail via ManagedImage, then owns the local PNG or canvas until the card leaves the viewport. Test black lead frames and live mode changes. Local PNGs and OPFS blob URLs bypass the network cache. Cancel filter requests when the selected account, page or panel changes.
 
-[Offline.jsx](settings/Offline.jsx) supplies the viewer save button and OPFS settings. Verify offline previews, filtered deletion across pages and updates between tabs with a disposable profile.
+[Offline.jsx](settings/Offline.jsx) supplies the viewer save button and OPFS settings. SettingsPanel accepts offlineSearch from the validated opfs parameter. Test exact matches across boards with identical image IDs. Verify offline previews, filtered deletion across pages and updates between tabs with a disposable profile.

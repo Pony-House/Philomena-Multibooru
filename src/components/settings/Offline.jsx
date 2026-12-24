@@ -1,3 +1,4 @@
+import { shell } from '../../tabEvents.js';
 import { useEffect, useState } from 'react';
 import { useLanguage } from '../../i18n.js';
 import { confirm } from '../../dialogs.js';
@@ -19,6 +20,7 @@ import {
  */
 export function OfflineButton({ image }) {
   const { t } = useLanguage();
+  const [pulse, setPulse] = useState(0);
   const [status, setStatus] = useState('');
   useEffect(() => {
     let active = true;
@@ -37,11 +39,13 @@ export function OfflineButton({ image }) {
   if (!supported) return null;
   return (
     <button
-      className="btn-tool"
+      className="btn-tool position-relative"
       title={status === '!' ? t('offlineError') : t('offlineSave')}
       disabled={status === '…'}
       onClick={async () => {
         setStatus('…');
+        setPulse((value) => value + 1);
+        shell?.winEmit('offline-save-start', null);
         try {
           await saveOffline(image, 'manual');
           setStatus('✓');
@@ -50,6 +54,9 @@ export function OfflineButton({ image }) {
         }
       }}
     >
+      {!shell && pulse > 0 && (
+        <i key={pulse} className="fa-solid fa-circle-arrow-down save-pulse" aria-hidden="true" />
+      )}
       {status} {status === '!' ? t('offlineError') : t('offlineSave')}
     </button>
   );
@@ -98,8 +105,10 @@ function Preview({ item, compact = false }) {
   );
 }
 
-/** Manages browser-local copies independently of active accounts and search caches. */
-export function Offline() {
+/** Manage local copies independently of active accounts and gallery caches.
+ * @param {{initialQuery:string}} props - Exact board image link from a download or an empty search.
+ */
+export function Offline({ initialQuery }) {
   const { t, locale } = useLanguage();
   const [state, setState] = useState(
     /** Current index. @type {import('../../services/offline.js').Library|null} - Null until loaded. */ (
@@ -110,7 +119,7 @@ export function Offline() {
   const [persistent, setPersistent] = useState(false);
   const [limit, setLimit] = useState('100');
   const [unlimited, setUnlimited] = useState(false);
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery);
   const [sort, setSort] = useState('new');
   const [opened, setOpened] = useState('');
   const [saved, setSaved] = useState(false);
@@ -168,6 +177,7 @@ export function Offline() {
     .map((term) => term.trim())
     .filter(Boolean);
   const results = state.items.filter((item) => {
+    if (query && query === initialQuery) return item.key === query;
     if (!terms.length) return true;
     const text = [item.board, item.id, item.uploader, ...item.tags].join(' ').toLowerCase();
     return terms.every((term) => text.includes(term));

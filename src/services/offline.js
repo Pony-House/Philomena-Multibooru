@@ -152,6 +152,25 @@ export async function preview(item) {
   return file.slice(0, file.size, item.type);
 }
 
+/** Export the current OPFS copy without contacting the source board.
+ * @param {Entry} item - Indexed file selected from download history.
+ */
+export async function exportOffline(item) {
+  const blob = await preview(item);
+  const format = blob.type.split('/')[1]?.split(/[+;]/)[0];
+  const extension = format && /^[a-z0-9]+$/i.test(format) ? format : 'bin';
+  const link = document.createElement('a');
+  const url = URL.createObjectURL(blob);
+  link.href = url;
+  link.download = new URL(item.board).hostname + '-' + item.id + '.' + extension;
+  try {
+    link.click();
+  } finally {
+    // Give the browser time to accept the navigation before releasing the file.
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+}
+
 /** Saves a viewed original or refreshes an existing record from fresh board data.
  * @param {ImageData} image - Current board image.
  * @param {'manual'|'view'|'refresh'} mode - Only manual requests can add files without persistence.
