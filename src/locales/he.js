@@ -119,6 +119,8 @@ export default {
   pwaTabs: 'לשוניות',
   pwaMode: 'מצב PWA',
   groupTabs: 'אפשר קיבוץ לשוניות בגרירה',
+  rememberTabs: 'שחזור הלשוניות הפתוחות בהפעלת היישום',
+  appOnlyMenu: 'לאפשר רק העתקה של קישורים חיצוניים בתפריטי ההקשר',
   duplicateTabs: 'שכפול',
   closeGroup: 'סגירת קבוצה',
   ungroupTabs: 'פירוק קבוצת לשוניות',

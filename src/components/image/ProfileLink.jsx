@@ -1,3 +1,4 @@
+import { useAppOnlyMenu } from '../../pwaPreferences.js';
 import { ContextMenuGroup } from './ContextMenuGroup.jsx';
 import { openTab } from '../../PwaTabs.jsx';
 import { t } from '../../i18n.js';
@@ -24,6 +25,11 @@ import { logger } from '../../Console.mjs';
  * @param {{ x: number, y: number, booruUrl: string, username: string, userId?: number | null, onClose: () => void, openProfile: OpenProfile }} props - Pointer coordinates, user identity and actions.
  */
 const ProfileContextMenu = ({ x, y, booruUrl, username, userId, onClose, openProfile }) => {
+  const appOnlyMenu = useAppOnlyMenu();
+  /** Allow only copying for external menu destinations when requested.
+   * @param {string} id - Menu group identifier.
+   */
+  const copyOnly = (id) => appOnlyMenu && !id.startsWith('app');
   /**
    * Board identity.
    * @type {string} - Hostname used in the profile route.
@@ -112,7 +118,11 @@ const ProfileContextMenu = ({ x, y, booruUrl, username, userId, onClose, openPro
        * @type {{ id: string, icon: string, label: string, url: string, tabUrl?:string } | undefined} - Menu group containing the saved action.
        */
       const targetGroup = groups.find((g) => g.id === parsed.groupId);
-      if (targetGroup && targetGroup.url) {
+      if (
+        targetGroup &&
+        targetGroup.url &&
+        (!copyOnly(targetGroup.id) || parsed.actionType === 'copy')
+      ) {
         lastAction = { ...parsed, group: targetGroup };
       }
     } catch (e) {
@@ -247,6 +257,7 @@ const ProfileContextMenu = ({ x, y, booruUrl, username, userId, onClose, openPro
         {groups.map((group) => (
           <ContextMenuGroup
             key={group.id}
+            copyOnly={copyOnly(group.id)}
             id={group.id}
             icon={group.icon}
             label={group.label}

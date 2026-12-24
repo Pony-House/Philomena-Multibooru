@@ -120,6 +120,8 @@ export default {
   pwaTabs: '탭',
   pwaMode: 'PWA 모드',
   groupTabs: '드래그하여 탭 그룹화 허용',
+  rememberTabs: 'PWA 시작 시 열려 있던 탭 복원',
+  appOnlyMenu: '상황에 맞는 메뉴에서 외부 링크 복사만 허용',
   duplicateTabs: '복제',
   closeGroup: '그룹 닫기',
   ungroupTabs: '탭 그룹 해제',

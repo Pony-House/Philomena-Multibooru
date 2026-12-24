@@ -3,9 +3,10 @@ import { t } from '../../i18n.js';
 import { openTab } from '../../PwaTabs.jsx';
 /**
  * Helper component to render a grouped submenu for URLs.
- * @param {{ id: string, icon: string, label: string, url: string, board:string, tabUrl?: string, openLeft: boolean, onActionRecord: (id: string, actionType: string) => void, onClose: () => void }} props - Group identity, presentation and actions.
+ * @param {{ copyOnly:boolean, id: string, icon: string, label: string, url: string, board:string, tabUrl?: string, openLeft: boolean, onActionRecord: (id: string, actionType: string) => void, onClose: () => void }} props - Group identity, presentation and actions.
  */
 export const ContextMenuGroup = ({
+  copyOnly,
   id,
   icon,
   label,
@@ -87,28 +88,33 @@ export const ContextMenuGroup = ({
             <i className="fa-solid fa-copy me-2" style={{ width: '16px', textAlign: 'center' }}></i>{' '}
             {t('copyUrl')}
           </button>
-          <button
-            className="dropdown-item fw-semibold rounded py-1"
-            style={{ fontSize: '0.85rem' }}
-            onClick={() => handleAction('tab')}
-          >
-            <i
-              className="fa-solid fa-arrow-up-right-from-square me-2"
-              style={{ width: '16px', textAlign: 'center' }}
-            ></i>{' '}
-            {t('newTab')}
-          </button>
-          <button
-            className="dropdown-item fw-semibold rounded py-1"
-            style={{ fontSize: '0.85rem' }}
-            onClick={() => handleAction('window')}
-          >
-            <i
-              className="fa-solid fa-window-restore me-2"
-              style={{ width: '16px', textAlign: 'center' }}
-            ></i>{' '}
-            {t('newWindow')}
-          </button>
+          {!copyOnly && (
+            <>
+              {' '}
+              <button
+                className="dropdown-item fw-semibold rounded py-1"
+                style={{ fontSize: '0.85rem' }}
+                onClick={() => handleAction('tab')}
+              >
+                <i
+                  className="fa-solid fa-arrow-up-right-from-square me-2"
+                  style={{ width: '16px', textAlign: 'center' }}
+                ></i>{' '}
+                {t('newTab')}
+              </button>
+              <button
+                className="dropdown-item fw-semibold rounded py-1"
+                style={{ fontSize: '0.85rem' }}
+                onClick={() => handleAction('window')}
+              >
+                <i
+                  className="fa-solid fa-window-restore me-2"
+                  style={{ width: '16px', textAlign: 'center' }}
+                ></i>{' '}
+                {t('newWindow')}
+              </button>
+            </>
+          )}{' '}
         </div>
       )}
     </div>

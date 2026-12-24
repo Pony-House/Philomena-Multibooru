@@ -120,6 +120,8 @@ export default {
   pwaTabs: 'タブ',
   pwaMode: 'PWA モード',
   groupTabs: 'ドラッグでタブをグループ化する',
+  rememberTabs: 'PWA の起動時に開いていたタブを復元する',
+  appOnlyMenu: 'コンテキストメニューで外部リンクの操作をコピーのみにする',
   duplicateTabs: '複製',
   closeGroup: 'グループを閉じる',
   ungroupTabs: 'タブのグループ化を解除',

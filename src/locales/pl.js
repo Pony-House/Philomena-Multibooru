@@ -120,6 +120,8 @@ export default {
   pwaTabs: 'Karty',
   pwaMode: 'Tryb PWA',
   groupTabs: 'Grupuj karty przez przeciąganie',
+  rememberTabs: 'Przywracaj otwarte karty przy uruchomieniu PWA',
+  appOnlyMenu: 'W menu kontekstowym zezwalaj tylko na kopiowanie linków zewnętrznych',
   duplicateTabs: 'Duplikuj',
   closeGroup: 'Zamknij grupę',
   ungroupTabs: 'Rozgrupuj karty',

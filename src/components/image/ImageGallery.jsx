@@ -1,3 +1,4 @@
+import { useAppOnlyMenu } from '../../pwaPreferences.js';
 import { ContextMenuGroup } from './ContextMenuGroup.jsx';
 import { useSyncExternalStore } from 'react';
 import { staticVideo, subscribeImageMemory } from '../../services/imageMemory.js';
@@ -23,6 +24,11 @@ import { checkLocalFave, toggleLocalFave } from '../../services/api/LocalFaves.j
  * @param {{ x: number, y: number, img: ImageResult, onClose: () => void, onOpenImage?: (img: ImageResult) => void, hostname: string }} props - Pointer position, image and menu callbacks.
  */
 const ContextMenu = ({ x, y, img, onClose, onOpenImage, hostname }) => {
+  const appOnlyMenu = useAppOnlyMenu();
+  /** Allow only copying for external menu destinations when requested.
+   * @param {string} id - Menu group identifier.
+   */
+  const copyOnly = (id) => appOnlyMenu && !id.startsWith('app');
   /**
    * Internal permalink.
    * @type {string} - Image route in this app.
@@ -179,7 +185,11 @@ const ContextMenu = ({ x, y, img, onClose, onOpenImage, hostname }) => {
        * @type {{ id: string, icon: string, label: string, url: string, tabUrl?:string } | undefined} - Menu group containing the saved action.
        */
       const targetGroup = groups.find((g) => g.id === parsed.groupId);
-      if (targetGroup && targetGroup.url) {
+      if (
+        targetGroup &&
+        targetGroup.url &&
+        (!copyOnly(targetGroup.id) || parsed.actionType === 'copy')
+      ) {
         lastAction = { ...parsed, group: targetGroup };
       }
     } catch (e) {
@@ -302,6 +312,7 @@ const ContextMenu = ({ x, y, img, onClose, onOpenImage, hostname }) => {
         {groups.map((group) => (
           <ContextMenuGroup
             key={group.id}
+            copyOnly={copyOnly(group.id)}
             id={group.id}
             icon={group.icon}
             label={group.label}

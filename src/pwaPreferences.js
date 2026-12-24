@@ -1,3 +1,4 @@
+import { forgetSession } from './tabSession.js';
 import { useSyncExternalStore } from 'react';
 
 /** Subscribe to changes made in Settings, including those from another app document.
@@ -14,7 +15,7 @@ function subscribe(notify) {
 }
 
 /** Read standalone layout preferences, allowing manual grouping by default and keeping the strip horizontal.
- * @returns {{groupTabs:boolean,verticalTabs:boolean}} Layout choices shared by all windows.
+ * @returns {{groupTabs:boolean,verticalTabs:boolean,rememberTabs:boolean}} Layout choices shared by all windows.
  */
 export function usePwaPreferences() {
   const groupTabs = useSyncExternalStore(
@@ -25,14 +26,32 @@ export function usePwaPreferences() {
     subscribe,
     () => localStorage.getItem('app_verticalTabs') === 'true',
   );
-  return { groupTabs, verticalTabs };
+  const rememberTabs = useSyncExternalStore(
+    subscribe,
+    () => localStorage.getItem('app_rememberTabs') !== 'false',
+  );
+  return { groupTabs, verticalTabs, rememberTabs };
 }
 
 /** Save one layout choice and refresh the current document.
- * @param {'groupTabs'|'verticalTabs'} key - Layout option being edited.
+ * @param {'groupTabs'|'verticalTabs'|'rememberTabs'} key - Layout option being edited.
  * @param {boolean} value - Whether the option is enabled.
  */
 export function setPwaPreference(key, value) {
   localStorage.setItem('app_' + key, String(value));
+  if (key === 'rememberTabs' && !value) forgetSession();
+  window.dispatchEvent(new Event('pwaPreferences'));
+}
+
+/** Observe the optional copy-only restriction on external context menu links. */
+export function useAppOnlyMenu() {
+  return useSyncExternalStore(subscribe, () => localStorage.getItem('app_onlyMenu') === 'true');
+}
+
+/** Keep external link copying available while hiding external navigation.
+ * @param {boolean} value - Whether to limit menu navigation to the app.
+ */
+export function setAppOnlyMenu(value) {
+  localStorage.setItem('app_onlyMenu', String(value));
   window.dispatchEvent(new Event('pwaPreferences'));
 }

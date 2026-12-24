@@ -121,6 +121,9 @@ export default {
   pwaTabs: 'Separadores',
   pwaMode: 'Modo PWA',
   groupTabs: 'Permitir agrupar separadores ao arrastar',
+  rememberTabs: 'Restaurar separadores abertos ao iniciar a PWA',
+  appOnlyMenu:
+    'Ocultar a abertura de ligações externas nos menus de contexto e manter a opção de copiar',
   duplicateTabs: 'Duplicar',
   closeGroup: 'Fechar grupo',
   ungroupTabs: 'Desagrupar separadores',

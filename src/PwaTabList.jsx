@@ -1,3 +1,4 @@
+import { useAppOnlyMenu } from './pwaPreferences.js';
 import { useEffect, useRef, useState, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { t } from './i18n.js';
@@ -250,6 +251,7 @@ export function PwaTabList({
   close,
   duplicate,
 }) {
+  const appOnlyMenu = useAppOnlyMenu();
   const list = useRef(
     /** Tab viewport. @type {HTMLDivElement|null} - Mounted list element. */ (null),
   );
@@ -459,24 +461,29 @@ export function PwaTabList({
                   >
                     <i className="fa-solid fa-copy" aria-hidden="true" />
                   </button>
-                  <button
-                    className="dropdown-item rounded w-auto"
-                    title={t('newTab')}
-                    aria-label={t('newTab')}
-                    onClick={() => duplicate(ids)}
-                  >
-                    <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true" />
-                  </button>
-                  <button
-                    className="dropdown-item rounded w-auto"
-                    title={t('newWindow')}
-                    aria-label={t('newWindow')}
-                    onClick={() =>
-                      window.open(url, '_blank', 'width=900,height=600,noopener,noreferrer')
-                    }
-                  >
-                    <i className="fa-solid fa-window-restore" aria-hidden="true" />
-                  </button>
+                  {(!appOnlyMenu || new URL(url).origin === location.origin) && (
+                    <>
+                      {' '}
+                      <button
+                        className="dropdown-item rounded w-auto"
+                        title={t('newTab')}
+                        aria-label={t('newTab')}
+                        onClick={() => duplicate(ids)}
+                      >
+                        <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true" />
+                      </button>
+                      <button
+                        className="dropdown-item rounded w-auto"
+                        title={t('newWindow')}
+                        aria-label={t('newWindow')}
+                        onClick={() =>
+                          window.open(url, '_blank', 'width=900,height=600,noopener,noreferrer')
+                        }
+                      >
+                        <i className="fa-solid fa-window-restore" aria-hidden="true" />
+                      </button>
+                    </>
+                  )}{' '}
                 </div>
               ))}
               {links.length > 0 && <hr className="dropdown-divider my-1" />}

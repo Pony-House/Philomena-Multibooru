@@ -119,6 +119,8 @@ export default {
   pwaTabs: '分頁',
   pwaMode: 'PWA 模式',
   groupTabs: '允許拖曳分頁來分組',
+  rememberTabs: '啟動 PWA 時還原已開啟的分頁',
+  appOnlyMenu: '快顯選單中的外部連結僅允許複製',
   duplicateTabs: '複製分頁',
   closeGroup: '關閉群組',
   ungroupTabs: '取消分頁群組',

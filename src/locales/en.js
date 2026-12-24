@@ -121,6 +121,8 @@ export default {
   pwaTabs: 'Tabs',
   pwaMode: 'PWA Mode',
   groupTabs: 'Allow grouping tabs by dragging',
+  rememberTabs: 'Restore open tabs when the PWA starts',
+  appOnlyMenu: 'Hide external navigation in context menus and keep link copying',
   duplicateTabs: 'Duplicate',
   closeGroup: 'Close group',
   ungroupTabs: 'Ungroup tabs',

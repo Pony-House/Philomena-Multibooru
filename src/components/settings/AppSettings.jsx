@@ -1,3 +1,4 @@
+import { useAppOnlyMenu, setAppOnlyMenu } from '../../pwaPreferences.js';
 import { useLanguage, languages, languageOptions } from '../../i18n.js';
 import {
   getImageMemory,
@@ -38,6 +39,7 @@ export const AppSettings = ({
   setMaxItemsLimit,
   isLoading,
 }) => {
+  const appOnlyMenu = useAppOnlyMenu();
   const { t, preference, locale, setLanguage } = useLanguage();
   /**
    * Refresh preference.
@@ -585,6 +587,20 @@ export const AppSettings = ({
               htmlFor="inAppProfileViewerSwitch"
             >
               {t('enableInAppProfileViewer')}
+            </label>
+          </div>
+          <div className="form-check form-switch mt-2">
+            <input
+              className="form-check-input"
+              type="checkbox"
+              role="switch"
+              id="appOnlyMenu"
+              checked={appOnlyMenu}
+              disabled={isLoading}
+              onChange={(event) => setAppOnlyMenu(event.target.checked)}
+            />
+            <label className="form-check-label fw-semibold text-primary" htmlFor="appOnlyMenu">
+              {t('appOnlyMenu')}
             </label>
           </div>
           <div className="form-check form-switch my-3">

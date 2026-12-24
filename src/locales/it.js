@@ -120,6 +120,8 @@ export default {
   pwaTabs: 'Schede',
   pwaMode: 'Modalità PWA',
   groupTabs: 'Raggruppa le schede trascinandole',
+  rememberTabs: 'Ripristina le schede aperte all’avvio della PWA',
+  appOnlyMenu: 'Consenti solo la copia dei link esterni nei menu contestuali',
   duplicateTabs: 'Duplica',
   closeGroup: 'Chiudi gruppo',
   ungroupTabs: 'Separa le schede',

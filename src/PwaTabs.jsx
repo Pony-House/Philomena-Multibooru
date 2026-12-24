@@ -1,3 +1,4 @@
+import { restoreSession, saveSession } from './tabSession.js';
 import { Modal } from 'bootstrap/dist/js/bootstrap.bundle.min.js';
 import { usePwaPreferences } from './pwaPreferences.js';
 import { moveTab } from './tabLayout.js';
@@ -98,11 +99,23 @@ const tab = (id, path) => ({
 function TabStrip() {
   useTheme();
   const { t } = useLanguage();
-  const next = useRef(1);
-  const [tabs, setTabs] = useState(() => [tab(0, currentPath())]);
-  const [layout, setLayout] = useState([[0]]);
-  const [active, select] = useState(0);
-  const [split, pin] = useState(-1);
+  const { groupTabs, verticalTabs, rememberTabs } = usePwaPreferences();
+  const [initial] = useState(() => restoreSession(currentPath(), rememberTabs));
+  const next = useRef(initial.paths.length);
+  const [tabs, setTabs] = useState(() => initial.paths.map((path, id) => tab(id, path)));
+  const [layout, setLayout] = useState(initial.layout);
+  const [active, select] = useState(initial.active);
+  const [split, pin] = useState(initial.split);
+  // Avoid rewriting another window’s session when only titles or memory reports change.
+  const lastSession = useRef('');
+  useLayoutEffect(() => {
+    const nextSession = rememberTabs
+      ? JSON.stringify([layout, tabs.map((item) => item.path), active, split])
+      : 'off';
+    if (nextSession === lastSession.current) return;
+    lastSession.current = nextSession;
+    saveSession(rememberTabs, layout, tabs, active, split);
+  }, [rememberTabs, layout, tabs, active, split]);
   const [panel, show] = useState('');
   const [draft, setDraft] = useState(
     /** Address being edited. @type {string|null} - Null follows the active page. */ (null),
@@ -118,7 +131,7 @@ function TabStrip() {
   const frames = useRef(
     /** Mounted tab channels. @type {TabChannels} - Connection per session ID. */ (new Map()),
   );
-  const { groupTabs, verticalTabs } = usePwaPreferences();
+
   const modal = useRef(
     /** Bootstrap panel. @type {HTMLDivElement|null} - Shared modal root. */ (null),
   );
