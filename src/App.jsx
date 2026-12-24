@@ -1,3 +1,4 @@
+import { LinkContextMenu } from './components/utils/LinkContextMenu.jsx';
 import { routeTitle, siteTitle } from './pageTitle.js';
 import { shell } from './tabEvents.js';
 import { boardPath, address } from './boardLinks.js';
@@ -1694,6 +1695,7 @@ const App = () => {
   // Page loaded
   return (
     <div className="min-vh-100 pb-5" style={{ backgroundColor: 'var(--app-bg)' }}>
+      <LinkContextMenu boards={(connectedAccounts ?? []).map((account) => account.booruUrl)} />
       {/* Custom styles to allow a flexible and adaptable Grid on large screens */}
       <style>{`
         @media (min-width: 992px) {

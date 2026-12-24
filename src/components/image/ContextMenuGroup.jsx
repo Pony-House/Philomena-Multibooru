@@ -1,5 +1,5 @@
+import { LinkActions } from '../utils/LinkContextMenu.jsx';
 import { useState } from 'react';
-import { t } from '../../i18n.js';
 import { openTab } from '../../PwaTabs.jsx';
 /**
  * Helper component to render a grouped submenu for URLs.
@@ -80,41 +80,7 @@ export const ContextMenuGroup = ({
             minWidth: '170px',
           }}
         >
-          <button
-            className="dropdown-item fw-semibold rounded py-1"
-            style={{ fontSize: '0.85rem' }}
-            onClick={() => handleAction('copy')}
-          >
-            <i className="fa-solid fa-copy me-2" style={{ width: '16px', textAlign: 'center' }}></i>{' '}
-            {t('copyUrl')}
-          </button>
-          {!copyOnly && (
-            <>
-              {' '}
-              <button
-                className="dropdown-item fw-semibold rounded py-1"
-                style={{ fontSize: '0.85rem' }}
-                onClick={() => handleAction('tab')}
-              >
-                <i
-                  className="fa-solid fa-arrow-up-right-from-square me-2"
-                  style={{ width: '16px', textAlign: 'center' }}
-                ></i>{' '}
-                {t('newTab')}
-              </button>
-              <button
-                className="dropdown-item fw-semibold rounded py-1"
-                style={{ fontSize: '0.85rem' }}
-                onClick={() => handleAction('window')}
-              >
-                <i
-                  className="fa-solid fa-window-restore me-2"
-                  style={{ width: '16px', textAlign: 'center' }}
-                ></i>{' '}
-                {t('newWindow')}
-              </button>
-            </>
-          )}{' '}
+          <LinkActions copyOnly={copyOnly} run={handleAction} />
         </div>
       )}
     </div>
