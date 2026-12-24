@@ -1,3 +1,4 @@
+import { registerPwaWindow } from './pwaWindows.js';
 import { restoreSession, saveSession } from './tabSession.js';
 import { Modal } from 'bootstrap/dist/js/bootstrap.bundle.min.js';
 import { usePwaPreferences } from './pwaPreferences.js';
@@ -71,7 +72,32 @@ export default function PwaTabs({ children }) {
       swManager.offApi('probe');
     };
   }, [installed]);
-  return installed ? <TabStrip /> : children;
+  return installed ? <InstalledWindow /> : children;
+}
+/** Keep ordinary browser documents and nested frames out of session detection. */
+function InstalledWindow() {
+  const [first, setFirst] = useState(
+    /** Launch status. @type {boolean|null} - Null until the window check finishes. */ (null),
+  );
+  useEffect(() => {
+    let release = registerPwaWindow(setFirst);
+    const hide = () => release();
+    /** Rejoin after a back/forward cache restore without mounting a different session.
+     * @param {PageTransitionEvent} event - Document restoration details.
+     */
+    function resume(event) {
+      if (event.persisted)
+        release = registerPwaWindow((first) => setFirst((previous) => previous ?? first));
+    }
+    window.addEventListener('pagehide', hide);
+    window.addEventListener('pageshow', resume);
+    return () => {
+      hide();
+      window.removeEventListener('pagehide', hide);
+      window.removeEventListener('pageshow', resume);
+    };
+  }, []);
+  return first === null ? null : <TabStrip first={first} />;
 }
 /** Initialize a tab without sharing the page's JS context.
  * @param {number} id - Stable session ID.
@@ -96,11 +122,14 @@ const tab = (id, path) => ({
 /** Download history rows.
  * @typedef {{path:string,saved:number,bytes:number}} Download - Public board URL, completion time in milliseconds and file length.
  */
-function TabStrip() {
+/** Mount the session once, before starting any frame requests.
+ * @param {{first:boolean}} props - Whether this is the first open PWA window.
+ */
+function TabStrip({ first }) {
   useTheme();
   const { t } = useLanguage();
   const { groupTabs, verticalTabs, rememberTabs } = usePwaPreferences();
-  const [initial] = useState(() => restoreSession(currentPath(), rememberTabs));
+  const [initial] = useState(() => restoreSession(currentPath(), rememberTabs, first));
   const next = useRef(initial.paths.length);
   const [tabs, setTabs] = useState(() => initial.paths.map((path, id) => tab(id, path)));
   const [layout, setLayout] = useState(initial.layout);
@@ -113,9 +142,10 @@ function TabStrip() {
       ? JSON.stringify([layout, tabs.map((item) => item.path), active, split])
       : 'off';
     if (nextSession === lastSession.current) return;
+    const publish = first || lastSession.current !== '';
     lastSession.current = nextSession;
-    saveSession(rememberTabs, layout, tabs, active, split);
-  }, [rememberTabs, layout, tabs, active, split]);
+    saveSession(rememberTabs, layout, tabs, active, split, publish);
+  }, [rememberTabs, layout, tabs, active, split, first]);
   const [panel, show] = useState('');
   const [draft, setDraft] = useState(
     /** Address being edited. @type {string|null} - Null follows the active page. */ (null),
