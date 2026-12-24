@@ -1,3 +1,7 @@
+import { Modal } from 'bootstrap/dist/js/bootstrap.bundle.min.js';
+import { usePwaPreferences } from './pwaPreferences.js';
+import { moveTab, removeTab } from './tabLayout.js';
+import { PwaTabList } from './PwaTabList.jsx';
 import { useWindowMemory } from './windowMemory.js';
 import { routeTitle, siteTitle } from './pageTitle.js';
 import { ErrorPage } from './components/errors/404.jsx';
@@ -10,7 +14,14 @@ import { getActiveAccounts } from './services/api/System.js';
 import { getImageMemory } from './services/imageMemory.js';
 import { address, boardPath } from './boardLinks.js';
 import { shell, connectTab } from './tabEvents.js';
-import { useLayoutEffect, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  useCallback,
+  useLayoutEffect,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { swManager } from './sw/browser/sw.mjs';
 import { useLanguage } from './i18n.js';
 
@@ -89,6 +100,7 @@ function TabStrip() {
   const { t } = useLanguage();
   const next = useRef(1);
   const [tabs, setTabs] = useState(() => [tab(0, currentPath())]);
+  const [layout, setLayout] = useState([[0]]);
   const [active, select] = useState(0);
   const [split, pin] = useState(-1);
   const [panel, show] = useState('');
@@ -106,11 +118,41 @@ function TabStrip() {
   const frames = useRef(
     /** Mounted tab channels. @type {TabChannels} - Connection per session ID. */ (new Map()),
   );
+  const { groupTabs, verticalTabs } = usePwaPreferences();
   const modal = useRef(
-    /** Native dialog. @type {HTMLDialogElement|null} - Mounted while a panel is open. */ (null),
+    /** Bootstrap panel. @type {HTMLDivElement|null} - Shared modal root. */ (null),
   );
-  useLayoutEffect(() => {
-    if (panel) modal.current?.showModal();
+  const hide = () => {
+    if (modal.current) Modal.getInstance(modal.current)?.hide();
+  };
+  useEffect(() => {
+    const element = modal.current;
+    if (!element) return;
+    const instance = Modal.getOrCreateInstance(element);
+    /** Restore the opener after Bootstrap removes the backdrop and focus trap. */
+    const hidden = () => {
+      show('');
+      opener?.focus();
+    };
+    let opener =
+      /** Focus target. @type {HTMLElement|null} - Toolbar button that opened the panel. */ (null);
+    const opening = () => {
+      opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    };
+    const shown = () =>
+      element.querySelector('[aria-current="page"]')?.scrollIntoView({ block: 'nearest' });
+    element.addEventListener('show.bs.modal', opening);
+    element.addEventListener('hidden.bs.modal', hidden);
+    element.addEventListener('shown.bs.modal', shown);
+    return () => {
+      element.removeEventListener('show.bs.modal', opening);
+      element.removeEventListener('hidden.bs.modal', hidden);
+      element.removeEventListener('shown.bs.modal', shown);
+      instance.dispose();
+    };
+  }, []);
+  useEffect(() => {
+    if (panel && modal.current) Modal.getOrCreateInstance(modal.current).show();
   }, [panel]);
   // Recreated frames must report their first resolved route before accepting navigation.
   useEffect(() => {
@@ -180,8 +222,9 @@ function TabStrip() {
   function add(path = '/', publicUrl = new URL(path, location.origin).href) {
     const id = next.current++;
     setTabs((list) => [...list, { ...tab(id, path), address: publicUrl }]);
+    setLayout((order) => [...order, [id]]);
     select(id);
-    show('');
+    hide();
   }
   useEffect(() => {
     ready.current ??= initDatabase();
@@ -193,8 +236,12 @@ function TabStrip() {
     document.title = current.title;
     if (current.path !== currentPath() && /^\/(?![\/\\])/.test(current.path))
       history.replaceState(null, '', current.path);
-    document.querySelector('.pwa-tabs [aria-current]')?.scrollIntoView({ block: 'nearest' });
-  }, [current.path, current.title, active]);
+    document.querySelector('.tabs-bar [aria-current]')?.scrollIntoView({
+      block: 'nearest',
+      inline: 'nearest',
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
+  }, [current.path, current.title, active, groupTabs, verticalTabs]);
   useLayoutEffect(() => {
     const cleanups = tabs.map((item) => {
       const channel = frames.current.get(item.id);
@@ -348,6 +395,54 @@ function TabStrip() {
       setStarting(false);
     }
   }
+  const overview = panel === 'pwaTabs';
+  const byId = new Map(displayTabs.map((item) => [item.id, item]));
+  const order = layout.flat();
+  const groups = (groupTabs ? layout : order.map((id) => [id]))
+    .map((ids) => ids.flatMap((id) => byId.get(id) ?? []))
+    .filter((items) => items.length);
+  const move = useCallback(
+    /** Apply the drop to the visual order, keeping iframe nodes mounted in creation order.
+     * @param {number} id - Dragged tab.
+     * @param {number} target - Tab under the pointer.
+     * @param {import('./tabLayout.js').DropZone} zone - Edge or center of the target.
+     */
+    (id, target, zone) =>
+      setLayout((previous) =>
+        moveTab(groupTabs ? previous : previous.flat().map((value) => [value]), id, target, zone),
+      ),
+    [groupTabs],
+  );
+  /** Release all members of a group in place.
+   * @param {number} id - First tab in the group to dissolve.
+   */
+  function ungroup(id) {
+    setLayout((previous) =>
+      previous.flatMap((group) => (group[0] === id ? group.map((tab) => [tab]) : [group])),
+    );
+  }
+  /** Select the closest remaining visual neighbor while keeping live documents in place.
+   * @param {number} id - Tab being closed.
+   */
+  function closeTab(id) {
+    if (order.length < 2) return;
+    const index = order.indexOf(id);
+    const neighbor = order[index + 1] ?? order[index - 1];
+    if (id === active) select(neighbor);
+    if (id === split || (id === active && neighbor === split)) pin(-1);
+    setTabs((list) => list.filter((item) => item.id !== id));
+    setLayout((previous) => removeTab(previous, id));
+  }
+  const listProps = {
+    groups,
+    grouping: groupTabs,
+    move,
+    ungroup,
+    active,
+    split,
+    vertical: verticalTabs,
+    close: closeTab,
+  };
   const tasks = panel === 'tasks';
   const panes =
     split < 0 ? [] : displayTabs.filter((item) => item.id === active || item.id === split);
@@ -368,329 +463,377 @@ function TabStrip() {
           onStop={() => setScan((current) => (current === scan ? null : current))}
         />
       )}
-      <div className="pwa-tabs tabs-bar d-flex align-items-center px-2 gap-2 position-relative">
-        <div className="pwa-tab-list d-flex gap-2 overflow-x-auto">
-          {displayTabs.map(({ id, title }, index) => (
-            <div key={id} className="pwa-tab d-flex align-items-center" data-active={id === active}>
-              <button
-                className="text-truncate"
-                title={title}
-                aria-current={id === active ? 'page' : undefined}
-                onClick={() => choose(id)}
-              >
-                {title}
-              </button>
-              {tabs.length > 1 && (
-                <button
-                  aria-label={t('close') + ' ' + title}
-                  onClick={() => {
-                    const neighbor = (tabs[index + 1] ?? tabs[index - 1]).id;
-                    if (id === active) select(neighbor);
-                    if (id === split || (id === active && neighbor === split)) pin(-1);
-                    setTabs(tabs.filter((x) => x.id !== id));
-                  }}
-                >
-                  ×
-                </button>
-              )}
-            </div>
-          ))}
-        </div>
-        <button title={t('newTab')} onClick={() => add()}>
-          +
-        </button>
-      </div>
-      <form
-        className="pwa-tabs search-bar d-flex align-items-center gap-2 px-2"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          const input = (draft ?? displayedAddress).trim();
-          setDraft(null);
-          const id = current.id;
-          await ready.current;
-          const boards = (await getActiveAccounts()).map((a) => a.booruUrl);
-          const destination = boardPath(input, boards, true);
-          const path =
-            destination &&
-            input === current.address &&
-            !current.forbidden &&
-            address(current.path, boards) === input
-              ? current.path
-              : destination;
-          if (!path) {
-            // Never put credentials or arbitrary query parameters in a blocked tab's state.
-            const rejectedAddress = input
-              .split(/[?#]/)[0]
-              .replace(/^[^/]*:\/\/[^/]*@/, '')
-              .replace(/^[^/]*@/, '');
-
-            setTabs((list) =>
-              list.map((tab) =>
-                tab.id === id
-                  ? {
-                      ...tab,
-                      forbidden: true,
-                      rejectedAddress,
-                      queuedPath: '',
-                      submittedAddress: '',
-                    }
-                  : tab,
-              ),
-            );
-            return;
-          }
-          const submittedAddress = address(path, boards);
-
-          setTabs((list) =>
-            list.map((tab) =>
-              tab.id === id
-                ? {
-                    ...tab,
-                    forbidden: false,
-                    rejectedAddress: '',
-                    queuedPath: path,
-                    submittedAddress,
-                  }
-                : tab,
-            ),
-          );
-        }}
+      <div
+        className={
+          'pwa-workspace d-flex flex-column flex-grow-1 ' +
+          (verticalTabs ? 'flex-md-row pwa-vertical' : '')
+        }
       >
-        <button
-          className="fw-bold"
-          type="button"
-          title={t('back')}
-          disabled={!current.forbidden && (!current.ready || current.cursor === 0)}
-          onClick={() => travel(current, -1)}
+        <nav
+          className="pwa-tabs tabs-bar navbar flex-nowrap px-2 py-1 gap-2"
+          aria-label={t('pwaTabs')}
         >
-          ←
-        </button>
-        <button
-          className="fw-bold"
-          type="button"
-          title={t('next')}
-          disabled={
-            current.forbidden || !current.ready || current.cursor >= current.entries.length - 1
-          }
-          onClick={() => travel(current, 1)}
-        >
-          →
-        </button>
-        <button
-          className="fw-bold"
-          type="button"
-          title={t('refresh')}
-          disabled={current.forbidden || !current.ready}
-          onClick={() => frame()?.winEmit('reload', null)}
-        >
-          ↻
-        </button>
-        <input
-          className="form-control form-control-sm flex-grow-1"
-          style={{ minWidth: 0 }}
-          name="address"
-          aria-label="URL"
-          value={draft ?? displayedAddress}
-          onChange={(event) => setDraft(event.currentTarget.value)}
-          onBlur={() => setDraft(null)}
-          autoComplete="off"
-          autoCapitalize="none"
-          spellCheck={false}
-          inputMode="url"
-          onKeyDown={(event) => {
-            if (event.key === 'Escape') setDraft(null);
-          }}
-        />
-        <button
-          type="button"
-          title={t('splitView')}
-          aria-pressed={split >= 0}
-          onClick={() => {
-            if (split >= 0) pin(-1);
-            else if (tabs.length === 1) {
-              pin(active);
-              add();
-            } else pin(tabs.find((x) => x.id !== active)?.id ?? -1);
-          }}
-        >
-          <i className="fa-solid fa-table-columns" />
-        </button>
-        <button
-          type="button"
-          title={t('tasks')}
-          onClick={() => show(panel === 'tasks' ? '' : 'tasks')}
-        >
-          <i className="fa-solid fa-microchip" />
-        </button>
-        <button type="button" title={t('downloads')} onClick={() => show('downloads')}>
-          <i className="fa-solid fa-download" />
-        </button>
-        <button
-          type="button"
-          title={t('notifications')}
-          aria-label={t(scanning ? 'stopScan' : 'startScan')}
-          aria-pressed={scanning}
-          disabled={starting}
-          onClick={toggleScan}
-        >
-          <i
-            className={
-              starting
-                ? 'fa-solid fa-spinner fa-spin'
-                : scanning
-                  ? 'fa-solid fa-bell'
-                  : 'fa-solid fa-bell-slash'
-            }
-          />
-        </button>
-      </form>
-      {panel && (
-        <dialog
-          ref={modal}
-          className="pwa-dialog"
-          aria-labelledby="panel-title"
-          onClick={(event) => {
-            const dialog = event.currentTarget;
-            if (event.target !== dialog) return;
-            const bounds = dialog.getBoundingClientRect();
-            if (
-              event.clientX < bounds.left ||
-              event.clientX > bounds.right ||
-              event.clientY < bounds.top ||
-              event.clientY > bounds.bottom
-            )
-              dialog.close();
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'Escape') {
-              event.preventDefault();
-              event.currentTarget.close();
-            }
-          }}
-          onClose={() => show('')}
-        >
-          <header>
-            <i className={tasks ? 'fa-solid fa-microchip' : 'fa-solid fa-download'} />
-            <h2 id="panel-title">{t(tasks ? 'tasks' : 'downloads')}</h2>
-            <span className="panel-count">{tasks ? 1 + memory.count : downloads.length}</span>
-            <button aria-label={t('close')} onClick={() => modal.current?.close()}>
-              <i className="fa-solid fa-xmark" />
+          <div className="desktop-tabs d-none d-md-flex align-items-center gap-2">
+            <PwaTabList {...listProps} choose={choose} />
+            <button
+              className="btn btn-sm"
+              title={t('newTab')}
+              aria-label={t('newTab')}
+              onClick={() => add()}
+            >
+              <i className="fa-solid fa-plus" />
             </button>
-          </header>
-          <div className="overflow-auto" tabIndex={0}>
-            {tasks && (
-              <div className="panel-row">
-                <i className="fa-regular fa-window-maximize" />
-                <strong className="panel-details">{t('currentWindow')}</strong>
-                <span className="panel-size">{formatBytes(memory.local)}</span>
-              </div>
-            )}
-            {tasks &&
-              panes.map((row) => (
-                <button
-                  key={row.id}
-                  className="panel-row ps-5"
-                  aria-current={active === row.id}
-                  onClick={() => {
-                    choose(row.id);
-                    modal.current?.close();
-                  }}
-                >
-                  <i className="fa-solid fa-table-columns" />
-                  <span className="panel-details">
-                    <strong className="text-truncate">{row.title}</strong>
-                    <small className="text-truncate" dir="auto">
-                      {row.address || row.path}
-                    </small>
-                  </span>
-                  <span className="panel-size">
-                    {formatBytes(row.bytes)}
-                    <span className="panel-track">
-                      <span
-                        style={{
-                          width: (memory.local ? (100 * row.bytes) / memory.local : 0) + '%',
+          </div>
+          <div className="d-flex d-md-none align-items-center gap-2 w-100">
+            <span className="text-truncate flex-grow-1">{current.title}</span>
+            <button
+              className="btn btn-sm"
+              title={t('newTab')}
+              aria-label={t('newTab')}
+              onClick={() => add()}
+            >
+              <i className="fa-solid fa-plus" />
+            </button>
+            <button
+              className="btn btn-sm tab-count"
+              title={t('pwaTabs')}
+              aria-label={t('pwaTabs') + ' (' + tabs.length + ')'}
+              aria-haspopup="dialog"
+              onClick={() => show('pwaTabs')}
+            >
+              {tabs.length}
+            </button>
+          </div>
+        </nav>
+        <div className="pwa-browser d-flex flex-column flex-grow-1">
+          <form
+            className="pwa-tabs search-bar navbar flex-nowrap gap-2 px-2 py-1"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const input = (draft ?? displayedAddress).trim();
+              setDraft(null);
+              const id = current.id;
+              await ready.current;
+              const boards = (await getActiveAccounts()).map((a) => a.booruUrl);
+              const destination = boardPath(input, boards, true);
+              const path =
+                destination &&
+                input === current.address &&
+                !current.forbidden &&
+                address(current.path, boards) === input
+                  ? current.path
+                  : destination;
+              if (!path) {
+                // Never put credentials or arbitrary query parameters in a blocked tab's state.
+                const rejectedAddress = input
+                  .split(/[?#]/)[0]
+                  .replace(/^[^/]*:\/\/[^/]*@/, '')
+                  .replace(/^[^/]*@/, '');
+
+                setTabs((list) =>
+                  list.map((tab) =>
+                    tab.id === id
+                      ? {
+                          ...tab,
+                          forbidden: true,
+                          rejectedAddress,
+                          queuedPath: '',
+                          submittedAddress: '',
+                        }
+                      : tab,
+                  ),
+                );
+                return;
+              }
+              const submittedAddress = address(path, boards);
+
+              setTabs((list) =>
+                list.map((tab) =>
+                  tab.id === id
+                    ? {
+                        ...tab,
+                        forbidden: false,
+                        rejectedAddress: '',
+                        queuedPath: path,
+                        submittedAddress,
+                      }
+                    : tab,
+                ),
+              );
+            }}
+          >
+            <button
+              className="btn btn-sm fw-bold"
+              type="button"
+              title={t('back')}
+              aria-label={t('back')}
+              disabled={!current.forbidden && (!current.ready || current.cursor === 0)}
+              onClick={() => travel(current, -1)}
+            >
+              <i className="fa-solid fa-arrow-left" aria-hidden="true" />
+            </button>
+            <button
+              className="btn btn-sm fw-bold"
+              type="button"
+              title={t('next')}
+              aria-label={t('next')}
+              disabled={
+                current.forbidden || !current.ready || current.cursor >= current.entries.length - 1
+              }
+              onClick={() => travel(current, 1)}
+            >
+              <i className="fa-solid fa-arrow-right" aria-hidden="true" />
+            </button>
+            <button
+              className="btn btn-sm fw-bold"
+              type="button"
+              title={t('refresh')}
+              aria-label={t('refresh')}
+              disabled={current.forbidden || !current.ready}
+              onClick={() => frame()?.winEmit('reload', null)}
+            >
+              <i className="fa-solid fa-rotate-right" aria-hidden="true" />
+            </button>
+            <input
+              className="form-control form-control-sm flex-grow-1"
+              style={{ minWidth: 0 }}
+              name="address"
+              aria-label="URL"
+              value={draft ?? displayedAddress}
+              onChange={(event) => setDraft(event.currentTarget.value)}
+              onBlur={() => setDraft(null)}
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              inputMode="url"
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') setDraft(null);
+              }}
+            />
+            <button
+              type="button"
+              className="btn btn-sm"
+              title={t('splitView')}
+              aria-label={t('splitView')}
+              aria-pressed={split >= 0}
+              onClick={() => {
+                if (split >= 0) pin(-1);
+                else if (tabs.length === 1) {
+                  pin(active);
+                  add();
+                } else pin(order.find((id) => id !== active) ?? -1);
+              }}
+            >
+              <i className="fa-solid fa-table-columns" />
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              title={t('tasks')}
+              aria-label={t('tasks')}
+              aria-haspopup="dialog"
+              onClick={() => show('tasks')}
+            >
+              <i className="fa-solid fa-microchip" />
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              title={t('downloads')}
+              aria-label={t('downloads')}
+              aria-haspopup="dialog"
+              onClick={() => show('downloads')}
+            >
+              <i className="fa-solid fa-download" />
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              title={t('notifications')}
+              aria-label={t(scanning ? 'stopScan' : 'startScan')}
+              aria-pressed={scanning}
+              disabled={starting}
+              onClick={toggleScan}
+            >
+              <i
+                className={
+                  starting
+                    ? 'fa-solid fa-spinner fa-spin'
+                    : scanning
+                      ? 'fa-solid fa-bell'
+                      : 'fa-solid fa-bell-slash'
+                }
+              />
+            </button>
+          </form>
+          <div
+            ref={modal}
+            className="modal fade pwa-modal"
+            tabIndex={-1}
+            aria-labelledby="panel-title"
+          >
+            <div className="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+              {panel && (
+                <div className="modal-content pwa-dialog">
+                  <header className="modal-header">
+                    <i
+                      className={
+                        overview
+                          ? 'fa-solid fa-layer-group'
+                          : tasks
+                            ? 'fa-solid fa-microchip'
+                            : 'fa-solid fa-download'
+                      }
+                    />
+                    <h2 className="modal-title" id="panel-title">
+                      {t(overview ? 'pwaTabs' : tasks ? 'tasks' : 'downloads')}
+                    </h2>
+                    <span className="panel-count">
+                      {overview ? tabs.length : tasks ? 1 + memory.count : downloads.length}
+                    </span>
+                    <button className="btn btn-sm" aria-label={t('close')} data-bs-dismiss="modal">
+                      <i className="fa-solid fa-xmark" />
+                    </button>
+                  </header>
+                  <div className="modal-body p-0 overflow-auto" tabIndex={0}>
+                    {overview && (
+                      <PwaTabList
+                        {...listProps}
+                        mobile
+                        choose={(id) => {
+                          choose(id);
+                          hide();
                         }}
                       />
-                    </span>
-                  </span>
-                </button>
-              ))}
-            {tasks && memory.count > 0 && (
-              <div className="panel-row">
-                <i className="fa-regular fa-window-restore" />
-                <strong className="panel-details">
-                  {t('otherWindows')} ({memory.count})
-                </strong>
-                <span className="panel-size">{formatBytes(memory.other)}</span>
-              </div>
-            )}
-            {!tasks &&
-              downloads.map((row, index) => (
-                <div key={index} className="panel-row">
-                  <i className="fa-regular fa-file-image" />
-                  <span className="panel-details">
-                    <strong className="text-truncate" title={row.path} dir="auto">
-                      {row.path.replace(/^https?:\/\//, '')}
-                    </strong>
-                    <small>{new Date(row.saved).toLocaleString()}</small>
-                  </span>
-                  <span className="panel-size">{formatBytes(row.bytes)}</span>
+                    )}
+                    {tasks && (
+                      <div className="panel-row">
+                        <i className="fa-regular fa-window-maximize" />
+                        <strong className="panel-details">{t('currentWindow')}</strong>
+                        <span className="panel-size">{formatBytes(memory.local)}</span>
+                      </div>
+                    )}
+                    {tasks &&
+                      panes.map((row) => (
+                        <button
+                          key={row.id}
+                          className="panel-row ps-5"
+                          aria-current={active === row.id}
+                          onClick={() => {
+                            choose(row.id);
+                            hide();
+                          }}
+                        >
+                          <i className="fa-solid fa-table-columns" />
+                          <span className="panel-details">
+                            <strong className="text-truncate">{row.title}</strong>
+                            <small className="text-truncate" dir="auto">
+                              {row.address || row.path}
+                            </small>
+                          </span>
+                          <span className="panel-size">
+                            {formatBytes(row.bytes)}
+                            <span className="panel-track">
+                              <span
+                                style={{
+                                  width:
+                                    (memory.local ? (100 * row.bytes) / memory.local : 0) + '%',
+                                }}
+                              />
+                            </span>
+                          </span>
+                        </button>
+                      ))}
+                    {tasks && memory.count > 0 && (
+                      <div className="panel-row">
+                        <i className="fa-regular fa-window-restore" />
+                        <strong className="panel-details">
+                          {t('otherWindows')} ({memory.count})
+                        </strong>
+                        <span className="panel-size">{formatBytes(memory.other)}</span>
+                      </div>
+                    )}
+                    {panel === 'downloads' &&
+                      downloads.map((row, index) => (
+                        <div key={index} className="panel-row">
+                          <i className="fa-regular fa-file-image" />
+                          <span className="panel-details">
+                            <strong className="text-truncate" title={row.path} dir="auto">
+                              {row.path.replace(/^https?:\/\//, '')}
+                            </strong>
+                            <small>{new Date(row.saved).toLocaleString()}</small>
+                          </span>
+                          <span className="panel-size">{formatBytes(row.bytes)}</span>
+                        </div>
+                      ))}
+                    {panel === 'downloads' && !downloads.length && (
+                      <div className="panel-empty">
+                        <i className="fa-solid fa-inbox" />
+                        {t('noDownloads')}
+                      </div>
+                    )}
+                  </div>
+                  <footer className="modal-footer">
+                    {overview ? (
+                      <button className="btn btn-sm" onClick={() => add()}>
+                        <i className="fa-solid fa-plus me-2" />
+                        {t('newTab')}
+                      </button>
+                    ) : (
+                      <>
+                        <strong>
+                          {tasks ? (
+                            <>
+                              <i className="fa-solid fa-memory me-2" />
+                              {t('allWindows')} ·{' '}
+                            </>
+                          ) : (
+                            <i className="fa-solid fa-hard-drive me-2" />
+                          )}
+                          {formatBytes(total)}
+                        </strong>
+                        {!tasks && (
+                          <button
+                            className="clear-history"
+                            disabled={!downloads.length}
+                            onClick={async () => {
+                              await dbConnection.clear('Downloads');
+                              downloadsChanged();
+                            }}
+                          >
+                            <i className="fa-solid fa-trash-can me-2" />
+                            {t('clearHistory')}
+                          </button>
+                        )}
+                      </>
+                    )}
+                  </footer>
                 </div>
-              ))}
-            {!tasks && !downloads.length && (
-              <div className="panel-empty">
-                <i className="fa-solid fa-inbox" />
-                {t('noDownloads')}
-              </div>
-            )}
+              )}
+            </div>
           </div>
-          <footer>
-            <strong>
-              {tasks ? (
-                <>
-                  <i className="fa-solid fa-memory me-2" />
-                  {t('allWindows')} ·{' '}
-                </>
-              ) : (
-                <i className="fa-solid fa-hard-drive me-2" />
-              )}
-              {formatBytes(total)}
-            </strong>
-            {!tasks && (
-              <button
-                disabled={!downloads.length}
-                onClick={async () => {
-                  await dbConnection.clear('Downloads');
-                  downloadsChanged();
-                }}
-              >
-                <i className="fa-solid fa-trash-can me-2" />
-                {t('clearHistory')}
-              </button>
-            )}
-          </footer>
-        </dialog>
-      )}
-      <div className="pwa-panes d-flex flex-column flex-sm-row">
-        {displayTabs.map((item) => {
-          const visible = item.id === active || item.id === split;
-          if (!visible && reload) return null;
-          return (
-            <section
-              key={item.id}
-              className={split >= 0 && item.id === active ? 'pwa-selected-pane' : ''}
-              onPointerDown={() => choose(item.id)}
-              hidden={!visible}
-            >
-              {item.forbidden && (
-                <ErrorPage title="403" action={t('back')} onAction={() => travel(item, -1)}>
-                  {t('forbidden')}
-                </ErrorPage>
-              )}
-              <TabFrame item={item} frames={frames} />
-            </section>
-          );
-        })}
+          <div className="pwa-panes d-flex flex-column flex-sm-row">
+            {displayTabs.map((item) => {
+              const visible = item.id === active || item.id === split;
+              if (!visible && reload) return null;
+              return (
+                <section
+                  key={item.id}
+                  className={split >= 0 && item.id === active ? 'pwa-selected-pane' : ''}
+                  onPointerDown={() => choose(item.id)}
+                  hidden={!visible}
+                >
+                  {item.forbidden && (
+                    <ErrorPage title="403" action={t('back')} onAction={() => travel(item, -1)}>
+                      {t('forbidden')}
+                    </ErrorPage>
+                  )}
+                  <TabFrame item={item} frames={frames} />
+                </section>
+              );
+            })}
+          </div>
+        </div>
       </div>
     </main>
   );

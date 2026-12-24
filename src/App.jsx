@@ -352,7 +352,7 @@ const App = () => {
       document.title = routeTitle(location.pathname + location.search);
       description = t('searchDescription');
     } else {
-      document.title = baseTitle;
+      document.title = shell && location.pathname === '/' ? routeTitle('/') : baseTitle;
     }
 
     const urlQuery = new URLSearchParams(location.search);

@@ -44,6 +44,17 @@ body:has(> #root > .pwa-shell) {
   overflow: hidden;
 }
 
+.pwa-workspace,
+.pwa-browser,
+.desktop-tabs,
+.pwa-tab-list {
+  min-width: 0;
+  min-height: 0;
+}
+.pwa-workspace,
+.pwa-browser {
+  flex-basis: 0;
+}
 .pwa-panes,
 .pwa-panes > section {
   flex: 1 1 0;
@@ -65,7 +76,12 @@ $tab-strip-height: 2.75rem;
   user-select: none;
   -webkit-user-select: none;
 
+  flex-shrink: 0;
+  &.tabs-bar {
+    background: color-mix(in srgb, var(--app-navbar-bg) 82%, black);
+  }
   &.search-bar {
+    background: color-mix(in srgb, var(--app-navbar-bg) 90%, white);
     border-bottom: solid var(--app-border) 1px;
   }
 
@@ -90,13 +106,34 @@ $tab-strip-height: 2.75rem;
     top: $tab-strip-height;
   }
 
+  .tab-count {
+    border: 2px solid currentColor;
+    font-weight: 700;
+    font-size: 0.75rem;
+  }
+  .desktop-tabs {
+    max-width: 100%;
+    max-height: 100%;
+  }
   .pwa-tab-list {
-    scrollbar-width: none;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, currentColor 42%, transparent) transparent;
     padding-block: 0.125rem;
+  }
+
+  .pwa-group {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    flex: none;
   }
 
   .pwa-tab {
     flex: none;
+    &[data-split='true'] {
+      box-shadow: inset 0 -2px currentColor;
+    }
     border-radius: 0.45rem;
     background: color-mix(in srgb, currentColor 7%, transparent);
     padding-inline-end: 0.125rem;
@@ -123,8 +160,9 @@ $tab-strip-height: 2.75rem;
     &:enabled:hover {
       background: color-mix(in srgb, currentColor 14%, transparent);
     }
-    &.text-truncate {
-      width: clamp(6rem, 25vw, 9rem);
+    &.tab-select {
+      width: clamp(8rem, 18vw, 13rem);
+      min-width: 0;
       height: 1.75rem;
       padding-inline: 0.625rem 0.375rem;
       text-align: start;
@@ -133,9 +171,6 @@ $tab-strip-height: 2.75rem;
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .pwa-tab-list {
-      scroll-behavior: smooth;
-    }
     .pwa-tab,
     button {
       transition:
@@ -153,7 +188,7 @@ $tab-strip-height: 2.75rem;
     button:active {
       transform: scale(0.93);
     }
-    button:enabled:not(.text-truncate):hover {
+    button:enabled:not(.tab-select):hover {
       transform: rotate(12deg);
     }
   }
@@ -176,27 +211,52 @@ $tab-strip-height: 2.75rem;
   box-shadow: inset 0 -2px var(--app-primary);
 }
 
+@media (min-width: 768px) {
+  .pwa-vertical .tabs-bar {
+    width: clamp(12rem, 22vw, 18rem);
+    .desktop-tabs {
+      width: 100%;
+      height: 100%;
+      flex-direction: column;
+    }
+    .pwa-tab-list {
+      width: 100%;
+      overflow-x: hidden;
+    }
+    .pwa-group {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .pwa-tab {
+      min-width: 0;
+    }
+    .tab-select {
+      flex: 1;
+      width: auto;
+    }
+
+    .desktop-tabs > button {
+      width: 100%;
+    }
+    .desktop-tabs > button:hover {
+      transform: none;
+    }
+  }
+}
+.pwa-modal {
+  --bs-modal-width: 42rem;
+  --bs-modal-color: var(--app-text);
+  --bs-modal-bg: var(--app-surface);
+  --bs-modal-border-color: var(--app-border);
+  --bs-modal-header-border-color: var(--app-border);
+  --bs-modal-footer-border-color: var(--app-border);
+}
 .pwa-dialog {
-  position: fixed;
-  inset: 0;
-  margin: auto;
-  width: min(42rem, 94vw);
-  max-height: 80dvh;
-  padding: 0;
-  overflow: hidden;
-  border: 1px solid var(--app-border);
+  max-height: min(85dvh, 100%);
   border-radius: 0.75rem;
   background: var(--app-surface);
   color: var(--app-text);
-  &[open] {
-    display: flex;
-    flex-direction: column;
-  }
-  &::backdrop {
-    background: rgb(0 0 0 / 55%);
-    backdrop-filter: blur(3px);
-  }
-
   --panel-tint: color-mix(in srgb, var(--app-primary) 12%, transparent);
   box-shadow: 0 18px 70px #0005;
   font-variant-numeric: tabular-nums;
@@ -314,7 +374,7 @@ $tab-strip-height: 2.75rem;
     font-size: 0.85rem;
     border-top: 1px solid var(--app-border);
     flex-wrap: wrap;
-    button {
+    .clear-history {
       color: var(--app-danger);
       border: 1px solid currentColor;
       &:enabled:hover {
@@ -323,6 +383,139 @@ $tab-strip-height: 2.75rem;
       &:disabled {
         opacity: 0.5;
       }
+    }
+  }
+}
+
+.pwa-overview {
+  flex-direction: column;
+  padding: 1rem;
+  user-select: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  .pwa-group:not(.grouped) {
+    display: contents;
+  }
+  .pwa-group.grouped {
+    grid-column: 1/-1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .pwa-tab {
+    min-width: 0;
+    position: relative;
+    border-radius: 0.85rem;
+    background: var(--app-bg);
+    border: 1px solid var(--app-border);
+    &[data-active='true'] {
+      border-color: var(--app-primary);
+      box-shadow: 0 0 0 1px var(--app-primary);
+      background: var(--panel-tint);
+    }
+    &[data-split='true'] {
+      border-color: var(--app-primary);
+    }
+  }
+  .drag-handle {
+    position: absolute;
+    inset-inline-start: 0;
+    top: 0;
+    padding: 0.7rem 1rem;
+    touch-action: none;
+    color: var(--app-text-muted);
+    cursor: grab;
+  }
+  .tab-close {
+    position: absolute;
+    inset-inline-end: 0;
+    top: 0;
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+  }
+  .tab-select {
+    width: 100%;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 9rem;
+    padding: 1.65rem 0.5rem 0.75rem;
+    font-size: 0.88rem;
+    font-weight: 600;
+    .text-truncate {
+      max-width: 100%;
+    }
+    small {
+      color: var(--app-text-muted);
+      font-weight: 400;
+    }
+  }
+}
+
+.pwa-tab-list {
+  .pwa-group.grouped {
+    border-radius: 0.7rem;
+    padding: 0.25rem;
+    background: color-mix(in srgb, var(--app-primary) 16%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--app-primary) 70%, currentColor);
+  }
+  button.group-toggle {
+    grid-column: 1/-1;
+    width: auto;
+    min-width: 2.8rem;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+    &:hover {
+      transform: none;
+    }
+  }
+  .tab-select {
+    cursor: grab;
+  }
+  .pwa-tab[data-dragging] {
+    opacity: 0.48;
+    cursor: grabbing;
+  }
+  .pwa-tab[data-drop='join'] {
+    outline: 2px solid var(--app-primary);
+    outline-offset: -2px;
+    background: color-mix(in srgb, var(--app-primary) 28%, var(--app-surface));
+    color: var(--app-text);
+  }
+  .pwa-tab[data-drop] {
+    position: relative;
+  }
+  .pwa-tab[data-drop='before']::before,
+  .pwa-tab[data-drop='after']::after {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    width: 4px;
+    background: var(--app-primary);
+    border-radius: 1rem;
+    pointer-events: none;
+  }
+  .pwa-tab[data-drop='before']::before {
+    inset-inline-start: 0;
+  }
+  .pwa-tab[data-drop='after']::after {
+    inset-inline-end: 0;
+  }
+  &.flex-column {
+    .pwa-tab[data-drop='before']::before,
+    .pwa-tab[data-drop='after']::after {
+      inset-inline: 0;
+      width: auto;
+      height: 4px;
+    }
+    .pwa-tab[data-drop='before']::before {
+      top: 0;
+      bottom: auto;
+    }
+    .pwa-tab[data-drop='after']::after {
+      top: auto;
+      bottom: 0;
     }
   }
 }

@@ -1,3 +1,4 @@
+import { PwaSettings } from './PwaSettings.jsx';
 import { Offline } from './Offline.jsx';
 import { useLanguage } from '../../i18n.js';
 import { useState } from 'react';
@@ -98,6 +99,7 @@ export const SettingsPanel = ({ isDark }) => {
               { name: t('filters'), value: 'filters' },
               { name: t('recommendations'), value: 'recs' },
               { name: t('appStorage'), value: 'app' },
+              { name: t('pwaMode'), value: 'pwa' },
               { name: 'OPFS (BETA)', value: 'opfs' },
               { name: t('theme'), value: 'theme' },
               { name: t('aboutFAQ'), value: 'about' },
@@ -140,6 +142,7 @@ export const SettingsPanel = ({ isDark }) => {
         {/* RECOMMENDATIONS TAB */}
         {activeTab === 'recs' && <RecommendationsSettings />}
 
+        {activeTab === 'pwa' && <PwaSettings />}
         {activeTab === 'opfs' && <Offline />}
         {/* APP TAB */}
         {activeTab === 'app' && (

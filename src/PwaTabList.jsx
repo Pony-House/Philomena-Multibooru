@@ -1,0 +1,313 @@
+import { useEffect, useRef } from 'react';
+import { t } from './i18n.js';
+import { siteTitle } from './pageTitle.js';
+
+/** Tab identity and board metadata for presentation only.
+ * @typedef {{id:number,path:string,address:string,title:string,forbidden:boolean}} TabItem - A shell tab and its resolved page.
+ * @typedef {TabItem[]} TabGroup - One manual group or an independent tab.
+ */
+
+/** Identify the board shown in a mobile tab caption.
+ * @param {TabItem} item - Local route and its resolved public address.
+ * @returns {string} Public board origin or an empty string for the app.
+ */
+function tabOrigin(item) {
+  if (item.forbidden) return '';
+  const match = item.path.match(/^\/([^/]+)\/(images|profiles)\//);
+  if (!match) return '';
+  const url = new URL(item.address, location.origin);
+  return /^https?:$/.test(url.protocol) &&
+    url.origin !== location.origin &&
+    url.hostname === match[1]
+    ? url.origin
+    : '';
+}
+
+/** Scroll a desktop strip horizontally with a vertical mouse wheel.
+ * @param {HTMLDivElement} list - Scrollable tab list.
+ * @returns {()=>void} Remove the wheel handler and cancel any active animation.
+ */
+function bindWheel(list) {
+  let frame = 0;
+  let target = 0;
+  const step = () => {
+    const range = Math.max(0, list.scrollWidth - list.clientWidth);
+    target = Math.max(-range, Math.min(range, target));
+    const before = list.scrollLeft;
+    const distance = target - before;
+    if (Math.abs(distance) < 1) {
+      list.scrollLeft = target;
+      frame = 0;
+      return;
+    }
+    list.scrollLeft += Math.sign(distance) * Math.max(1, Math.abs(distance) * 0.28);
+    frame = list.scrollLeft === before ? 0 : requestAnimationFrame(step);
+  };
+  /** Preserve horizontal trackpad input, browser zoom and normal vertical scrolling.
+   * @param {WheelEvent} event - Wheel movement over the desktop list.
+   */
+  const wheel = (event) => {
+    if (
+      event.ctrlKey ||
+      event.shiftKey ||
+      !event.deltaY ||
+      Math.abs(event.deltaX) >= Math.abs(event.deltaY)
+    )
+      return;
+    const range = list.scrollWidth - list.clientWidth;
+    if (range <= 0) return;
+    event.preventDefault();
+    const rtl = getComputedStyle(list).direction === 'rtl';
+    const unit = event.deltaMode === 1 ? 24 : event.deltaMode === 2 ? list.clientWidth : 1;
+    const next = (frame ? target : list.scrollLeft) + event.deltaY * unit * (rtl ? -1 : 1);
+    target = Math.min(rtl ? 0 : range, Math.max(rtl ? -range : 0, next));
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) list.scrollLeft = target;
+    else if (!frame) frame = requestAnimationFrame(step);
+  };
+  const stop = () => {
+    cancelAnimationFrame(frame);
+    frame = 0;
+  };
+  list.addEventListener('pointerdown', stop);
+  list.addEventListener('wheel', wheel, { passive: false });
+  return () => {
+    list.removeEventListener('wheel', wheel);
+    list.removeEventListener('pointerdown', stop);
+    stop();
+  };
+}
+
+/** Translate the pointer's position into a drop zone and show a preview without moving frames.
+ * @param {HTMLDivElement} list - Tab controls in the current view.
+ * @param {boolean} vertical - Whether the desktop strip runs from top to bottom.
+ * @param {boolean} grouping - Whether the center can create a group.
+ * @param {(id:number,target:number,zone:import('./tabLayout.js').DropZone)=>void} move - Commit the requested placement.
+ * @returns {()=>void} Remove listeners and stop auto-scrolling.
+ */
+function bindDrag(list, vertical, grouping, move) {
+  const viewport = list.closest('.modal-body') || list;
+  const stacked = vertical || viewport !== list;
+  let source = /** Dragged control. @type {HTMLElement|null} - Tab under the initial press. */ (
+    null
+  );
+  let target = /** Destination. @type {HTMLElement|null} - Highlighted drop target. */ (null);
+  let pointer = -1;
+  let x = 0,
+    y = 0,
+    startX = 0,
+    startY = 0,
+    frame = 0;
+  let dragging = false;
+  let suppressClick = false;
+  let zone =
+    /** Drop intent. @type {import('./tabLayout.js').DropZone} - Current edge or group action. */ (
+      'before'
+    );
+  function reset() {
+    cancelAnimationFrame(frame);
+    if (source) delete source.dataset.dragging;
+    if (target) delete target.dataset.drop;
+    source = null;
+    target = null;
+    pointer = -1;
+    dragging = false;
+  }
+  function preview() {
+    if (target) delete target.dataset.drop;
+    target = document.elementFromPoint(x, y)?.closest('[data-tab-id]') ?? null;
+    if (!target || target === source || !list.contains(target)) {
+      target = null;
+      return;
+    }
+    const rect = target.getBoundingClientRect();
+    const fraction = vertical
+      ? (y - rect.top) / rect.height
+      : (getComputedStyle(list).direction === 'rtl' ? rect.right - x : x - rect.left) / rect.width;
+    zone =
+      grouping && fraction >= 0.28 && fraction <= 0.72
+        ? 'join'
+        : fraction < 0.5
+          ? 'before'
+          : 'after';
+    target.dataset.drop = zone;
+  }
+  function scroll() {
+    if (!dragging) return;
+    const rect = viewport.getBoundingClientRect();
+    const pos = stacked ? y : x;
+    const start = stacked ? rect.top : rect.left;
+    const end = stacked ? rect.bottom : rect.right;
+    const delta = pos < start + 24 ? -9 : pos > end - 24 ? 9 : 0;
+    if (delta && pos >= start && pos <= end) {
+      viewport.scrollBy(stacked ? 0 : delta, stacked ? delta : 0);
+      preview();
+    }
+    frame = requestAnimationFrame(scroll);
+  }
+  /** Start on the tab button or a touch handle, keeping close buttons and touch scrolling independent.
+   * @param {PointerEvent} event - Primary pointer press.
+   */
+  function down(event) {
+    suppressClick = false;
+    if (!event.isPrimary || event.button !== 0 || !(event.target instanceof Element)) return;
+    const handle = event.target.closest('.drag-handle,.tab-select');
+    if (!handle || (event.pointerType === 'touch' && !handle.matches('.drag-handle'))) return;
+    source = handle.closest('[data-tab-id]');
+    if (!source) return;
+    startX = event.clientX;
+    startY = event.clientY;
+    pointer = event.pointerId;
+    handle.setPointerCapture(pointer);
+  }
+  /** Begin the drag only after the pointer has moved beyond the click threshold.
+   * @param {PointerEvent} event - Captured pointer movement.
+   */
+  function drag(event) {
+    if (!source || pointer !== event.pointerId) return;
+    x = event.clientX;
+    y = event.clientY;
+    if (!dragging) {
+      if (Math.hypot(x - startX, y - startY) < 5) return;
+      dragging = true;
+      source.dataset.dragging = 'true';
+      frame = requestAnimationFrame(scroll);
+    }
+    preview();
+  }
+  /** Finish one gesture and suppress the synthetic click that could select the source tab.
+   * @param {PointerEvent} event - Captured pointer release.
+   */
+  function drop(event) {
+    if (event.pointerId !== pointer) return;
+    if (source && dragging) {
+      suppressClick = true;
+      x = event.clientX;
+      y = event.clientY;
+      preview();
+      if (target) move(Number(source.dataset.tabId), Number(target.dataset.tabId), zone);
+    }
+    reset();
+  }
+  /** Ignore only the click emitted by the completed pointer gesture.
+   * @param {MouseEvent} event - Click on a tab control.
+   */
+  function click(event) {
+    if (suppressClick && event.detail) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    suppressClick = false;
+  }
+  list.addEventListener('pointerdown', down);
+  list.addEventListener('pointermove', drag);
+  list.addEventListener('pointerup', drop);
+  list.addEventListener('pointercancel', reset);
+  list.addEventListener('lostpointercapture', reset);
+  list.addEventListener('click', click, true);
+  return () => {
+    reset();
+    list.removeEventListener('pointerdown', down);
+    list.removeEventListener('pointermove', drag);
+    list.removeEventListener('pointerup', drop);
+    list.removeEventListener('pointercancel', reset);
+    list.removeEventListener('lostpointercapture', reset);
+    list.removeEventListener('click', click, true);
+  };
+}
+
+/** Render the same tab actions in a desktop strip, a sidebar or the mobile overview.
+ * @param {{groups:TabGroup[],grouping:boolean,move:(id:number,target:number,zone:import('./tabLayout.js').DropZone)=>void,ungroup:(id:number)=>void,active:number,split:number,vertical:boolean,mobile?:boolean,choose:(id:number)=>void,close:(id:number)=>void}} props - Ordered groups, active pane, layout and actions.
+ */
+export function PwaTabList({
+  groups,
+  grouping,
+  move,
+  ungroup,
+  active,
+  split,
+  vertical,
+  mobile = false,
+  choose,
+  close,
+}) {
+  const list = useRef(
+    /** Tab viewport. @type {HTMLDivElement|null} - Mounted list element. */ (null),
+  );
+  useEffect(() => {
+    if (!mobile && !vertical && list.current) return bindWheel(list.current);
+  }, [mobile, vertical]);
+  useEffect(() => {
+    if (list.current) return bindDrag(list.current, vertical && !mobile, grouping, move);
+  }, [mobile, vertical, grouping, move]);
+  const multiple = groups.length > 1 || groups[0]?.length > 1;
+  return (
+    <div
+      ref={list}
+      className={
+        'pwa-tab-list nav flex-nowrap gap-2 ' +
+        (mobile ? 'pwa-overview' : vertical ? 'flex-column overflow-y-auto' : 'overflow-x-auto')
+      }
+    >
+      {groups.map((items) => (
+        <div className={items.length > 1 ? 'pwa-group grouped' : 'pwa-group'} key={items[0].id}>
+          {items.length > 1 && (
+            <button
+              type="button"
+              className="group-toggle"
+              title={t('ungroupTabs')}
+              aria-label={t('ungroupTabs')}
+              onClick={() => ungroup(items[0].id)}
+            >
+              <i className="fa-solid fa-layer-group" aria-hidden="true" /> {items.length}
+            </button>
+          )}
+          {items.map((item) => {
+            const { id, title } = item;
+            const label = title.endsWith(' - ' + siteTitle)
+              ? title.slice(0, -siteTitle.length - 3)
+              : title;
+            return (
+              <div
+                key={id}
+                data-tab-id={id}
+                className="pwa-tab nav-item d-flex align-items-center"
+                data-active={id === active}
+                data-split={id === split}
+              >
+                {mobile && (
+                  <span className="drag-handle" aria-hidden="true">
+                    <i className="fa-solid fa-grip-vertical" />
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className="tab-select nav-link d-flex align-items-center gap-2"
+                  title={title}
+                  aria-current={id === active ? 'page' : undefined}
+                  onClick={() => choose(id)}
+                >
+                  <span className="text-truncate">{label}</span>
+                  {mobile && (
+                    <small className="text-truncate">
+                      {tabOrigin(item) ? new URL(tabOrigin(item)).host : siteTitle}
+                    </small>
+                  )}
+                </button>
+                {multiple && (
+                  <button
+                    type="button"
+                    className="tab-close btn btn-sm"
+                    aria-label={t('close') + ' ' + title}
+                    onClick={() => close(id)}
+                  >
+                    <i className="fa-solid fa-xmark" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      ))}
+    </div>
+  );
+}

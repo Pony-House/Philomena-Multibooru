@@ -4,6 +4,10 @@ Start with [the product guide](public/project.md) for behavior, data boundaries 
 Read [README.md](README.md) for setup and [changelog/](changelog/) for release history.
 Check the working tree before editing and preserve unrelated changes.
 
+## UI stack
+
+The React app uses **Bootstrap 5** for layout, controls and interactive components, and **Font Awesome Free** for icons. [main.jsx](src/main.jsx) loads both packages and the Bootstrap JavaScript bundle. Reuse these imports and check [package.json](package.json) for versions. Start with Bootstrap’s grid, responsive utilities, forms and modal structure. Use the existing theme variables for custom colors. Pair icon-only controls with localized accessible names. See the [component guide](src/components/AGENTS.md) and [style guide](src/scss/AGENTS.md).
+
 ## Write useful JSDoc
 
 - Start each JSDoc block with a short English description of its purpose, including inline type annotations. Explain behavior, side effects or constraints that matter to the reader.

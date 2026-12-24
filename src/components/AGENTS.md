@@ -1,5 +1,7 @@
 # React views
 
+Use Bootstrap 5 components and responsive utilities with the Font Awesome Free classes loaded by [main.jsx](../main.jsx). For icon buttons, localize the accessible name and hide decorative icons from assistive technology. [PwaSettings.jsx](settings/PwaSettings.jsx) uses Bootstrap form switches and [pwaPreferences.js](../pwaPreferences.js) for live updates across tabs.
+
 | Flow                   | Implementation and checks                                                                                                                                                                                                                                                                                                                                              |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Search                 | Follow `search/` callbacks into [App.jsx](../App.jsx) and [PaginationBar.jsx](utils/PaginationBar.jsx). Exercise empty results, a page change and Back.                                                                                                                                                                                                                |

@@ -10,7 +10,7 @@ export const siteTitle = 'Philomena Multi-Booru';
 export function routeTitle(path) {
   const { pathname, searchParams } = new URL(path, location.origin);
   const title = siteTitle;
-  if (pathname === '/') return title;
+  if (pathname === '/') return t('homeTab') + ' - ' + title;
   if (pathname === '/settings') return t('settingsTitle', { title });
   if (pathname === '/notifications') return t('notificationsTitle', { title });
   if (pathname === '/search') {
