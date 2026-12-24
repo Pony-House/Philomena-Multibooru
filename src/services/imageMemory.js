@@ -48,7 +48,17 @@ export function getImageMemory() {
 
 let limits = getImageMemory();
 const cache = new TinyMediaCache();
-export const memoryBytes = () => cache.bytes;
+let lastBytes = 0;
+/** Publish the current size and subsequent byte changes independently of image preference events.
+ * @param {(bytes:number)=>void} notify - Receives the total cached file size in this document.
+ * @returns {()=>void} Removes the listener.
+ */
+export function subscribeMemoryBytes(notify) {
+  const report = () => notify(cache.bytes);
+  changes.addEventListener('bytes', report);
+  report();
+  return () => changes.removeEventListener('bytes', report);
+}
 export const staticVideo = () => limits.staticVideo;
 export const workerMode = () => limits.worker;
 const changes = new EventTarget();
@@ -206,6 +216,13 @@ function applyLimits(next) {
 // TinyMediaCache's built-in limits run before a new blob is acquired.
 // Trim after acquisition so a large image never evicts itself while in use.
 function trim() {
+  evictIdle();
+  if (lastBytes !== cache.bytes) {
+    lastBytes = cache.bytes;
+    changes.dispatchEvent(new Event('bytes'));
+  }
+}
+function evictIdle() {
   const count = limits.enabled && !limits.worker ? limits.count : 0;
   const bytes = limits.size * MiB;
   if (cache.size <= count && cache.bytes <= bytes) return;

@@ -1,3 +1,5 @@
+import { ErrorPage } from './components/errors/404.jsx';
+import { events as offlineEvents, downloadsChanged } from './services/offline.js';
 import { useTheme } from './services/theme.js';
 import { notifyScanError } from './services/notify.js';
 import { ToolbarScan } from './components/home/NotificationsMode.jsx';
@@ -224,7 +226,7 @@ function TabStrip() {
        * @param {number} bytes - Cached file bytes in this tab.
        */
       const memory = (bytes) => {
-        if (bytes !== item.bytes) update({ bytes });
+        update({ bytes });
       };
       /** Track scans started from an open Notifications page.
        * @param {{available:boolean,active:boolean}} status - Scanner control and session state.
@@ -235,7 +237,7 @@ function TabStrip() {
         'select-pane': choosePane,
         'tab-back': back,
         routing: loading,
-        unloading: loading,
+        unloading: () => update({ ready: false, bytes: 0 }),
         page,
         memory,
         scanner,
@@ -256,13 +258,25 @@ function TabStrip() {
     };
   });
   const frame = () => frames.current.get(active);
-  async function historyPanel() {
-    await ready.current;
-    setDownloads(
-      await dbConnection.select({ from: 'Downloads', order: { by: 'saved', type: 'desc' } }),
-    );
-    show('downloads');
-  }
+  useEffect(() => {
+    if (panel !== 'downloads') return;
+    let revision = 0;
+    const refresh = async () => {
+      const current = ++revision;
+      await ready.current;
+      const records = await dbConnection.select({
+        from: 'Downloads',
+        order: { by: 'saved', type: 'desc' },
+      });
+      if (current === revision) setDownloads(records);
+    };
+    offlineEvents.addEventListener('downloads', refresh);
+    void refresh();
+    return () => {
+      revision++;
+      offlineEvents.removeEventListener('downloads', refresh);
+    };
+  }, [panel]);
   async function toggleScan() {
     if (scan) {
       setScan(null);
@@ -418,11 +432,7 @@ function TabStrip() {
         >
           <i className="fa-solid fa-microchip" />
         </button>
-        <button
-          type="button"
-          title={t('downloads')}
-          onClick={() => (panel === 'downloads' ? show('') : historyPanel())}
-        >
+        <button type="button" title={t('downloads')} onClick={() => show('downloads')}>
           <i className="fa-solid fa-download" />
         </button>
         <button
@@ -449,6 +459,18 @@ function TabStrip() {
           ref={modal}
           className="pwa-dialog"
           aria-labelledby="panel-title"
+          onClick={(event) => {
+            const dialog = event.currentTarget;
+            if (event.target !== dialog) return;
+            const bounds = dialog.getBoundingClientRect();
+            if (
+              event.clientX < bounds.left ||
+              event.clientX > bounds.right ||
+              event.clientY < bounds.top ||
+              event.clientY > bounds.bottom
+            )
+              dialog.close();
+          }}
           onKeyDown={(event) => {
             if (event.key === 'Escape') {
               event.preventDefault();
@@ -521,7 +543,7 @@ function TabStrip() {
                 disabled={!rows.length}
                 onClick={async () => {
                   await dbConnection.clear('Downloads');
-                  setDownloads([]);
+                  downloadsChanged();
                 }}
               >
                 <i className="fa-solid fa-trash-can me-2" />
@@ -543,17 +565,9 @@ function TabStrip() {
               hidden={!visible}
             >
               {item.forbidden && (
-                <div className="p-4">
-                  <h1>403 · {t('forbidden')}</h1>
-                  <button
-                    className="btn btn-secondary"
-                    onClick={() =>
-                      setTabs(tabs.map((x) => (x === item ? { ...x, forbidden: false } : x)))
-                    }
-                  >
-                    {t('back')}
-                  </button>
-                </div>
+                <ErrorPage title="403" action={t('back')} onAction={() => travel(item, -1)}>
+                  {t('forbidden')}
+                </ErrorPage>
               )}
               <TabFrame item={item} frames={frames} />
             </section>

@@ -17,6 +17,15 @@ export const changes =
   typeof BroadcastChannel === 'function' ? new BroadcastChannel(directory) : null;
 export const events = new EventTarget();
 
+/** Invalidate open history panels only after a committed insert or clear. */
+export function downloadsChanged() {
+  events.dispatchEvent(new Event('downloads'));
+  changes?.postMessage('downloads');
+}
+changes?.addEventListener('message', (event) => {
+  if (event.data === 'downloads') events.dispatchEvent(new Event('downloads'));
+});
+
 /** Selects searchable data without keeping download URLs.
  * @param {ImageData} image - Board result.
  */
@@ -202,6 +211,7 @@ export async function saveOffline(image, mode) {
         into: 'Downloads',
         values: [{ path: next.key, bytes: blob.size, saved: Date.now() }],
       })
+      .then(downloadsChanged)
       .catch(() => console.warn('Download history unavailable'));
     return true;
   });

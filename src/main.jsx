@@ -1,5 +1,5 @@
 import { shell } from './tabEvents.js';
-import { memoryBytes } from './services/imageMemory.js';
+import { subscribeMemoryBytes } from './services/imageMemory.js';
 import { alert } from './dialogs.js';
 import { initializeLanguage, recoveryLabels } from './i18n.js';
 import { StrictMode } from 'react';
@@ -64,5 +64,5 @@ initializeLanguage().then(
 
 if (shell) {
   shell.on('win:reload', () => location.reload());
-  setInterval(() => shell?.winEmit('memory', memoryBytes()), 1000);
+  subscribeMemoryBytes((bytes) => shell?.winEmit('memory', bytes));
 }

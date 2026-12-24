@@ -35,7 +35,7 @@ import { NotificationsMode } from './components/home/NotificationsMode.jsx';
 import { ImageViewer } from './components/image/ImageViewer.jsx';
 import { UserProfile } from './components/user/UserProfile.jsx';
 import { Welcome } from './components/home/Welcome.jsx';
-import { Error404 } from './components/errors/404.jsx';
+import { Error404, ErrorPage } from './components/errors/404.jsx';
 import { PaginationBar } from './components/utils/PaginationBar.jsx';
 import { SearchControls } from './components/search/SearchControls.jsx';
 import { geString, parseQueryResults } from './queries/globalTags.js';
@@ -1691,6 +1691,15 @@ const App = () => {
     else goToHome();
   };
 
+  const galleryFailures =
+    searchMode === 'api' && failedBoards.length
+      ? failedBoards.map(({ hostname, message }, index) => (
+          <div key={`${hostname}-${index}`} className="mb-1">
+            <strong>{hostname}</strong>
+            <RequestFailure message={message} />
+          </div>
+        ))
+      : null;
   // Page loaded
   return (
     <div className="min-vh-100 pb-5" style={{ backgroundColor: 'var(--app-bg)' }}>
@@ -1966,12 +1975,9 @@ const App = () => {
       </nav>
 
       {is404 && routeError ? (
-        <div role="alert" className="alert alert-warning m-3 text-break">
+        <ErrorPage title={t('apiFetch')} action={t('retry')} onAction={() => location.reload()}>
           <RequestFailure message={routeError} />
-          <button className="btn btn-outline-secondary" onClick={() => location.reload()}>
-            {t('retry')}
-          </button>
-        </div>
+        </ErrorPage>
       ) : is404 ? (
         <Error404 />
       ) : showNotifications ? (
@@ -2165,6 +2171,10 @@ const App = () => {
                       </div>
                       <p className="mt-2 text-muted fw-semibold">{t('fetchingLatest')}</p>
                     </div>
+                  ) : galleryFailures && !currentImages.length ? (
+                    <ErrorPage title={t('apiFetch')} action={t('retry')} onAction={refreshHomepage}>
+                      {galleryFailures}
+                    </ErrorPage>
                   ) : (
                     <>
                       {/* Top Pagination and Info */}
@@ -2182,14 +2192,9 @@ const App = () => {
                           t('resultRange', { start: startItem, end: endItem, total: totalItems })}
                       </center>
 
-                      {searchMode === 'api' && failedBoards.length > 0 && (
+                      {galleryFailures && (
                         <div className="alert alert-warning" role="alert">
-                          {failedBoards.map(({ hostname, message }, index) => (
-                            <div key={`${hostname}-${index}`} className="mb-1">
-                              <strong>{hostname}</strong>
-                              <RequestFailure message={message} />
-                            </div>
-                          ))}
+                          {galleryFailures}
                           <button
                             type="button"
                             className="btn btn-sm btn-outline-secondary mt-2"
@@ -2199,15 +2204,11 @@ const App = () => {
                           </button>
                         </div>
                       )}
-                      {(searchMode !== 'api' ||
-                        !failedBoards.length ||
-                        currentImages.length > 0) && (
-                        <ImageGallery
-                          gridClass={`row-cols-2 row-cols-md-4 gallery-grid g-2`}
-                          imagesList={currentImages}
-                          onOpenImage={handleOpenImage}
-                        />
-                      )}
+                      <ImageGallery
+                        gridClass={`row-cols-2 row-cols-md-4 gallery-grid g-2`}
+                        imagesList={currentImages}
+                        onOpenImage={handleOpenImage}
+                      />
 
                       {/* Infinite Scroll Trigger Element */}
                       {infinityScrollMode && currentImages.length > 0 && (
@@ -2303,7 +2304,8 @@ function RequestFailure({ message }) {
         <details className="mt-2">
           <summary>{t('requestDetails')}</summary>
           <pre
-            className="mt-2 mb-0 user-select-text overflow-auto"
+            dir="ltr"
+            className="text-start mt-2 mb-0 user-select-text overflow-auto"
             style={{ maxHeight: '35vh', whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}
           >
             {message.slice(split + 2)}
