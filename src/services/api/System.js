@@ -28,7 +28,21 @@ export const getSystemSettings = async () => {
    * @type {SystemSettings} - Fallback settings for a new database.
    */
   const defaultSettings = { id: 1, maxItems: 10000, persistentStorage: 0 };
-  await dbConnection.insert({ into: 'Settings', values: [defaultSettings] });
+  try {
+    await dbConnection.insert({ into: 'Settings', values: [defaultSettings] });
+  } catch (error) {
+    // Another settings panel may have initialized the same row after our first read.
+    if (
+      !error ||
+      typeof error !== 'object' ||
+      !('type' in error) ||
+      error.type !== 'ConstraintError'
+    )
+      throw error;
+    const [existing] = await dbConnection.select({ from: 'Settings', where: { id: 1 } });
+    if (!existing) throw error;
+    return existing;
+  }
   return defaultSettings;
 };
 

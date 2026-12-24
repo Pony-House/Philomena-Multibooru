@@ -121,6 +121,7 @@ export default {
   pwaTabs: 'Abas',
   pwaMode: 'Modo PWA',
   groupTabs: 'Permitir agrupar abas ao arrastar',
+  activateTab: 'Ativar aba',
   rememberTabs: 'Restaurar abas abertas ao iniciar o PWA',
   appOnlyMenu:
     'Ocultar opções de abrir links externos no menu de contexto e manter a cópia de links',

@@ -120,6 +120,7 @@ export default {
   pwaTabs: 'Tabs',
   pwaMode: 'PWA-Modus',
   groupTabs: 'Tabs durch Ziehen gruppieren',
+  activateTab: 'Tab aktivieren',
   rememberTabs: 'Offene Tabs beim PWA-Start wiederherstellen',
   appOnlyMenu: 'Externe Ziele im Kontextmenü nur zum Kopieren anbieten',
   duplicateTabs: 'Duplizieren',

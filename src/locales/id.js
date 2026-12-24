@@ -120,6 +120,7 @@ export default {
   pwaTabs: 'Tab',
   pwaMode: 'Mode PWA',
   groupTabs: 'Kelompokkan tab dengan menyeret',
+  activateTab: 'Aktifkan tab',
   rememberTabs: 'Pulihkan tab yang terbuka saat PWA dimulai',
   appOnlyMenu: 'Hanya izinkan penyalinan tautan eksternal di menu konteks',
   duplicateTabs: 'Duplikat',

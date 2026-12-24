@@ -119,6 +119,7 @@ export default {
   pwaTabs: '标签页',
   pwaMode: 'PWA 模式',
   groupTabs: '允许拖动标签页进行分组',
+  activateTab: '激活标签页',
   rememberTabs: '启动 PWA 时恢复已打开的标签页',
   appOnlyMenu: '右键菜单中的外部链接仅允许复制',
   duplicateTabs: '复制标签页',

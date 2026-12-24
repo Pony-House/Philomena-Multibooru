@@ -120,6 +120,7 @@ export default {
   pwaTabs: 'Pestañas',
   pwaMode: 'Modo PWA',
   groupTabs: 'Permitir agrupar pestañas al arrastrarlas',
+  activateTab: 'Activar pestaña',
   rememberTabs: 'Restaurar las pestañas abiertas al iniciar la PWA',
   appOnlyMenu: 'Permitir solo copiar los enlaces externos en los menús contextuales',
   duplicateTabs: 'Duplicar',

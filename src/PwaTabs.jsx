@@ -71,6 +71,9 @@ export function openTab(url, board, tabUrl = url) {
  */
 export default function PwaTabs({ children }) {
   const installed = useSyncExternalStore(subscribe, standalone);
+  useLayoutEffect(() => {
+    if (shell) return bindRefresh(() => shell?.winEmit('refresh-tab', null));
+  }, []);
   useEffect(() => {
     if (window !== window.parent) return;
     swManager.onApi('probe', () => ({ installed }));
@@ -114,6 +117,7 @@ const tab = (id, path) => ({
   path,
   entries: [{ path }],
   cursor: 0,
+  dormant: false,
   ready: false,
   title: routeTitle(path),
   address: new URL(path, location.origin).href,
@@ -125,6 +129,42 @@ const tab = (id, path) => ({
   scannerReady: false,
   bytes: 0,
 });
+/** Start a dormant frame at the requested destination without fetching its previous page.
+ * @param {ReturnType<typeof tab>} item - Target session, including its navigation history.
+ * @param {string} path - Validated local destination.
+ * @param {string} submittedAddress - Address to display until the frame reports its page.
+ * @returns {ReturnType<typeof tab>} Activated tab or pending navigation for an existing frame.
+ */
+function submitRoute(item, path, submittedAddress) {
+  return {
+    ...item,
+    dormant: false,
+    forbidden: false,
+    rejectedAddress: '',
+    submittedAddress,
+    ...(item.dormant
+      ? { path, title: routeTitle(path), address: submittedAddress }
+      : { queuedPath: path }),
+  };
+}
+
+/** Route F5 through the toolbar even when focus is inside a tab document.
+ * @param {() => void} refresh - Reload the selected app page or activate its dormant tab.
+ * @returns {() => void} Remove the shortcut when the PWA shell unmounts.
+ */
+function bindRefresh(refresh) {
+  /** Suppress browser reload and ignore auto-repeat.
+   * @param {KeyboardEvent} event - Key pressed in the shell or a child document.
+   */
+  function keydown(event) {
+    if (event.key !== 'F5') return;
+    event.preventDefault();
+    if (!event.repeat) refresh();
+  }
+  window.addEventListener('keydown', keydown, true);
+  return () => window.removeEventListener('keydown', keydown, true);
+}
+
 /** Download history rows.
  * @typedef {{path:string,saved:number,bytes:number,item?:import('./services/offline.js').Entry}} Download - Public board URL, completion time in milliseconds, file length and current OPFS copy if retained.
  */
@@ -137,7 +177,9 @@ function TabStrip({ first }) {
   const { groupTabs, verticalTabs, rememberTabs } = usePwaPreferences();
   const [initial] = useState(() => restoreSession(currentPath(), rememberTabs, first));
   const next = useRef(initial.paths.length);
-  const [tabs, setTabs] = useState(() => initial.paths.map((path, id) => tab(id, path)));
+  const [tabs, setTabs] = useState(() =>
+    initial.paths.map((path, id) => ({ ...tab(id, path), dormant: true })),
+  );
   const [layout, setLayout] = useState(initial.layout);
   const [active, select] = useState(initial.active);
   const [split, pin] = useState(initial.split);
@@ -235,9 +277,19 @@ function TabStrip({ first }) {
    * @param {number} id - Tab selected by pointer, keyboard or tab strip.
    */
   function choose(id) {
+    if (tabs.some((item) => item.id === id && item.dormant && !item.forbidden))
+      setTabs((list) => list.map((item) => (item.id === id ? { ...item, dormant: false } : item)));
     if (id === split) pin(active);
     select(id);
   }
+  /** Reload only the selected document, or mount it on its first refresh. */
+  function refreshTab() {
+    if (current.forbidden) return;
+    if (current.dormant) choose(active);
+    else if (current.ready) frames.current.get(active)?.winEmit('reload', null);
+  }
+  useLayoutEffect(() => bindRefresh(refreshTab));
+
   /** Replay one tab's route through its router, preserving other panes' positions.
    * @param {ReturnType<typeof tab>} item - Tab requesting navigation.
    * @param {number} delta - Negative for Back, positive for Forward.
@@ -362,6 +414,7 @@ function TabStrip({ first }) {
       const handlers = {
         add: open,
         'select-pane': choosePane,
+        'refresh-tab': refreshTab,
         'tab-back': back,
         'offline-save-start': () => setDownloadPulse((value) => value + 1),
         routing: loading,
@@ -401,7 +454,6 @@ function TabStrip({ first }) {
   const displayedAddress = current.forbidden
     ? current.rejectedAddress
     : current.submittedAddress || current.address;
-  const frame = () => frames.current.get(active);
   useEffect(() => {
     if (panel !== 'downloads') {
       setDownloads((previous) => (previous.length ? [] : previous));
@@ -667,17 +719,7 @@ function TabStrip({ first }) {
                 path === current.path && input === current.address ? input : address(path, boards);
 
               setTabs((list) =>
-                list.map((tab) =>
-                  tab.id === id
-                    ? {
-                        ...tab,
-                        forbidden: false,
-                        rejectedAddress: '',
-                        queuedPath: path,
-                        submittedAddress,
-                      }
-                    : tab,
-                ),
+                list.map((tab) => (tab.id === id ? submitRoute(tab, path, submittedAddress) : tab)),
               );
             }}
           >
@@ -708,8 +750,8 @@ function TabStrip({ first }) {
               type="button"
               title={t('refresh')}
               aria-label={t('refresh')}
-              disabled={current.forbidden || !current.ready}
-              onClick={() => frame()?.winEmit('reload', null)}
+              disabled={current.forbidden || (!current.dormant && !current.ready)}
+              onClick={refreshTab}
             >
               <i className="fa-solid fa-rotate-right" aria-hidden="true" />
             </button>
@@ -926,13 +968,7 @@ function TabStrip({ first }) {
                                 setTabs((list) =>
                                   list.map((tab) =>
                                     tab.id === active
-                                      ? {
-                                          ...tab,
-                                          forbidden: false,
-                                          rejectedAddress: '',
-                                          queuedPath: path,
-                                          submittedAddress: new URL(path, location.origin).href,
-                                        }
+                                      ? submitRoute(tab, path, new URL(path, location.origin).href)
                                       : tab,
                                   ),
                                 );
@@ -998,7 +1034,7 @@ function TabStrip({ first }) {
                 <section
                   key={item.id}
                   className={split >= 0 && item.id === active ? 'pwa-selected-pane' : ''}
-                  onPointerDown={() => choose(item.id)}
+                  onPointerDown={item.dormant ? undefined : () => choose(item.id)}
                   hidden={!visible}
                 >
                   {item.forbidden && (
@@ -1006,7 +1042,28 @@ function TabStrip({ first }) {
                       {t('forbidden')}
                     </ErrorPage>
                   )}
-                  <TabFrame item={item} frames={frames} />
+                  {item.dormant ? (
+                    !item.forbidden &&
+                    visible && (
+                      <button
+                        type="button"
+                        className="btn w-100 h-100 d-flex flex-column align-items-center justify-content-center gap-3 p-4"
+                        style={{ color: 'var(--app-text)', background: 'var(--app-bg)' }}
+                        onClick={() => choose(item.id)}
+                      >
+                        <i className="fa-regular fa-moon fs-2 opacity-50" aria-hidden="true" />
+                        <span className="text-truncate mw-100" title={item.title}>
+                          {item.title}
+                        </span>
+                        <span className="btn btn-primary btn-sm">
+                          <i className="fa-solid fa-play me-2" aria-hidden="true" />
+                          {t('activateTab')}
+                        </span>
+                      </button>
+                    )
+                  ) : (
+                    <TabFrame item={item} frames={frames} />
+                  )}
                 </section>
               );
             })}
@@ -1032,12 +1089,16 @@ function TabFrame({ item, frames }) {
   useLayoutEffect(() => {
     const element = ref.current;
     if (!element) return;
-    const channel = connectTab(element);
+    // Strict Mode replays the child effect without rebinding the parent listeners.
+    const channel = frames.current.get(id) ?? connectTab(element);
     frames.current.set(id, channel);
     if (!element.hasAttribute('src')) element.src = initialPath;
     return () => {
-      frames.current.delete(id);
-      channel.destroy();
+      queueMicrotask(() => {
+        if (element.isConnected) return;
+        frames.current.delete(id);
+        channel.destroy();
+      });
     };
   }, [id, initialPath, frames]);
   return (

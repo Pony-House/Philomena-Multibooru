@@ -120,6 +120,7 @@ export default {
   pwaTabs: 'Sekmeler',
   pwaMode: 'PWA modu',
   groupTabs: 'Sürükleyerek sekmeleri gruplandır',
+  activateTab: 'Sekmeyi etkinleştir',
   rememberTabs: 'PWA başlatıldığında açık sekmeleri geri yükle',
   appOnlyMenu: 'Bağlam menülerinde dış bağlantıların yalnızca kopyalanmasına izin ver',
   duplicateTabs: 'Çoğalt',

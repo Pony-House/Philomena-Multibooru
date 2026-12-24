@@ -5,7 +5,7 @@ import { t } from './i18n.js';
 import { siteTitle } from './pageTitle.js';
 
 /** Tab identity and board metadata for presentation only.
- * @typedef {{id:number,path:string,address:string,title:string,forbidden:boolean}} TabItem - A shell tab and its resolved page.
+ * @typedef {{id:number,path:string,address:string,title:string,forbidden:boolean,dormant:boolean}} TabItem - A shell tab with its route, display address, title, blocked status and pending first activation.
  * @typedef {TabItem[]} TabGroup - One manual group or an independent tab.
  */
 
@@ -400,6 +400,7 @@ export function PwaTabList({
                   type="button"
                   className="tab-select nav-link d-flex align-items-center gap-2"
                   title={title}
+                  aria-label={item.dormant ? t('activateTab') + ' · ' + title : undefined}
                   aria-current={id === active ? 'page' : undefined}
                   aria-pressed={selected.includes(id)}
                   onClick={(event) => {
@@ -408,6 +409,9 @@ export function PwaTabList({
                     choose(id);
                   }}
                 >
+                  {item.dormant && (
+                    <i className="fa-regular fa-moon opacity-75" aria-hidden="true" />
+                  )}
                   <span className="text-truncate">{label}</span>
                   {mobile && (
                     <small className="text-truncate">

@@ -121,6 +121,7 @@ export default {
   pwaTabs: 'Onglets',
   pwaMode: 'Mode PWA',
   groupTabs: 'Regrouper les onglets par glisser-déposer',
+  activateTab: 'Activer l’onglet',
   rememberTabs: 'Restaurer les onglets ouverts au démarrage de la PWA',
   appOnlyMenu: 'Limiter les liens externes à la copie dans les menus contextuels',
   duplicateTabs: 'Dupliquer',
