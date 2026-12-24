@@ -418,7 +418,7 @@ function TabStrip({ first }) {
         'tab-back': back,
         'offline-save-start': () => setDownloadPulse((value) => value + 1),
         routing: loading,
-        unloading: () => update({ ready: false, bytes: 0 }),
+        unloading: () => update({ ready: false, bytes: 0, scan: false, scannerReady: false }),
         page,
         memory,
         scanner,
@@ -613,8 +613,18 @@ function TabStrip({ first }) {
     duplicate,
   };
   const tasks = panel === 'tasks';
-  const panes =
-    split < 0 ? [] : displayTabs.filter((item) => item.id === active || item.id === split);
+  useEffect(() => {
+    if (!tasks) return;
+    const refresh = () => {
+      for (const channel of frames.current.values()) channel.winEmit('request-memory', null);
+    };
+    refresh();
+    window.addEventListener('focus', refresh);
+    return () => window.removeEventListener('focus', refresh);
+  }, [tasks]);
+  const panes = displayTabs.filter(
+    (item) => !item.dormant && (!reload || item.id === active || item.id === split),
+  );
   const frameBytes = tabs.reduce(
     (sum, item) => sum + (reload && item.id !== active && item.id !== split ? 0 : item.bytes),
     0,
@@ -673,6 +683,7 @@ function TabStrip({ first }) {
               {tabs.length}
             </button>
           </div>
+          {verticalTabs && <TabResizeHandle />}
         </nav>
         <div className="pwa-browser d-flex flex-column flex-grow-1">
           <form
@@ -1123,5 +1134,109 @@ function formatBytes(bytes) {
     (bytes / 1024 ** unit).toLocaleString(undefined, { maximumFractionDigits: 2 }) +
     ' ' +
     ['B', 'KiB', 'MiB'][unit]
+  );
+}
+
+/** Resize the desktop tab strip without rerendering its frames on pointer moves. */
+function TabResizeHandle() {
+  const { t } = useLanguage();
+  const handle = useRef(
+    /** Mounted separator. @type {HTMLDivElement|null} - Null before mount. */ (null),
+  );
+  const [width, setWidth] = useState(192);
+  const drag = useRef({ id: -1, x: 0, width: 0 });
+  useLayoutEffect(() => {
+    const nav = handle.current?.parentElement;
+    if (!nav) return;
+    const restore = () => {
+      const saved = Number(localStorage.getItem('app_tabWidth'));
+      if (Number.isFinite(saved) && saved >= 160)
+        nav.style.setProperty('--tab-width', saved + 'px');
+      else nav.style.removeProperty('--tab-width');
+    };
+    /** Follow committed widths from other windows.
+     * @param {StorageEvent} event - Changed storage key, or null for a cleared store.
+     */
+    const sync = (event) => {
+      if (event.key === 'app_tabWidth' || event.key === null) restore();
+    };
+    restore();
+    const observer = new ResizeObserver(() => setWidth(nav.offsetWidth));
+    observer.observe(nav);
+    window.addEventListener('storage', sync);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('storage', sync);
+      nav.style.removeProperty('--tab-width');
+    };
+  }, []);
+  /** Apply a physical horizontal displacement, reversing it for RTL layouts.
+   * @param {number} start - Initial width in CSS pixels.
+   * @param {number} delta - Signed movement in CSS pixels.
+   * @param {boolean} save - Persist a completed gesture.
+   */
+  function resize(start, delta, save) {
+    const nav = handle.current?.parentElement;
+    if (!nav) return;
+    const next = Math.round(
+      Math.max(
+        160,
+        Math.min(
+          innerWidth * 0.45,
+          start + (getComputedStyle(nav).direction === 'rtl' ? -delta : delta),
+        ),
+      ),
+    );
+    nav.style.setProperty('--tab-width', next + 'px');
+    if (save) localStorage.setItem('app_tabWidth', String(next));
+  }
+  return (
+    <div
+      ref={handle}
+      className="tab-resize d-none d-md-block"
+      role="separator"
+      tabIndex={0}
+      aria-label={t('pwaTabs')}
+      aria-orientation="vertical"
+      aria-valuenow={width}
+      aria-valuemin={160}
+      aria-valuemax={Math.round(innerWidth * 0.45)}
+      onPointerDown={(e) => {
+        if (e.button !== 0 || !e.isPrimary) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        drag.current = {
+          id: e.pointerId,
+          x: e.clientX,
+          width: e.currentTarget.parentElement?.offsetWidth ?? width,
+        };
+      }}
+      onPointerMove={(e) => {
+        const d = drag.current;
+        if (d.id === e.pointerId) resize(d.width, e.clientX - d.x, false);
+      }}
+      onPointerUp={(e) => {
+        const d = drag.current;
+        if (d.id === e.pointerId) {
+          resize(d.width, e.clientX - d.x, true);
+          d.id = -1;
+        }
+      }}
+      onLostPointerCapture={(e) => {
+        const d = drag.current;
+        if (d.id === e.pointerId) {
+          resize(d.width, 0, false);
+          d.id = -1;
+        }
+      }}
+      onKeyDown={(e) => {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        e.preventDefault();
+        resize(
+          e.currentTarget.parentElement?.offsetWidth ?? width,
+          e.key === 'ArrowLeft' ? -16 : 16,
+          true,
+        );
+      }}
+    />
   );
 }

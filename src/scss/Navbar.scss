@@ -211,7 +211,21 @@ $tab-strip-height: 2.75rem;
 
 @media (min-width: 768px) {
   .pwa-vertical .tabs-bar {
-    width: clamp(12rem, 22vw, 18rem);
+    width: clamp(160px, var(--tab-width, clamp(12rem, 22vw, 18rem)), 45vw);
+    .tab-resize {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-end: 0;
+      width: 0.5rem;
+      cursor: col-resize;
+      touch-action: none;
+      border-inline-end: 2px solid var(--app-border);
+      &:hover,
+      &:focus-visible,
+      &:active {
+        background: currentColor;
+      }
+    }
     .desktop-tabs {
       width: 100%;
       height: 100%;

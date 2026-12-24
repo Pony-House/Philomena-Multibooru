@@ -121,6 +121,12 @@ function useNotificationScanner({ accounts, visibleBoorus, onGoHome }, backgroun
       null
     ),
   );
+  // Keep successful checks across account list refreshes within the same session.
+  const baseline = useRef(
+    /** Scan history. @type {Map<string,number>} - Latest acknowledged image ID per board. */ (
+      new Map()
+    ),
+  );
   const hasBoard = accounts.some((account) => visibleBoorus.includes(account.booruUrl));
   const query = parseQueryResults(
     searchType === 'custom'
@@ -161,6 +167,7 @@ function useNotificationScanner({ accounts, visibleBoorus, onGoHome }, backgroun
       return;
     }
     const controller = new AbortController();
+    baseline.current = new Map();
     session.current = controller;
     setIsStarting(true);
     setLastChecked(null);
@@ -188,11 +195,47 @@ function useNotificationScanner({ accounts, visibleBoorus, onGoHome }, backgroun
    * @param {string} booruUrl - Board that produced the matches.
    * @param {string} title - Notification heading.
    * @param {string} body - Message describing the matches.
-   * @returns {void} - Dispatches the notification without returning a value.
+   * @returns {Promise<void>} Resolves after the browser accepts the notification.
    */
-  const sendNotification = (booruUrl, title, body) => {
-    if (readPermission() !== 'granted') return;
-    const options = { body, icon: '/icon/512.png', silent: true, data: { philomenaScan: true } };
+  const sendNotification = async (booruUrl, title, body) => {
+    if (readPermission() !== 'granted') throw new Error('Notification permission revoked');
+    const options = {
+      body,
+      icon: '/icon/512.png',
+      silent: true,
+      data: clickAction === 'booru' ? { url: new URL(booruUrl).origin } : { philomenaScan: true },
+    };
+    const registration = swManager.isSwAvailable ? swManager.registration : null;
+    if (registration?.active && typeof registration.showNotification === 'function') {
+      await registration.showNotification(title, options);
+    } else {
+      const notification = new notificationHost.Notification(title, options);
+      /**
+       * Handles notification activation.
+       * @param {Event} e - Browser click event on the notification.
+       */
+      notification.onclick = (e) => {
+        e.preventDefault();
+        notification.close();
+
+        if (clickAction === 'booru') {
+          open(booruUrl, '_blank', 'noopener,noreferrer');
+        } else {
+          if (shell) {
+            shell?.winEmit('add', { path: '/', focus: true });
+            return;
+          }
+          const opened = window.open('/', '_blank');
+          if (opened) {
+            opened.opener = null;
+            opened.focus();
+          } else {
+            window.focus();
+            onGoHome();
+          }
+        }
+      };
+    }
     if (enableSound) {
       try {
         /**
@@ -205,39 +248,6 @@ function useNotificationScanner({ accounts, visibleBoorus, onGoHome }, backgroun
         logger.error('Failed to play notification sound:', err);
       }
     }
-
-    if (clickAction === 'app' && swManager.isSwAvailable && swManager.registration) {
-      void swManager.registration
-        .showNotification(title, options)
-        .catch(() => setScanError(t('scanError')));
-      return;
-    }
-    const notification = new notificationHost.Notification(title, options);
-    /**
-     * Handles notification activation.
-     * @param {Event} e - Browser click event on the notification.
-     */
-    notification.onclick = (e) => {
-      e.preventDefault();
-      notification.close();
-
-      if (clickAction === 'booru') {
-        open(booruUrl, '_blank', 'noopener,noreferrer');
-      } else {
-        if (shell) {
-          shell?.winEmit('add', { path: '/', focus: true });
-          return;
-        }
-        const opened = window.open('/', '_blank');
-        if (opened) {
-          opened.opener = null;
-          opened.focus();
-        } else {
-          window.focus();
-          onGoHome();
-        }
-      }
-    };
   };
 
   useEffect(() => {
@@ -252,7 +262,7 @@ function useNotificationScanner({ accounts, visibleBoorus, onGoHome }, backgroun
      * Scan baseline.
      * @type {Map<string, number>} - Last observed result per board.
      */
-    const lastSeen = new Map();
+    const lastSeen = baseline.current;
     /**
      * Scheduled check.
      * @type {ReturnType<typeof setTimeout> | undefined} - Timer handle used during cleanup.
@@ -266,8 +276,9 @@ function useNotificationScanner({ accounts, visibleBoorus, onGoHome }, backgroun
       }
       const failures = [];
       for (const acc of selected) {
-        const host = new URL(acc.booruUrl).hostname;
+        let host = t('scanError');
         try {
+          host = new URL(acc.booruUrl).hostname;
           const data = await searchImagesApi(
             acc.booruUrl,
             acc.apiKey,
@@ -282,9 +293,9 @@ function useNotificationScanner({ accounts, visibleBoorus, onGoHome }, backgroun
           if (signal.aborted) return;
           const latest = data.images[0]?.id ?? 0;
           const previous = lastSeen.get(acc.booruUrl);
-          lastSeen.set(acc.booruUrl, Math.max(previous ?? 0, latest));
-          if (previous !== undefined && latest > previous) {
-            sendNotification(
+          const matched = previous !== undefined && latest > previous;
+          if (matched) {
+            await sendNotification(
               acc.booruUrl,
               t('newImages', { board: host }),
               searchType === 'watched'
@@ -293,8 +304,11 @@ function useNotificationScanner({ accounts, visibleBoorus, onGoHome }, backgroun
                   ? t('queryMatch')
                   : t('galleryMatch'),
             );
-            if (swManager.isSwAvailable) swManager.emitMessage('FAVICON_UPDATE', { icon: 'alert' });
+            if (signal.aborted) return;
           }
+          lastSeen.set(acc.booruUrl, Math.max(previous ?? 0, latest));
+          if (matched && swManager.isSwAvailable)
+            swManager.emitMessage('FAVICON_UPDATE', { icon: 'alert' });
         } catch {
           if (signal.aborted) return;
           failures.push(host);

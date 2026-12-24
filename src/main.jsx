@@ -64,5 +64,11 @@ initializeLanguage().then(
 
 if (shell) {
   shell.on('win:reload', () => location.reload());
-  subscribeMemoryBytes((bytes) => shell?.winEmit('memory', bytes));
+  let cachedBytes = 0;
+  const report = () => shell?.winEmit('memory', cachedBytes);
+  shell.on('win:request-memory', report);
+  subscribeMemoryBytes((bytes) => {
+    cachedBytes = bytes;
+    report();
+  });
 }
