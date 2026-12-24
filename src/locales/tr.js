@@ -120,6 +120,8 @@ export default {
   pwaTabs: 'Sekmeler',
   pwaMode: 'PWA modu',
   groupTabs: 'Sürükleyerek sekmeleri gruplandır',
+  duplicateTabs: 'Çoğalt',
+  closeGroup: 'Grubu kapat',
   ungroupTabs: 'Sekme grubunu çöz',
   verticalTabs: 'Dikey sekme listesi',
   splitView: 'Bölünmüş görünüm',

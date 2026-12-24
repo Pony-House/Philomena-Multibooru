@@ -40,7 +40,9 @@ Local favorites are separate from favorites on a board account. A local search c
 
 ## Links and routes
 
-In standalone PWA windows, the top bar lets you create, switch, close and split tabs. Scroll the horizontal list with the mouse wheel or its scrollbar. Below 768 CSS pixels, the tab count opens a mobile overview where you can select, close or add tabs. Drag a tab to the edge of another to reorder it. On mobile, drag the grip on a tab card. Drop in the center to create a group or join an existing one. Drag the layer button with the tab count to move the whole group before or after another tab or group. Click it to separate the tabs. Tabs stay in the order you choose when you change boards. Groups and order last for the current window session.
+In standalone PWA windows, the top bar lets you create, switch, close and split tabs. Use the mouse wheel or swipe to scroll the tab list. Scrollbars stay hidden. Below 768 CSS pixels, the tab count opens a mobile overview where you can select, close or add tabs. Drag a tab to the edge of another to reorder it. On mobile, drag the grip on a tab card. Drop in the center to create a group or join an existing one. Drag the layer button with the tab count to move the whole group before or after another tab or group. Click it to separate the tabs. Tabs stay in the order you choose when you change boards. Groups and order last for the current window session.
+
+Right-click a tab or group count to duplicate or close it. Shift-click tabs and group counts to toggle a selection, then right-click a selected item for batch actions. Escape clears the selection. Copying several links puts one app URL per line on the clipboard. A single tab offers its app link and, when available, its board link. Duplicates open the current pages with fresh history. Closing every tab opens Home.
 
 In **Settings → PWA Mode**, manual grouping is enabled by default and the vertical desktop list is off by default. Disabling grouping still allows reordering. Layout preferences are saved in localStorage and update open windows.
 

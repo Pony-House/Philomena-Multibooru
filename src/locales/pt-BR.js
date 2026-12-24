@@ -121,6 +121,8 @@ export default {
   pwaTabs: 'Abas',
   pwaMode: 'Modo PWA',
   groupTabs: 'Permitir agrupar abas ao arrastar',
+  duplicateTabs: 'Duplicar',
+  closeGroup: 'Fechar grupo',
   ungroupTabs: 'Desagrupar abas',
   verticalTabs: 'Lista vertical de abas',
   splitView: 'Dividir tela',

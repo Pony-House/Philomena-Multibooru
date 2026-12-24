@@ -121,6 +121,8 @@ export default {
   pwaTabs: 'Separadores',
   pwaMode: 'Modo PWA',
   groupTabs: 'Permitir agrupar separadores ao arrastar',
+  duplicateTabs: 'Duplicar',
+  closeGroup: 'Fechar grupo',
   ungroupTabs: 'Desagrupar separadores',
   verticalTabs: 'Lista vertical de separadores',
   splitView: 'Dividir ecrã',

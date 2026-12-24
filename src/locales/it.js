@@ -120,6 +120,8 @@ export default {
   pwaTabs: 'Schede',
   pwaMode: 'Modalità PWA',
   groupTabs: 'Raggruppa le schede trascinandole',
+  duplicateTabs: 'Duplica',
+  closeGroup: 'Chiudi gruppo',
   ungroupTabs: 'Separa le schede',
   verticalTabs: 'Elenco verticale delle schede',
   splitView: 'Vista divisa',

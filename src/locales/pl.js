@@ -120,6 +120,8 @@ export default {
   pwaTabs: 'Karty',
   pwaMode: 'Tryb PWA',
   groupTabs: 'Grupuj karty przez przeciąganie',
+  duplicateTabs: 'Duplikuj',
+  closeGroup: 'Zamknij grupę',
   ungroupTabs: 'Rozgrupuj karty',
   verticalTabs: 'Pionowa lista kart',
   splitView: 'Podziel widok',

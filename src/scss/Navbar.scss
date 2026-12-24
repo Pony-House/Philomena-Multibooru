@@ -117,8 +117,6 @@ $tab-strip-height: 2.75rem;
   }
   .pwa-tab-list {
     overflow-y: hidden;
-    scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, currentColor 42%, transparent) transparent;
     padding-block: 0.125rem;
   }
 
@@ -520,5 +518,39 @@ $tab-strip-height: 2.75rem;
       top: auto;
       bottom: 0;
     }
+  }
+}
+
+.pwa-tab-list,
+.tab-viewport {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+.pwa-tab-list .pwa-tab[data-selected='true'],
+.pwa-tab-list .group-toggle[aria-pressed='true'] {
+  outline: 2px solid var(--app-primary);
+  outline-offset: -2px;
+  background: color-mix(in srgb, var(--app-primary) 24%, var(--app-surface));
+}
+.pwa-context-backdrop {
+  z-index: 1080;
+  user-select: none;
+}
+.pwa-context {
+  background: var(--app-surface);
+  color: var(--app-text);
+  width: min(20rem, 100vw);
+  max-height: 100dvh;
+  overflow: auto;
+  font-size: 0.875rem;
+  .dropdown-item {
+    padding: 0.5rem 0.75rem;
+    white-space: normal;
+  }
+  i {
+    width: 1rem;
+    text-align: center;
   }
 }

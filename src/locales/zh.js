@@ -119,6 +119,8 @@ export default {
   pwaTabs: '标签页',
   pwaMode: 'PWA 模式',
   groupTabs: '允许拖动标签页进行分组',
+  duplicateTabs: '复制标签页',
+  closeGroup: '关闭组',
   ungroupTabs: '取消标签页分组',
   verticalTabs: '垂直标签页列表',
   splitView: '分屏',

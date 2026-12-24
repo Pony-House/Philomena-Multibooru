@@ -120,6 +120,8 @@ export default {
   pwaTabs: '탭',
   pwaMode: 'PWA 모드',
   groupTabs: '드래그하여 탭 그룹화 허용',
+  duplicateTabs: '복제',
+  closeGroup: '그룹 닫기',
   ungroupTabs: '탭 그룹 해제',
   verticalTabs: '세로 탭 목록',
   splitView: '화면 분할',

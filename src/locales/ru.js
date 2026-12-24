@@ -120,6 +120,8 @@ export default {
   pwaTabs: 'Вкладки',
   pwaMode: 'Режим PWA',
   groupTabs: 'Группировать вкладки перетаскиванием',
+  duplicateTabs: 'Дублировать',
+  closeGroup: 'Закрыть группу',
   ungroupTabs: 'Разгруппировать вкладки',
   verticalTabs: 'Вертикальный список вкладок',
   splitView: 'Разделить экран',

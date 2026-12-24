@@ -1,6 +1,6 @@
 import { Modal } from 'bootstrap/dist/js/bootstrap.bundle.min.js';
 import { usePwaPreferences } from './pwaPreferences.js';
-import { moveTab, removeTab } from './tabLayout.js';
+import { moveTab } from './tabLayout.js';
 import { PwaTabList } from './PwaTabList.jsx';
 import { useWindowMemory } from './windowMemory.js';
 import { routeTitle, siteTitle } from './pageTitle.js';
@@ -428,17 +428,50 @@ function TabStrip() {
       previous.flatMap((group) => (group[0] === id ? group.map((tab) => [tab]) : [group])),
     );
   }
-  /** Select the closest remaining visual neighbor while keeping live documents in place.
-   * @param {number} id - Tab being closed.
+  /** Close the selection atomically so neither pane can point at a removed tab.
+   * @param {number[]} ids - Session IDs to remove in this window.
    */
-  function closeTab(id) {
-    if (order.length < 2) return;
-    const index = order.indexOf(id);
-    const neighbor = order[index + 1] ?? order[index - 1];
-    if (id === active) select(neighbor);
-    if (id === split || (id === active && neighbor === split)) pin(-1);
-    setTabs((list) => list.filter((item) => item.id !== id));
-    setLayout((previous) => removeTab(previous, id));
+  function closeTabs(ids) {
+    const removed = new Set(ids);
+    const remaining = order.filter((id) => !removed.has(id));
+    if (!remaining.length) add();
+    else if (removed.has(active)) {
+      const neighbor =
+        order.slice(order.indexOf(active) + 1).find((id) => !removed.has(id)) ??
+        remaining[remaining.length - 1];
+      select(neighbor);
+      if (neighbor === split) pin(-1);
+    }
+    if (removed.has(split)) pin(-1);
+    setTabs((list) => list.filter((item) => !removed.has(item.id)));
+    setLayout((previous) =>
+      previous
+        .map((group) => group.filter((id) => !removed.has(id)))
+        .filter((group) => group.length),
+    );
+  }
+  /** Duplicate current routes in visual order with independent documents and fresh history.
+   * @param {number[]} ids - Selected sessions, including any complete groups.
+   */
+  function duplicate(ids) {
+    const selected = new Set(ids);
+    const copies = groups
+      .map((group) =>
+        group
+          .filter((item) => selected.has(item.id))
+          .map((item) => ({
+            ...tab(next.current++, item.path),
+            address: item.address,
+            forbidden: item.forbidden,
+            rejectedAddress: item.rejectedAddress,
+          })),
+      )
+      .filter((group) => group.length);
+    if (!copies.length) return;
+    setTabs((list) => [...list, ...copies.flat()]);
+    setLayout((previous) => [...previous, ...copies.map((group) => group.map((item) => item.id))]);
+    select(copies[0][0].id);
+    hide();
   }
   const listProps = {
     groups,
@@ -448,7 +481,8 @@ function TabStrip() {
     active,
     split,
     vertical: verticalTabs,
-    close: closeTab,
+    close: closeTabs,
+    duplicate,
   };
   const tasks = panel === 'tasks';
   const panes =
@@ -702,7 +736,10 @@ function TabStrip() {
                       <i className="fa-solid fa-xmark" />
                     </button>
                   </header>
-                  <div className="modal-body p-0 overflow-auto" tabIndex={0}>
+                  <div
+                    className={'modal-body p-0 overflow-auto' + (overview ? ' tab-viewport' : '')}
+                    tabIndex={0}
+                  >
                     {overview && (
                       <PwaTabList
                         {...listProps}

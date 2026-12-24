@@ -119,6 +119,8 @@ export default {
   pwaTabs: 'علامات التبويب',
   pwaMode: 'وضع PWA',
   groupTabs: 'السماح بتجميع علامات التبويب بالسحب',
+  duplicateTabs: 'تكرار',
+  closeGroup: 'إغلاق المجموعة',
   ungroupTabs: 'فك تجميع علامات التبويب',
   verticalTabs: 'قائمة علامات تبويب عمودية',
   splitView: 'تقسيم الشاشة',

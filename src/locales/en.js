@@ -121,6 +121,8 @@ export default {
   pwaTabs: 'Tabs',
   pwaMode: 'PWA Mode',
   groupTabs: 'Allow grouping tabs by dragging',
+  duplicateTabs: 'Duplicate',
+  closeGroup: 'Close group',
   ungroupTabs: 'Ungroup tabs',
   verticalTabs: 'Vertical tab list',
   splitView: 'Split view',

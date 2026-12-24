@@ -119,6 +119,8 @@ export default {
   pwaTabs: '分頁',
   pwaMode: 'PWA 模式',
   groupTabs: '允許拖曳分頁來分組',
+  duplicateTabs: '複製分頁',
+  closeGroup: '關閉群組',
   ungroupTabs: '取消分頁群組',
   verticalTabs: '垂直分頁清單',
   splitView: '分割畫面',

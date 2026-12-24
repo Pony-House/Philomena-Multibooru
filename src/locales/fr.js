@@ -121,6 +121,8 @@ export default {
   pwaTabs: 'Onglets',
   pwaMode: 'Mode PWA',
   groupTabs: 'Regrouper les onglets par glisser-déposer',
+  duplicateTabs: 'Dupliquer',
+  closeGroup: 'Fermer le groupe',
   ungroupTabs: 'Dissocier les onglets',
   verticalTabs: 'Liste verticale des onglets',
   splitView: 'Vue partagée',

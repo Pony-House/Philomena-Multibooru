@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState, useLayoutEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { t } from './i18n.js';
 import { siteTitle } from './pageTitle.js';
 
@@ -234,7 +235,7 @@ function bindDrag(list, vertical, grouping, move) {
 }
 
 /** Render the same tab actions in a desktop strip, a sidebar or the mobile overview.
- * @param {{groups:TabGroup[],grouping:boolean,move:(id:number,target:number,zone:import('./tabLayout.js').DropZone,wholeGroup:boolean)=>void,ungroup:(id:number)=>void,active:number,split:number,vertical:boolean,mobile?:boolean,choose:(id:number)=>void,close:(id:number)=>void}} props - Ordered groups, active pane, layout and actions.
+ * @param {{groups:TabGroup[],grouping:boolean,move:(id:number,target:number,zone:import('./tabLayout.js').DropZone,wholeGroup:boolean)=>void,ungroup:(id:number)=>void,active:number,split:number,vertical:boolean,mobile?:boolean,choose:(id:number)=>void,close:(ids:number[])=>void,duplicate:(ids:number[])=>void}} props - Ordered groups, active pane, layout and actions.
  */
 export function PwaTabList({
   groups,
@@ -247,6 +248,7 @@ export function PwaTabList({
   mobile = false,
   choose,
   close,
+  duplicate,
 }) {
   const list = useRef(
     /** Tab viewport. @type {HTMLDivElement|null} - Mounted list element. */ (null),
@@ -257,6 +259,84 @@ export function PwaTabList({
   useEffect(() => {
     if (list.current) return bindDrag(list.current, vertical && !mobile, grouping, move);
   }, [mobile, vertical, grouping, move]);
+  const [selected, mark] = useState(
+    /** Marked sessions. @type {number[]} - IDs toggled with Shift. */ ([]),
+  );
+  const [menu, showMenu] = useState(
+    /** Context target. @type {{x:number,y:number,ids:number[]}|null} - Viewport coordinates and targeted sessions. */ (
+      null
+    ),
+  );
+  const popup = useRef(
+    /** Floating menu. @type {HTMLDivElement|null} - Mounted Bootstrap dropdown. */ (null),
+  );
+  const targets = groups.flat().filter((item) => menu?.ids.includes(item.id));
+  const affected = groups
+    .filter((group) => group.length > 1 && group.some((item) => menu?.ids.includes(item.id)))
+    .flat();
+  function dismiss() {
+    showMenu(null);
+  }
+  function clear() {
+    dismiss();
+    mark([]);
+  }
+  useLayoutEffect(() => {
+    const element = popup.current;
+    if (!menu || !element) return;
+    element.style.left = Math.max(0, Math.min(menu.x, innerWidth - element.offsetWidth)) + 'px';
+    element.style.top = Math.max(0, Math.min(menu.y, innerHeight - element.offsetHeight)) + 'px';
+    const opener = list.current?.querySelector(`[data-tab-id="${menu.ids[0]}"] .tab-select`);
+    const dialog = element.closest('.modal');
+    element.querySelector('button')?.focus({ preventScroll: true });
+    window.addEventListener('resize', dismiss);
+    return () => {
+      window.removeEventListener('resize', dismiss);
+      const restore = opener?.isConnected ? opener : dialog;
+      if (restore instanceof HTMLElement) restore.focus({ preventScroll: true });
+    };
+  }, [menu]);
+  useEffect(() => {
+    if (!menu && !selected.length) return;
+    /** Escape dismisses the menu before Bootstrap closes the mobile dialog.
+     * @param {KeyboardEvent} event - Shell keyboard input.
+     */
+    function escape(event) {
+      if (event.key !== 'Escape') return;
+      event.stopPropagation();
+      clear();
+    }
+    window.addEventListener('keydown', escape, true);
+    return () => window.removeEventListener('keydown', escape, true);
+  }, [menu, selected]);
+  /** Toggle all members together without activating a pane.
+   * @param {number[]} ids - A tab or the contents of a group.
+   */
+  function toggle(ids) {
+    mark((previous) =>
+      ids.every((id) => previous.includes(id))
+        ? previous.filter((id) => !ids.includes(id))
+        : [...new Set([...previous, ...ids])],
+    );
+  }
+  /** Open actions for the marked set or the newly targeted control.
+   * @param {import('react').MouseEvent} event - Context click or keyboard invocation.
+   * @param {number[]} ids - One tab or a complete group.
+   */
+  function context(event, ids) {
+    event.preventDefault();
+    event.stopPropagation();
+    const include = event.shiftKey || ids.every((id) => selected.includes(id));
+    const scope = include ? [...new Set([...selected, ...ids])] : ids;
+    mark(scope);
+    showMenu({ ids: scope, x: event.clientX, y: event.clientY });
+  }
+  const ids = targets.map((item) => item.id);
+  const single = targets.length === 1 ? targets[0] : null;
+  const links =
+    single && !single.forbidden
+      ? [...new Set([new URL(single.path, location.origin).href, single.address])]
+      : [];
   const multiple = groups.length > 1 || groups[0]?.length > 1;
   return (
     <div
@@ -278,7 +358,18 @@ export function PwaTabList({
               className="group-toggle"
               title={t('ungroupTabs')}
               aria-label={t('ungroupTabs')}
-              onClick={() => ungroup(items[0].id)}
+              aria-pressed={items.every((item) => selected.includes(item.id))}
+              onContextMenu={(event) =>
+                context(
+                  event,
+                  items.map((item) => item.id),
+                )
+              }
+              onClick={(event) => {
+                if (event.shiftKey) return toggle(items.map((item) => item.id));
+                clear();
+                ungroup(items[0].id);
+              }}
             >
               <i className="fa-solid fa-layer-group" aria-hidden="true" /> {items.length}
             </button>
@@ -293,6 +384,8 @@ export function PwaTabList({
                 key={id}
                 data-tab-id={id}
                 className="pwa-tab nav-item d-flex align-items-center"
+                data-selected={selected.includes(id)}
+                onContextMenu={(event) => context(event, [id])}
                 data-active={id === active}
                 data-split={id === split}
               >
@@ -306,7 +399,12 @@ export function PwaTabList({
                   className="tab-select nav-link d-flex align-items-center gap-2"
                   title={title}
                   aria-current={id === active ? 'page' : undefined}
-                  onClick={() => choose(id)}
+                  aria-pressed={selected.includes(id)}
+                  onClick={(event) => {
+                    if (event.shiftKey) return toggle([id]);
+                    clear();
+                    choose(id);
+                  }}
                 >
                   <span className="text-truncate">{label}</span>
                   {mobile && (
@@ -320,7 +418,10 @@ export function PwaTabList({
                     type="button"
                     className="tab-close btn btn-sm"
                     aria-label={t('close') + ' ' + title}
-                    onClick={() => close(id)}
+                    onClick={() => {
+                      clear();
+                      close([id]);
+                    }}
                   >
                     <i className="fa-solid fa-xmark" aria-hidden="true" />
                   </button>
@@ -330,6 +431,89 @@ export function PwaTabList({
           })}
         </div>
       ))}
+      {menu &&
+        targets.length > 0 &&
+        createPortal(
+          <div
+            className="pwa-context-backdrop position-fixed top-0 start-0 w-100 h-100"
+            onClick={clear}
+            onContextMenu={(event) => {
+              event.preventDefault();
+              clear();
+            }}
+          >
+            <div
+              ref={popup}
+              className="dropdown-menu context-menu show shadow p-1 position-fixed pwa-context"
+            >
+              {links.map((url) => (
+                <div key={url} className="d-flex align-items-center gap-1">
+                  <span className="text-truncate px-2 flex-grow-1" title={url}>
+                    {new URL(url).host}
+                  </span>
+                  <button
+                    className="dropdown-item rounded w-auto"
+                    title={t('copyUrl')}
+                    aria-label={t('copyUrl')}
+                    onClick={() => navigator.clipboard.writeText(url)}
+                  >
+                    <i className="fa-solid fa-copy" aria-hidden="true" />
+                  </button>
+                  <button
+                    className="dropdown-item rounded w-auto"
+                    title={t('newTab')}
+                    aria-label={t('newTab')}
+                    onClick={() => duplicate(ids)}
+                  >
+                    <i className="fa-solid fa-arrow-up-right-from-square" aria-hidden="true" />
+                  </button>
+                  <button
+                    className="dropdown-item rounded w-auto"
+                    title={t('newWindow')}
+                    aria-label={t('newWindow')}
+                    onClick={() =>
+                      window.open(url, '_blank', 'width=900,height=600,noopener,noreferrer')
+                    }
+                  >
+                    <i className="fa-solid fa-window-restore" aria-hidden="true" />
+                  </button>
+                </div>
+              ))}
+              {links.length > 0 && <hr className="dropdown-divider my-1" />}
+              {targets.length > 1 && (
+                <button
+                  className="dropdown-item rounded"
+                  onClick={() =>
+                    navigator.clipboard.writeText(
+                      targets.map((item) => new URL(item.path, location.origin).href).join('\n'),
+                    )
+                  }
+                >
+                  <i className="fa-solid fa-link me-2" aria-hidden="true" />
+                  {t('copyUrl')} ({ids.length})
+                </button>
+              )}
+              <button className="dropdown-item rounded" onClick={() => duplicate(ids)}>
+                <i className="fa-solid fa-clone me-2" aria-hidden="true" />
+                {t('duplicateTabs')} ({ids.length})
+              </button>
+              <button className="dropdown-item rounded" onClick={() => close(ids)}>
+                <i className="fa-solid fa-xmark me-2" aria-hidden="true" />
+                {t('close')} ({ids.length})
+              </button>
+              {affected.length > 0 && (
+                <button
+                  className="dropdown-item rounded"
+                  onClick={() => close(affected.map((item) => item.id))}
+                >
+                  <i className="fa-solid fa-layer-group me-2" aria-hidden="true" />
+                  {t('closeGroup')} ({affected.length})
+                </button>
+              )}
+            </div>
+          </div>,
+          list.current?.closest('.modal') ?? document.body,
+        )}
     </div>
   );
 }

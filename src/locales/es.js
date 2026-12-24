@@ -120,6 +120,8 @@ export default {
   pwaTabs: 'Pestañas',
   pwaMode: 'Modo PWA',
   groupTabs: 'Permitir agrupar pestañas al arrastrarlas',
+  duplicateTabs: 'Duplicar',
+  closeGroup: 'Cerrar grupo',
   ungroupTabs: 'Desagrupar pestañas',
   verticalTabs: 'Lista vertical de pestañas',
   splitView: 'Vista dividida',

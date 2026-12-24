@@ -120,6 +120,8 @@ export default {
   pwaTabs: 'Tabs',
   pwaMode: 'PWA-Modus',
   groupTabs: 'Tabs durch Ziehen gruppieren',
+  duplicateTabs: 'Duplizieren',
+  closeGroup: 'Gruppe schließen',
   ungroupTabs: 'Tabgruppe auflösen',
   verticalTabs: 'Vertikale Tableiste',
   splitView: 'Geteilte Ansicht',

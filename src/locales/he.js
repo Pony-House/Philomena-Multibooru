@@ -119,6 +119,8 @@ export default {
   pwaTabs: 'לשוניות',
   pwaMode: 'מצב PWA',
   groupTabs: 'אפשר קיבוץ לשוניות בגרירה',
+  duplicateTabs: 'שכפול',
+  closeGroup: 'סגירת קבוצה',
   ungroupTabs: 'פירוק קבוצת לשוניות',
   verticalTabs: 'רשימת לשוניות אנכית',
   splitView: 'תצוגה מפוצלת',

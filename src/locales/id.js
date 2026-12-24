@@ -120,6 +120,8 @@ export default {
   pwaTabs: 'Tab',
   pwaMode: 'Mode PWA',
   groupTabs: 'Kelompokkan tab dengan menyeret',
+  duplicateTabs: 'Duplikat',
+  closeGroup: 'Tutup grup',
   ungroupTabs: 'Pisahkan grup tab',
   verticalTabs: 'Daftar tab vertikal',
   splitView: 'Tampilan terbagi',
