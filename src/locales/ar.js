@@ -127,6 +127,7 @@ export default {
   collapseGroup: 'طي المجموعة',
   expandGroup: 'توسيع المجموعة',
   ungroupTabs: 'فك تجميع علامات التبويب',
+  backgroundTabs: 'فتح علامات التبويب الجديدة في الخلفية',
   verticalTabs: 'قائمة علامات تبويب عمودية',
   splitView: 'تقسيم الشاشة',
   currentWindow: 'هذه النافذة',

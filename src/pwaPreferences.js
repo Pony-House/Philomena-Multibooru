@@ -15,7 +15,7 @@ function subscribe(notify) {
 }
 
 /** Read standalone layout preferences, allowing manual grouping by default and keeping the strip horizontal.
- * @returns {{groupTabs:boolean,verticalTabs:boolean,rememberTabs:boolean}} Layout choices shared by all windows.
+ * @returns {{groupTabs:boolean,verticalTabs:boolean,rememberTabs:boolean,backgroundTabs:boolean}} Layout choices shared by all windows.
  */
 export function usePwaPreferences() {
   const groupTabs = useSyncExternalStore(
@@ -30,11 +30,12 @@ export function usePwaPreferences() {
     subscribe,
     () => localStorage.getItem('app_rememberTabs') !== 'false',
   );
-  return { groupTabs, verticalTabs, rememberTabs };
+  const backgroundTabs = useSyncExternalStore(subscribe, () => localStorage.getItem('app_backgroundTabs') !== 'false');
+ return { backgroundTabs, groupTabs, verticalTabs, rememberTabs };
 }
 
 /** Save one layout choice and refresh the current document.
- * @param {'groupTabs'|'verticalTabs'|'rememberTabs'} key - Layout option being edited.
+ * @param {'groupTabs'|'verticalTabs'|'rememberTabs'|'backgroundTabs'} key - Layout option being edited.
  * @param {boolean} value - Whether the option is enabled.
  */
 export function setPwaPreference(key, value) {

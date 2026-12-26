@@ -127,6 +127,7 @@ export default {
   collapseGroup: '折叠分组',
   expandGroup: '展开分组',
   ungroupTabs: '取消标签页分组',
+  backgroundTabs: '在后台打开新标签页',
   verticalTabs: '垂直标签页列表',
   splitView: '分屏',
   currentWindow: '当前窗口',

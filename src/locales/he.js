@@ -127,6 +127,7 @@ export default {
   collapseGroup: 'כיווץ הקבוצה',
   expandGroup: 'הרחבת הקבוצה',
   ungroupTabs: 'פירוק קבוצת לשוניות',
+  backgroundTabs: 'פתיחת כרטיסיות חדשות ברקע',
   verticalTabs: 'רשימת לשוניות אנכית',
   splitView: 'תצוגה מפוצלת',
   currentWindow: 'חלון זה',

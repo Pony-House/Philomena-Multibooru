@@ -128,6 +128,7 @@ export default {
   collapseGroup: 'Zwiń grupę',
   expandGroup: 'Rozwiń grupę',
   ungroupTabs: 'Rozgrupuj karty',
+  backgroundTabs: 'Otwieraj nowe karty w tle',
   verticalTabs: 'Pionowa lista kart',
   splitView: 'Podziel widok',
   currentWindow: 'To okno',

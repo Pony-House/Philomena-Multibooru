@@ -128,6 +128,7 @@ export default {
   collapseGroup: '그룹 접기',
   expandGroup: '그룹 펼치기',
   ungroupTabs: '탭 그룹 해제',
+  backgroundTabs: '새 탭을 백그라운드에서 열기',
   verticalTabs: '세로 탭 목록',
   splitView: '화면 분할',
   currentWindow: '현재 창',

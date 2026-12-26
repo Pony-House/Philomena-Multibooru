@@ -128,6 +128,7 @@ export default {
   collapseGroup: 'Gruppe einklappen',
   expandGroup: 'Gruppe ausklappen',
   ungroupTabs: 'Tabgruppe auflösen',
+  backgroundTabs: 'Neue Tabs im Hintergrund öffnen',
   verticalTabs: 'Vertikale Tableiste',
   splitView: 'Geteilte Ansicht',
   currentWindow: 'Dieses Fenster',

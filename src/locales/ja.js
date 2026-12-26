@@ -128,6 +128,7 @@ export default {
   collapseGroup: 'グループを折りたたむ',
   expandGroup: 'グループを展開',
   ungroupTabs: 'タブのグループ化を解除',
+  backgroundTabs: '新しいタブをバックグラウンドで開く',
   verticalTabs: 'タブを縦に表示',
   splitView: '分割表示',
   currentWindow: 'このウィンドウ',

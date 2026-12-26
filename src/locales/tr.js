@@ -128,6 +128,7 @@ export default {
   collapseGroup: 'Grubu daralt',
   expandGroup: 'Grubu genişlet',
   ungroupTabs: 'Sekme grubunu çöz',
+  backgroundTabs: 'Yeni sekmeleri arka planda aç',
   verticalTabs: 'Dikey sekme listesi',
   splitView: 'Bölünmüş görünüm',
   currentWindow: 'Bu pencere',

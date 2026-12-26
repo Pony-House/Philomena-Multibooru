@@ -128,6 +128,7 @@ export default {
   collapseGroup: 'Comprimi gruppo',
   expandGroup: 'Espandi gruppo',
   ungroupTabs: 'Separa le schede',
+  backgroundTabs: 'Apri le nuove schede in background',
   verticalTabs: 'Elenco verticale delle schede',
   splitView: 'Vista divisa',
   currentWindow: 'Questa finestra',

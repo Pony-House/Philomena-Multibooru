@@ -128,6 +128,7 @@ export default {
   collapseGroup: 'Contraer grupo',
   expandGroup: 'Expandir grupo',
   ungroupTabs: 'Desagrupar pestañas',
+  backgroundTabs: 'Abrir pestañas nuevas en segundo plano',
   verticalTabs: 'Lista vertical de pestañas',
   splitView: 'Vista dividida',
   currentWindow: 'Esta ventana',

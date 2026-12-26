@@ -127,6 +127,7 @@ export default {
   collapseGroup: '收合群組',
   expandGroup: '展開群組',
   ungroupTabs: '取消分頁群組',
+  backgroundTabs: '在背景開啟新分頁',
   verticalTabs: '垂直分頁清單',
   splitView: '分割畫面',
   currentWindow: '目前視窗',

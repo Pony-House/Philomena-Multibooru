@@ -129,6 +129,7 @@ export default {
   collapseGroup: 'Réduire le groupe',
   expandGroup: 'Développer le groupe',
   ungroupTabs: 'Dissocier les onglets',
+  backgroundTabs: 'Ouvrir les nouveaux onglets en arrière-plan',
   verticalTabs: 'Liste verticale des onglets',
   splitView: 'Vue partagée',
   currentWindow: 'Cette fenêtre',

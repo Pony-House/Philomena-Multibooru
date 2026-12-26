@@ -130,6 +130,7 @@ export default {
   collapseGroup: 'Recolher grupo',
   expandGroup: 'Expandir grupo',
   ungroupTabs: 'Desagrupar abas',
+  backgroundTabs: 'Abrir novas abas em segundo plano',
   verticalTabs: 'Lista vertical de abas',
   splitView: 'Dividir tela',
   currentWindow: 'Esta janela',

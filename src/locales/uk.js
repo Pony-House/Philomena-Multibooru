@@ -128,6 +128,7 @@ export default {
   collapseGroup: 'Згорнути групу',
   expandGroup: 'Розгорнути групу',
   ungroupTabs: 'Розгрупувати вкладки',
+  backgroundTabs: 'Відкривати нові вкладки у фоновому режимі',
   verticalTabs: 'Вертикальний список вкладок',
   splitView: 'Розділити екран',
   currentWindow: 'Це вікно',

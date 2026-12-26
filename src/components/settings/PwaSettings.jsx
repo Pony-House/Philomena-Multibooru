@@ -14,6 +14,7 @@ export function PwaSettings() {
       {
         /** Layout switches. @type {const} - Keys shared with the tab strip. */ ([
           'rememberTabs',
+          'backgroundTabs',
           'groupTabs',
           'verticalTabs',
         ]).map((key) => (

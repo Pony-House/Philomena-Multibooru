@@ -128,6 +128,7 @@ export default {
   collapseGroup: 'Ciutkan grup',
   expandGroup: 'Perluas grup',
   ungroupTabs: 'Pisahkan grup tab',
+  backgroundTabs: 'Buka tab baru di latar belakang',
   verticalTabs: 'Daftar tab vertikal',
   splitView: 'Tampilan terbagi',
   currentWindow: 'Jendela ini',

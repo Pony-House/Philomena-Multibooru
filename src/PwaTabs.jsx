@@ -174,7 +174,7 @@ function bindRefresh(refresh) {
 function TabStrip({ first }) {
   useTheme();
   const { t } = useLanguage();
-  const { groupTabs, verticalTabs, rememberTabs } = usePwaPreferences();
+  const { groupTabs, verticalTabs, backgroundTabs, rememberTabs } = usePwaPreferences();
   const [initial] = useState(() => restoreSession(currentPath(), rememberTabs, first));
   const next = useRef(initial.paths.length);
   const [tabs, setTabs] = useState(() =>
@@ -346,15 +346,36 @@ function TabStrip({ first }) {
     );
     target.winEmit('navigate', destination);
   }
+  /** Insert a single tab beside its opener and preserve independent groups for batch copies.
+   * @param {number[][]} incoming - New tab IDs in visual order.
+   */
+  function insertTabs(incoming) {
+    setLayout((layout) => {
+      const index = layout.findIndex((group) => group.includes(active));
+      const group = layout[index];
+      if (!group) return [...layout, ...incoming];
+      const next = layout.slice();
+      if (group.length > 1 && incoming.flat().length === 1) {
+        next[index] = group.slice();
+        next[index].splice(group.indexOf(active) + 1, 0, incoming[0][0]);
+      } else next.splice(index + 1, 0, ...incoming);
+      return next;
+    });
+  }
   /** Mount an additional destination.
    * @param {string} [path] - Local destination, defaulting to Home.
    * @param {string} [publicUrl] - Board address to display while the frame loads.
+   * @param {boolean} [activate] - Override background opening when replacing the last tab or creating a split.
    */
-  function add(path = '/', publicUrl = new URL(path, location.origin).href) {
+  function add(
+    path = '/',
+    publicUrl = new URL(path, location.origin).href,
+    activate = !backgroundTabs,
+  ) {
     const id = next.current++;
     setTabs((list) => [...list, { ...tab(id, path), address: publicUrl }]);
-    setLayout((order) => [...order, [id]]);
-    select(id);
+    insertTabs([[id]]);
+    if (activate) select(id);
     hide();
   }
   useEffect(() => {
@@ -590,7 +611,7 @@ function TabStrip({ first }) {
   function closeTabs(ids) {
     const removed = new Set(ids);
     const remaining = order.filter((id) => !removed.has(id));
-    if (!remaining.length) add();
+    if (!remaining.length) add('/', undefined, true);
     else if (removed.has(active)) {
       const neighbor =
         order.slice(order.indexOf(active) + 1).find((id) => !removed.has(id)) ??
@@ -625,8 +646,8 @@ function TabStrip({ first }) {
       .filter((group) => group.length);
     if (!copies.length) return;
     setTabs((list) => [...list, ...copies.flat()]);
-    setLayout((previous) => [...previous, ...copies.map((group) => group.map((item) => item.id))]);
-    select(copies[0][0].id);
+    insertTabs(copies.map((group) => group.map((item) => item.id)));
+    if (!backgroundTabs) select(copies[0][0].id);
     hide();
   }
   const listProps = {
@@ -822,7 +843,7 @@ function TabStrip({ first }) {
                 if (split >= 0) pin(-1);
                 else if (tabs.length === 1) {
                   pin(active);
-                  add();
+                  add('/', undefined, true);
                 } else pin(order.find((id) => id !== active) ?? -1);
               }}
             >
@@ -1068,6 +1089,7 @@ function TabStrip({ first }) {
             </div>
           </div>
           <div className="pwa-panes d-flex flex-column flex-sm-row">
+            {split >= 0 && <TabResizeHandle panes />}
             {displayTabs.map((item) => {
               const visible = item.id === active || item.id === split;
               if (!visible && reload) return null;
@@ -1167,105 +1189,111 @@ function formatBytes(bytes) {
   );
 }
 
-/** Resize the desktop tab strip without rerendering its frames on pointer moves. */
-function TabResizeHandle() {
+/** Resize a sidebar in pixels or divide available pane space by percentage.
+ * @param {{panes?:boolean}} props - Use split view geometry instead of the desktop sidebar when enabled.
+ */
+function TabResizeHandle({ panes = false }) {
   const { t } = useLanguage();
   const handle = useRef(
     /** Mounted separator. @type {HTMLDivElement|null} - Null before mount. */ (null),
   );
-  const [width, setWidth] = useState(192);
-  const drag = useRef({ id: -1, x: 0, width: 0 });
+  const key = panes ? 'app_splitPercent' : 'app_tabWidth';
+  const property = panes ? '--split-percent' : '--tab-width';
+  const min = panes ? 15 : 160;
+  const [value, setValue] = useState(panes ? 50 : 192);
+  const [stacked, setStacked] = useState(false);
+  const drag = useRef({ id: -1, start: 0, position: 0 });
   useLayoutEffect(() => {
-    const nav = handle.current?.parentElement;
-    if (!nav) return;
+    const parent = handle.current?.parentElement;
+    if (!parent) return;
     const restore = () => {
-      const saved = Number(localStorage.getItem('app_tabWidth'));
-      if (Number.isFinite(saved) && saved >= 160)
-        nav.style.setProperty('--tab-width', saved + 'px');
-      else nav.style.removeProperty('--tab-width');
+      const saved = Number(localStorage.getItem(key));
+      if (Number.isFinite(saved) && saved >= min && (!panes || saved <= 85))
+        parent.style.setProperty(property, String(saved) + (panes ? '' : 'px'));
+      else parent.style.removeProperty(property);
+      if (panes) setValue(Number(parent.style.getPropertyValue(property)) || 50);
     };
-    /** Follow committed widths from other windows.
-     * @param {StorageEvent} event - Changed storage key, or null for a cleared store.
+    /** Synchronize completed gestures across windows.
+     * @param {StorageEvent} event - Preference update or storage reset.
      */
     const sync = (event) => {
-      if (event.key === 'app_tabWidth' || event.key === null) restore();
+      if (event.key === key || event.key === null) restore();
     };
     restore();
-    const observer = new ResizeObserver(() => setWidth(nav.offsetWidth));
-    observer.observe(nav);
+    const observer = new ResizeObserver(() => {
+      if (panes) setStacked(getComputedStyle(parent).flexDirection === 'column');
+      else setValue(parent.offsetWidth);
+    });
+    observer.observe(parent);
     window.addEventListener('storage', sync);
     return () => {
       observer.disconnect();
       window.removeEventListener('storage', sync);
-      nav.style.removeProperty('--tab-width');
+      parent.style.removeProperty(property);
     };
-  }, []);
-  /** Apply a physical horizontal displacement, reversing it for RTL layouts.
-   * @param {number} start - Initial width in CSS pixels.
-   * @param {number} delta - Signed movement in CSS pixels.
+  }, [key, property, min, panes]);
+  const max = panes ? 85 : Math.round(innerWidth * 0.45);
+  /** Apply physical movement along the current axis.
+   * @param {number} start - Original pixels or percentage.
+   * @param {number} delta - Pointer or keyboard displacement in CSS pixels.
    * @param {boolean} save - Persist a completed gesture.
    */
   function resize(start, delta, save) {
-    const nav = handle.current?.parentElement;
-    if (!nav) return;
+    const bar = handle.current;
+    const parent = bar?.parentElement;
+    if (!parent || !bar) return;
+    const extent = stacked
+      ? parent.clientHeight - bar.offsetHeight
+      : parent.clientWidth - bar.offsetWidth;
+    const sign = !stacked && getComputedStyle(parent).direction === 'rtl' ? -1 : 1;
     const next = Math.round(
-      Math.max(
-        160,
-        Math.min(
-          innerWidth * 0.45,
-          start + (getComputedStyle(nav).direction === 'rtl' ? -delta : delta),
-        ),
-      ),
+      Math.max(min, Math.min(max, start + sign * delta * (panes ? 100 / Math.max(1, extent) : 1))),
     );
-    nav.style.setProperty('--tab-width', next + 'px');
-    if (save) localStorage.setItem('app_tabWidth', String(next));
+    parent.style.setProperty(property, String(next) + (panes ? '' : 'px'));
+    setValue(next);
+    if (save) localStorage.setItem(key, String(next));
   }
+  const backward = stacked ? 'ArrowUp' : 'ArrowLeft';
+  const forward = stacked ? 'ArrowDown' : 'ArrowRight';
   return (
     <div
       ref={handle}
-      className="tab-resize d-none d-md-block"
+      className={panes ? 'split-resize' : 'tab-resize d-none d-md-block'}
       role="separator"
       tabIndex={0}
-      aria-label={t('pwaTabs')}
-      aria-orientation="vertical"
-      aria-valuenow={width}
-      aria-valuemin={160}
-      aria-valuemax={Math.round(innerWidth * 0.45)}
+      aria-label={t(panes ? 'splitView' : 'pwaTabs')}
+      aria-orientation={stacked ? 'horizontal' : 'vertical'}
+      aria-valuenow={value}
+      aria-valuemin={min}
+      aria-valuemax={max}
       onPointerDown={(e) => {
         if (e.button !== 0 || !e.isPrimary) return;
         e.currentTarget.setPointerCapture(e.pointerId);
-        drag.current = {
-          id: e.pointerId,
-          x: e.clientX,
-          width: e.currentTarget.parentElement?.offsetWidth ?? width,
-        };
+        drag.current = { id: e.pointerId, start: value, position: stacked ? e.clientY : e.clientX };
       }}
       onPointerMove={(e) => {
         const d = drag.current;
-        if (d.id === e.pointerId) resize(d.width, e.clientX - d.x, false);
+        if (d.id === e.pointerId)
+          resize(d.start, (stacked ? e.clientY : e.clientX) - d.position, false);
       }}
       onPointerUp={(e) => {
         const d = drag.current;
         if (d.id === e.pointerId) {
-          resize(d.width, e.clientX - d.x, true);
+          resize(d.start, (stacked ? e.clientY : e.clientX) - d.position, true);
           d.id = -1;
         }
       }}
       onLostPointerCapture={(e) => {
         const d = drag.current;
         if (d.id === e.pointerId) {
-          resize(d.width, 0, false);
+          resize(d.start, 0, false);
           d.id = -1;
         }
       }}
       onKeyDown={(e) => {
-        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        if (e.key !== backward && e.key !== forward) return;
         e.preventDefault();
-        resize(
-          e.currentTarget.parentElement?.offsetWidth ?? width,
-          e.key === 'ArrowLeft' ? -16 : 16,
-          true,
-        );
+        resize(value, e.key === backward ? -16 : 16, true);
       }}
     />
   );

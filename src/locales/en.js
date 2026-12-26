@@ -129,6 +129,7 @@ export default {
   collapseGroup: 'Collapse group',
   expandGroup: 'Expand group',
   ungroupTabs: 'Ungroup tabs',
+  backgroundTabs: 'Open new tabs in the background',
   verticalTabs: 'Vertical tab list',
   splitView: 'Split view',
   currentWindow: 'This window',
