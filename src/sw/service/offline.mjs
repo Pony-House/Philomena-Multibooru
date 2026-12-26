@@ -47,7 +47,7 @@ export function enableOfflineInterface(sw, tinySw) {
             (file) =>
               new Request(file, {
                 credentials: 'omit',
-                cache: file === '/index.html' ? 'reload' : 'force-cache',
+                cache: file.endsWith('.html') ? 'reload' : 'force-cache',
               }),
           ),
         );

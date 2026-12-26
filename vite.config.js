@@ -76,6 +76,7 @@ export default defineConfig({
   base: '/',
   build: {
     assetsDir: 'assets',
+    rollupOptions: { input: ['index.html', 'popup.html'] },
   },
   plugins: [
     react(),
@@ -95,6 +96,7 @@ export default defineConfig({
         }
         const shell = [
           '/index.html',
+          '/popup.html',
           ...manifest.icons.map((icon) => icon.src),
           '/icon/512-alert.png',
         ];
@@ -111,7 +113,7 @@ export default defineConfig({
         );
         for (const item of Object.values(bundle)) {
           if (
-            (item.type === 'chunk' && item.isEntry) ||
+            (item.type === 'chunk' && item.moduleIds.some((id) => id.endsWith('/src/main.jsx'))) ||
             /^(assets\/jsstore\.worker-.*\.js|assets\/.*\.(css|woff2))$/.test(item.fileName)
           )
             shell.push('/' + item.fileName);

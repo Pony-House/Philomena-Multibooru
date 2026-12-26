@@ -5,6 +5,7 @@ Allow: /
 Disallow: /settings
 Disallow: /notifications
 Disallow: /search
+Disallow: /popup.html
 
 # Board-specific image and profile routes
 Disallow: /*/images/

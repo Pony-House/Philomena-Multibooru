@@ -15,7 +15,7 @@ function publish() {
   if (visible) channel?.postMessage({ id, bytes: documentBytes + frameBytes });
 }
 
-if (channel) {
+if (channel && location.pathname !== '/popup.html') {
   subscribeMemoryBytes((bytes) => {
     documentBytes = bytes;
     publish();
@@ -85,4 +85,72 @@ export function useWindowMemory(bytes, open) {
     };
   }, [open]);
   return { local: own + bytes, ...peers };
+}
+
+/** Expose loaded tab titles and image cache sizes only on a task popup's request.
+ * @param {{title:string,bytes:number}[]} panes - Live frames of this standalone window.
+ */
+export function useTaskReports(panes) {
+  useEffect(() => {
+    if (!channel) return;
+    /** Answer a survey without sharing routes or session identifiers.
+     * @param {MessageEvent} event - Same-origin survey request.
+     */
+    const report = (event) => {
+      if (event.data === 'task-details' && visible)
+        channel.postMessage({
+          id,
+          bytes: documentBytes + frameBytes,
+          tabs: panes.map(({ title, bytes }) => ({ title, bytes })),
+        });
+    };
+    channel.addEventListener('message', report);
+    return () => channel.removeEventListener('message', report);
+  }, [panes]);
+}
+
+/** Survey open app documents without counting the popup itself.
+ * @param {boolean} enabled - Survey only from the task view.
+ * @returns {{id:string,bytes:number,tabs:{title:string,bytes:number}[]}[]} Latest window measurements with loaded PWA tabs.
+ */
+export function useTaskWindows(enabled) {
+  const [windows, setWindows] = useState(
+    /** Current reports. @type {{id:string,bytes:number,tabs:{title:string,bytes:number}[]}[]} - Empty until the first response. */ ([]),
+  );
+  useEffect(() => {
+    if (!enabled || !channel) return;
+    const reports = new Map();
+    /** Merge totals with the most recent tab breakdown and discard closed windows.
+     * @param {MessageEvent} event - Window cache report.
+     */
+    const receive = (event) => {
+      const data = event.data;
+      if (typeof data?.id !== 'string') return;
+      if (data.bytes === null) reports.delete(data.id);
+      else if (Number.isSafeInteger(data.bytes) && data.bytes >= 0)
+        reports.set(data.id, {
+          ...data,
+          tabs: data.tabs ?? reports.get(data.id)?.tabs ?? [],
+          seen: Date.now(),
+        });
+      else return;
+      setWindows([...reports.values()]);
+    };
+    const refresh = () => {
+      for (const [key, row] of reports) if (Date.now() - row.seen > 15000) reports.delete(key);
+      setWindows([...reports.values()]);
+      channel.postMessage('snapshot');
+      channel.postMessage('task-details');
+    };
+    channel.addEventListener('message', receive);
+    window.addEventListener('focus', refresh);
+    const timer = setInterval(refresh, 3000);
+    refresh();
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener('focus', refresh);
+      channel.removeEventListener('message', receive);
+    };
+  }, [enabled]);
+  return windows;
 }

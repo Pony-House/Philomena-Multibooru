@@ -8,16 +8,17 @@ import { useWindowMemory } from './windowMemory.js';
 import { routeTitle, siteTitle } from './pageTitle.js';
 import { ErrorPage } from './components/errors/404.jsx';
 import {
-  events as offlineEvents,
-  downloadsChanged,
-  changes,
-  library,
-  exportOffline,
-} from './services/offline.js';
+  useDownloads,
+  DownloadRows,
+  ClearDownloads,
+  formatBytes,
+  PanelMenu,
+} from './PwaPanels.jsx';
+import { useTaskReports } from './windowMemory.js';
 import { useTheme } from './services/theme.js';
 import { notifyScanError } from './services/notify.js';
 import { ToolbarScan } from './components/home/NotificationsMode.jsx';
-import { dbConnection, initDatabase } from './db/connection.js';
+import { initDatabase } from './db/connection.js';
 import { getActiveAccounts } from './services/api/System.js';
 import { getImageMemory } from './services/imageMemory.js';
 import { address, boardPath } from './boardLinks.js';
@@ -165,9 +166,6 @@ function bindRefresh(refresh) {
   return () => window.removeEventListener('keydown', keydown, true);
 }
 
-/** Download history rows.
- * @typedef {{path:string,saved:number,bytes:number,item?:import('./services/offline.js').Entry}} Download - Public board URL, completion time in milliseconds, file length and current OPFS copy if retained.
- */
 /** Mount the session once, before starting any frame requests.
  * @param {{first:boolean}} props - Whether this is the first open PWA window.
  */
@@ -229,12 +227,15 @@ function TabStrip({ first }) {
   useLayoutEffect(() => setDraft(null), [active]);
   const [reload, setReload] = useState(() => getImageMemory().reloadTabs);
   const [downloadPulse, setDownloadPulse] = useState(0);
-  const [downloadError, setDownloadError] = useState(false);
-  const [downloads, setDownloads] = useState(
-    /** History snapshot. @type {Download[]} - Newest saves first. */ ([]),
-  );
   const ready = useRef(
     /** Shared initialization. @type {Promise<void>|null} - Shell database readiness. */ (null),
+  );
+  const downloadHistory = useDownloads(panel === 'downloads', ready);
+  const { downloads } = downloadHistory;
+  const [menu, setMenu] = useState(
+    /** Active context menu. @type {import('react').MouseEvent<HTMLButtonElement>|null} - Original pointer and toolbar target. */ (
+      null
+    ),
   );
   const frames = useRef(
     /** Mounted tab channels. @type {TabChannels} - Connection per session ID. */ (new Map()),
@@ -503,43 +504,6 @@ function TabStrip({ first }) {
   const displayedAddress = current.forbidden
     ? current.rejectedAddress
     : current.submittedAddress || current.address;
-  useEffect(() => {
-    if (panel !== 'downloads') {
-      setDownloads((previous) => (previous.length ? [] : previous));
-      return;
-    }
-    let revision = 0;
-    setDownloadError(false);
-    const refresh = async () => {
-      const current = ++revision;
-      try {
-        await ready.current;
-        const [records, index] = await Promise.all([
-          dbConnection.select({ from: 'Downloads', order: { by: 'saved', type: 'desc' } }),
-          library().catch(() => null),
-        ]);
-        if (current !== revision) return;
-        const copies = new Map(index?.items.map((item) => [item.key, item]));
-        setDownloads(records.map((row) => ({ ...row, item: copies.get(row.path) })));
-      } catch {
-        if (current === revision) setDownloadError(true);
-      }
-    };
-    /** File removal leaves the historical record but disables its export button.
-     * @param {MessageEvent} event - Library or history update from an app frame.
-     */
-    const changed = (event) => {
-      if (event.data !== 'downloads') void refresh();
-    };
-    changes?.addEventListener('message', changed);
-    offlineEvents.addEventListener('downloads', refresh);
-    void refresh();
-    return () => {
-      revision++;
-      changes?.removeEventListener('message', changed);
-      offlineEvents.removeEventListener('downloads', refresh);
-    };
-  }, [panel]);
   async function toggleScan() {
     if (scan) {
       setScan(null);
@@ -681,6 +645,7 @@ function TabStrip({ first }) {
     0,
   );
   const memory = useWindowMemory(frameBytes, tasks);
+  useTaskReports(panes);
   const total = tasks
     ? memory.local + memory.other
     : downloads.reduce((sum, row) => sum + row.bytes, 0);
@@ -855,6 +820,11 @@ function TabStrip({ first }) {
               title={t('tasks')}
               aria-label={t('tasks')}
               aria-haspopup="dialog"
+              data-panel="tasks"
+              onContextMenu={(e) => {
+                e.preventDefault();
+                setMenu(e);
+              }}
               onClick={() => show('tasks')}
             >
               <i className="fa-solid fa-microchip" />
@@ -865,6 +835,11 @@ function TabStrip({ first }) {
               title={t('downloads')}
               aria-label={t('downloads')}
               aria-haspopup="dialog"
+              data-panel="downloads"
+              onContextMenu={(e) => {
+                e.preventDefault();
+                setMenu(e);
+              }}
               onClick={() => show('downloads')}
             >
               <i className="fa-solid fa-download" />
@@ -896,6 +871,7 @@ function TabStrip({ first }) {
               />
             </button>
           </form>
+          {menu && <PanelMenu event={menu} close={() => setMenu(null)} />}
           <div
             ref={modal}
             className="modal fade pwa-modal"
@@ -986,67 +962,21 @@ function TabStrip({ first }) {
                         <span className="panel-size">{formatBytes(memory.other)}</span>
                       </div>
                     )}
-                    {panel === 'downloads' && downloadError && (
-                      <div className="alert alert-danger m-2" role="alert">
-                        {t('offlineError')}
-                      </div>
-                    )}
-                    {panel === 'downloads' &&
-                      downloads.map((row, index) => (
-                        <div key={index} className="panel-row download-row">
-                          <i className="fa-regular fa-file-image" />
-                          <span className="panel-details">
-                            <strong className="text-truncate" title={row.path} dir="auto">
-                              {row.path.replace(/^https?:\/\//, '')}
-                            </strong>
-                            <small>{new Date(row.saved).toLocaleString()}</small>
-                          </span>
-                          <span className="panel-size">{formatBytes(row.bytes)}</span>
-                          <div className="d-flex">
-                            <button
-                              type="button"
-                              disabled={!row.item}
-                              title={row.item ? t('download') : t('imageLinkMissing')}
-                              aria-label={t('download') + ' ' + row.path}
-                              onClick={async () => {
-                                if (!row.item) return;
-                                setDownloadError(false);
-                                try {
-                                  await exportOffline(row.item);
-                                } catch {
-                                  setDownloadError(true);
-                                }
-                              }}
-                            >
-                              <i className="fa-solid fa-download" aria-hidden="true" />
-                            </button>
-                            <button
-                              type="button"
-                              title={t('offlineTitle')}
-                              aria-label={t('offlineTitle') + ' ' + row.path}
-                              onClick={() => {
-                                const path = '/settings?' + new URLSearchParams({ opfs: row.path });
-                                setDraft(null);
-                                setTabs((list) =>
-                                  list.map((tab) =>
-                                    tab.id === active
-                                      ? submitRoute(tab, path, new URL(path, location.origin).href)
-                                      : tab,
-                                  ),
-                                );
-                                hide();
-                              }}
-                            >
-                              <i className="fa-solid fa-folder-open" aria-hidden="true" />
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-                    {panel === 'downloads' && !downloads.length && (
-                      <div className="panel-empty">
-                        <i className="fa-solid fa-inbox" />
-                        {t('noDownloads')}
-                      </div>
+                    {panel === 'downloads' && (
+                      <DownloadRows
+                        history={downloadHistory}
+                        openLibrary={(path) => {
+                          setDraft(null);
+                          setTabs((list) =>
+                            list.map((tab) =>
+                              tab.id === active
+                                ? submitRoute(tab, path, new URL(path, location.origin).href)
+                                : tab,
+                            ),
+                          );
+                          hide();
+                        }}
+                      />
                     )}
                   </div>
                   <footer className="modal-footer">
@@ -1068,19 +998,7 @@ function TabStrip({ first }) {
                           )}
                           {formatBytes(total)}
                         </strong>
-                        {!tasks && (
-                          <button
-                            className="clear-history"
-                            disabled={!downloads.length}
-                            onClick={async () => {
-                              await dbConnection.clear('Downloads');
-                              downloadsChanged();
-                            }}
-                          >
-                            <i className="fa-solid fa-trash-can me-2" />
-                            {t('clearHistory')}
-                          </button>
-                        )}
+                        {!tasks && <ClearDownloads disabled={!downloads.length} />}
                       </>
                     )}
                   </footer>
@@ -1173,19 +1091,6 @@ function TabFrame({ item, frames }) {
       className="w-100 h-100 border-0"
       allow="fullscreen; autoplay"
     />
-  );
-}
-
-/** Format cached or downloaded data for the PWA panels.
- * @param {number} bytes - Size in bytes.
- * @returns {string} Localized value with its binary unit.
- */
-function formatBytes(bytes) {
-  const unit = bytes >= 1048576 ? 2 : bytes >= 1024 ? 1 : 0;
-  return (
-    (bytes / 1024 ** unit).toLocaleString(undefined, { maximumFractionDigits: 2 }) +
-    ' ' +
-    ['B', 'KiB', 'MiB'][unit]
   );
 }
 

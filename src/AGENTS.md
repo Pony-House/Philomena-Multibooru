@@ -9,3 +9,5 @@
 - [dialogs.js](dialogs.js) supplies localized Bootstrap alerts and confirmations. Keep native `window.confirm` and `window.prompt` intact. [Recovery labels](locales/recovery.js) must remain available without downloading a catalog. Test by blocking the English chunk during startup.
 - [tools/utils.js](tools/utils.js) handles image and profile links, embed metadata and queued tasks. [Console.mjs](Console.mjs) provides logging. Keep credentials out of diagnostics.
 - Match nearby ES modules, JSX and JSDoc. Use [env.d.ts](env.d.ts) for browser globals. Run `yarn typecheck` from the repository root to check both TypeScript configurations.
+
+- [PwaPanels.jsx](PwaPanels.jsx) shares download history and actions across the modal and [popup.html](../popup.html). Keep the popup entry in Vite and the offline shell. [main.jsx](main.jsx) bypasses session restoration and routing for this document. Test both toolbar context menus, reload the popups and close the opener. [windowMemory.js](windowMemory.js) excludes monitors from totals and sends loaded tab titles and byte counts on task surveys only.

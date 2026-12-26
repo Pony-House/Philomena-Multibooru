@@ -17,6 +17,7 @@ import './index.scss';
 import ServiceWorkerSync from './components/utils/ReactRouter.jsx';
 import App from './App.jsx';
 import PwaTabs from './PwaTabs.jsx';
+import { PanelPopup } from './PwaPanels.jsx';
 
 BootstrapDialogs.Modal = Modal;
 window.alert = (msg) => alert(msg);
@@ -43,10 +44,17 @@ initializeLanguage().then(
   () =>
     createRoot(root).render(
       <StrictMode>
-        <ServiceWorkerSync />
-        <PwaTabs>
-          <App />
-        </PwaTabs>
+        {location.pathname === '/popup.html' ? (
+          <PanelPopup />
+        ) : (
+          <>
+            {' '}
+            <ServiceWorkerSync />
+            <PwaTabs>
+              <App />
+            </PwaTabs>
+          </>
+        )}
       </StrictMode>,
     ),
   () => {
