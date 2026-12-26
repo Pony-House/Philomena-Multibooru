@@ -64,6 +64,7 @@ export function boardPath(text, boards, toolbar = false) {
     }
     if (!boards.some((board) => new URL(board).origin === url.origin)) return null;
     if (!path) return '/';
+    if (/^\/\d+$/.test(path)) return '/' + url.hostname + '/images' + path;
     if (/^\/images\/\d+$|^\/profiles\/[\w.%+-]+$/.test(path)) return '/' + url.hostname + path;
     if (['/search', '/images'].includes(path)) return searchPath(url.searchParams, false);
   } catch {}
