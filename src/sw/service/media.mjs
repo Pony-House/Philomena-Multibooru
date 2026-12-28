@@ -16,6 +16,8 @@ async function store({ src, blob, count, size }) {
     await caches.delete(name);
     return;
   }
+  // The database worker can evict the cache between writes to recover quota.
+  if (sizes && !(await caches.has(name))) sizes = undefined;
   const cache = await caches.open(name);
   if (!sizes) {
     const keys = await cache.keys();

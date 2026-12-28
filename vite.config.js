@@ -59,17 +59,15 @@ for (const code of languages) {
 }
 
 export default defineConfig({
-  // tiny-essentials 1.30.15 ships the format but omits its package export.
   resolve: {
     alias: {
-      'tiny-essentials/libs/html/loader/formats/TinyImageLoader': fileURLToPath(
-        new URL(
-          './formats/TinyImageLoader.mjs',
-          import.meta.resolve('tiny-essentials/libs/html/loader/TinyMediaLoader'),
-        ),
+      // JsStore 4 ships the worker beside its main entry without a separate package export.
+      'jsstore-worker': fileURLToPath(
+        new URL('./jsstore.worker.commonjs2.js', import.meta.resolve('jsstore')),
       ),
     },
   },
+  optimizeDeps: { include: ['jsstore-worker'] },
   server: {
     port: 5174,
   },

@@ -1,5 +1,6 @@
 import { imageKey } from '../services/api/pagination.js';
 import { Connection } from 'jsstore';
+import DatabaseWorker from './jsstore.worker.js?worker';
 import { importantTasks } from '../tools/utils.js';
 
 /**
@@ -40,19 +41,8 @@ let dbConnStatus = 0;
  */
 export const getDbConnStatus = () => dbConnStatus;
 
-/**
- * Initialize JsStore worker
- * @returns {Worker} - Worker running the bundled JsStore script.
- */
-const getWorkerPath = () => {
-  // Standard path for JsStore worker in Vite/Webpack
-  return new Worker(new URL('jsstore/dist/jsstore.worker.js', import.meta.url));
-};
-
-/**
- * The database connection instance.
- */
-export const dbConnection = new Connection(getWorkerPath());
+/** Shared JsStore connection backed by Vite's bundled worker. */
+export const dbConnection = new Connection(new DatabaseWorker());
 
 /**
  * Opens the application database.

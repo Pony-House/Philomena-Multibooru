@@ -2,6 +2,10 @@
   "compilerOptions": {
     "strict": true,
     "paths": {
+      "jsstore-worker": ["./node_modules/jsstore/dist/ts/worker/index.d.ts"],
+      "@/common": ["./node_modules/jsstore/dist/ts/common/index.d.ts"],
+      "@worker/model": ["./node_modules/jsstore/dist/ts/worker/model/index.d.ts"],
+      "@worker/utils": ["./node_modules/jsstore/dist/ts/worker/utils/index.d.ts"],
       "tiny-essentials/libs/html/loader/formats/TinyImageLoader": [
         "./node_modules/tiny-essentials/dist/v1/libs/html/loader/formats/TinyImageLoader.d.mts"
       ]

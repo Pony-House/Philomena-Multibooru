@@ -7,3 +7,5 @@
 - Leave cross-origin requests and development manifests to the browser in `fetchRequested`. Verify versioned localized manifests with a controlling worker in development and production.
 - Register lifecycle and message handlers with TinyServiceWorkerEngine before initialization. Keep the install event's waitUntil for precache failures. Use `swManager.emitMessage` for one-way messages and pair `emitApi` with `onApi` for responses, including media reads and PWA detection. Pass message payloads in `data` and test mixed-version language messages.
 - Worker code uses [its own TypeScript configuration](service/tsconfig.json) with WebWorker libraries. Run `yarn typecheck` and inspect the production worker built by [Vite](../../vite.config.js). Keep browser DOM operations on the page side.
+
+The [database worker](../db/jsstore.worker.js) can delete philomena-media directly to recover storage quota. Keep the cache name in sync and rebuild the FIFO index after eviction.
