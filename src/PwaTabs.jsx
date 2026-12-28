@@ -367,7 +367,7 @@ function TabStrip({ first }) {
   /** Mount an additional destination.
    * @param {string} [path] - Local destination, defaulting to Home.
    * @param {string} [publicUrl] - Board address to display while the frame loads.
-   * @param {boolean} [activate] - Override background opening when replacing the last tab or creating a split.
+   * @param {boolean} [activate] - Select the new tab immediately. Defaults to the inverse of the background preference.
    */
   function add(
     path = '/',
@@ -379,6 +379,10 @@ function TabStrip({ first }) {
     insertTabs([[id]]);
     if (activate) select(id);
     hide();
+  }
+  /** Always select Home when the user presses a New Tab button. */
+  function openNewTab() {
+    add('/', undefined, true);
   }
   useEffect(() => {
     ready.current ??= initDatabase();
@@ -659,7 +663,7 @@ function TabStrip({ first }) {
               className="btn btn-sm"
               title={t('newTab')}
               aria-label={t('newTab')}
-              onClick={() => add()}
+              onClick={openNewTab}
             >
               <i className="fa-solid fa-plus" />
             </button>
@@ -670,7 +674,7 @@ function TabStrip({ first }) {
               className="btn btn-sm"
               title={t('newTab')}
               aria-label={t('newTab')}
-              onClick={() => add()}
+              onClick={openNewTab}
             >
               <i className="fa-solid fa-plus" />
             </button>
@@ -966,7 +970,7 @@ function TabStrip({ first }) {
                   </div>
                   <footer className="modal-footer">
                     {overview ? (
-                      <button className="btn btn-sm" onClick={() => add()}>
+                      <button className="btn btn-sm" onClick={openNewTab}>
                         <i className="fa-solid fa-plus me-2" />
                         {t('newTab')}
                       </button>
