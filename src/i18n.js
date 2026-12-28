@@ -59,7 +59,7 @@ function readPreference() {
  * @param {string} preference - A supported tag or auto.
  * @returns {string} Language to load.
  */
-function resolveLanguage(preference) {
+export function resolveLanguage(preference) {
   return preference === 'auto'
     ? detectLanguage(navigator.languages?.length ? navigator.languages : [navigator.language])
     : preference;

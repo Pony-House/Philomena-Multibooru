@@ -1,5 +1,5 @@
 import { useAppOnlyMenu, setAppOnlyMenu } from '../../pwaPreferences.js';
-import { useLanguage, languages, languageOptions } from '../../i18n.js';
+import { useLanguage, languages, languageOptions, resolveLanguage } from '../../i18n.js';
 import {
   getImageMemory,
   saveImageMemory,
@@ -346,7 +346,7 @@ export const AppSettings = ({
               onChange={(event) => setLanguage(event.target.value)}
             >
               <option value="auto">
-                {t('automatic')} — {languageOptions[locale].label}
+                {t('automatic')} — {languageOptions[resolveLanguage('auto')].label}
               </option>
               {languages.map((code) => (
                 <option key={code} value={code} lang={code}>
