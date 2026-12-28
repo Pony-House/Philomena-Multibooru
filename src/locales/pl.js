@@ -437,6 +437,9 @@ export default {
   missingDescription: 'Brak opisu',
   userFilters: 'Filtry użytkownika',
   anonymousSession: 'Sesja anonimowa',
+  hiddenTags: 'Wykluczone tagi',
+  anonymousTagsHelp:
+    'Oddziel tagi przecinkami. Listy są zapisywane lokalnie i wysyłane do tego serwisu podczas wyszukiwania.',
   customFiltersHelp: 'Dodaj klucz API, aby przeglądać i wybierać własne filtry.',
   noFilters: 'Brak własnych filtrów.',
   privacy: 'Prywatność i bezpieczeństwo przede wszystkim',

@@ -73,6 +73,7 @@ try {
           'app_visibleBoorus',
           'app_imageMemory',
           'app_booruFilters',
+          'app_anonymousTags',
           'app_tabSession',
           'app_lastImageMenuAction',
           'app_lastProfileMenuAction',

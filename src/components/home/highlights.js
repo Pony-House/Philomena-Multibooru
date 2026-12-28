@@ -1,3 +1,4 @@
+import { anonymousTags } from '../../services/api/anonymousTags.js';
 import { storage } from '../../storage.js';
 import { shuffleArray } from 'tiny-essentials/basics/array';
 import { parseQueryResults } from '../../queries/globalTags.js';
@@ -23,7 +24,14 @@ export async function loadHighlights(account, boards, signal, display, report) {
   const identity = () => {
     const filters = readBooruFilters();
     return JSON.stringify(
-      boards.map(({ booruUrl, id }) => [booruUrl, id, filters[booruUrl] ?? null]).sort(),
+      boards
+        .map(({ booruUrl, id, apiKey }) => [
+          booruUrl,
+          id,
+          filters[booruUrl] ?? null,
+          anonymousTags(booruUrl, apiKey),
+        ])
+        .sort(),
     );
   };
   const scope = identity();

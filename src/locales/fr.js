@@ -438,6 +438,9 @@ export default {
   missingDescription: 'Aucune description',
   userFilters: 'Filtres utilisateur',
   anonymousSession: 'Session anonyme',
+  hiddenTags: 'Tags exclus',
+  anonymousTagsHelp:
+    'Séparez les tags par des virgules. Les listes sont enregistrées localement et envoyées à ce site lors des recherches.',
   customFiltersHelp: 'Ajoutez une clé API pour voir et choisir vos filtres.',
   noFilters: 'Aucun filtre personnalisé.',
   privacy: 'Priorité à la confidentialité et à la sécurité',

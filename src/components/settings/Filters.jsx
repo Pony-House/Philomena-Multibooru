@@ -1,3 +1,4 @@
+import { readAnonymousTags, saveAnonymousTags } from '../../services/api/anonymousTags.js';
 import { t } from '../../i18n.js';
 import { useEffect, useState } from 'react';
 import { alert } from '../../dialogs.js';
@@ -204,7 +205,11 @@ export const Filters = ({ loadAccounts, accounts, activeTab }) => {
     /** Persisted choices. @type {Record<string, number>} - Saved filter IDs by board. */ ({}),
   );
 
-  // --- Filters State ---
+  const [savedTags, setSavedTags] = useState(readAnonymousTags);
+  const [drafts, setDrafts] = useState(
+    /** Edited anonymous boards. @type {ReturnType<typeof readAnonymousTags>} - Unsaved lists by URL. */ ({}),
+  );
+
   const [selectedFilterAccount, setSelectedFilterAccount] = useState(
     /**
      * Current board.
@@ -233,6 +238,8 @@ export const Filters = ({ loadAccounts, accounts, activeTab }) => {
     }
   }, [activeTab, accounts, selectedFilterAccount]);
 
+  const url = selectedFilterAccount?.booruUrl ?? '';
+  const lists = drafts[url] ?? savedTags[url] ?? { hidden: '', watched: '' };
   const system = useFilterPages(selectedFilterAccount, false);
   const user = useFilterPages(selectedFilterAccount, true);
   const systemFilters = system.filters;
@@ -259,7 +266,10 @@ export const Filters = ({ loadAccounts, accounts, activeTab }) => {
    */
   const handleSaveFilters = async () => {
     try {
+      if (Object.keys(drafts).length) saveAnonymousTags(drafts);
       await saveBooruFilters(pendingFilters);
+      setSavedTags(readAnonymousTags());
+      setDrafts({});
       setSavedFilters(pendingFilters);
       await alert(t('filtersSaved'));
     } catch (err) {
@@ -272,7 +282,9 @@ export const Filters = ({ loadAccounts, accounts, activeTab }) => {
    * Dirty state.
    * @type {boolean} - Whether draft choices differ from saved filters.
    */
-  const hasUnsavedChanges = JSON.stringify(pendingFilters) !== JSON.stringify(savedFilters);
+  const hasUnsavedChanges =
+    Object.keys(drafts).length > 0 ||
+    JSON.stringify(pendingFilters) !== JSON.stringify(savedFilters);
 
   return (
     <div className="fade-in">
@@ -469,12 +481,37 @@ export const Filters = ({ loadAccounts, accounts, activeTab }) => {
                     style={{ borderColor: 'var(--app-border)' }}
                   >
                     {!selectedFilterAccount.apiKey || selectedFilterAccount.apiKey.trim() === '' ? (
-                      <div
-                        className="list-group-item text-muted text-center py-4"
-                        style={{ backgroundColor: 'var(--app-bg)' }}
-                      >
-                        <strong className="d-block mb-1">{t('anonymousSession')}</strong>
-                        <small>{t('customFiltersHelp')}</small>
+                      <div className="list-group-item">
+                        <strong>{t('anonymousSession')}</strong>
+                        <p className="small text-muted">{t('anonymousTagsHelp')}</p>
+                        {
+                          /** Editable lists. @type {const} - Keys for the two tag fields. */ ([
+                            'hidden',
+                            'watched',
+                          ]).map((field) => (
+                            <label key={field} className="form-label w-100">
+                              {t(field === 'hidden' ? 'hiddenTags' : 'watchList')}
+                              <textarea
+                                rows={3}
+                                className="form-control"
+                                dir="auto"
+                                value={lists[field]}
+                                onChange={(event) => {
+                                  const next = { ...lists, [field]: event.target.value };
+                                  const original = savedTags[url];
+                                  const updated = { ...drafts };
+                                  if (
+                                    next.hidden === (original?.hidden ?? '') &&
+                                    next.watched === (original?.watched ?? '')
+                                  )
+                                    delete updated[url];
+                                  else updated[url] = next;
+                                  setDrafts(updated);
+                                }}
+                              />
+                            </label>
+                          ))
+                        }
                       </div>
                     ) : userFilters.length === 0 && user.failed ? null : userFilters.length === 0 &&
                       user.loading ? (

@@ -419,6 +419,8 @@ export default {
   missingDescription: '无描述',
   userFilters: '用户过滤器',
   anonymousSession: '匿名会话',
+  hiddenTags: '排除的标签',
+  anonymousTagsHelp: '用英文逗号分隔标签。列表保存在本地，搜索时会发送到此站点。',
   customFiltersHelp: '添加 API 密钥以查看并选择自定义过滤器。',
   noFilters: '未找到自定义过滤器。',
   privacy: '隐私与安全优先',

@@ -1,3 +1,4 @@
+import { anonymousQuery, anonymousTags } from './anonymousTags.js';
 import {
   boardProgress,
   boardRanges,
@@ -223,7 +224,7 @@ export const fetchComments = async (
  * @param {string} [sf] - Sort field (e.g., 'created_at').
  * @param {number|null} [limit=null] - Content limit.
  * @param {AbortSignal} [signal] - Optional cancellation signal for the search request.
- * @param {number|null} [selectedFilter] - Already resolved filter for a batch of requests.
+ * @param {number|null} [selectedFilter] - Batch filter supplied with an already expanded query.
  * @returns {Promise<{ total: number; interactions: any[]; images: any[]; per_page?:number; filterId:number|null }>} Response with the filter used for this request.
  */
 export const searchImagesApi = async (
@@ -238,11 +239,16 @@ export const searchImagesApi = async (
   signal = undefined,
   selectedFilter = undefined,
 ) => {
+  const q =
+    selectedFilter !== undefined || apiKey?.trim()
+      ? query
+      : anonymousQuery(query, anonymousTags(booruUrl, apiKey));
+  if (q === null) return { total: 0, images: [], interactions: [], filterId: null };
   /**
    * Request parameters.
    * @type {Record<string, any>} - Search expression and optional API controls.
    */
-  const data = { q: query };
+  const data = { q };
 
   if (typeof page === 'number') data.page = page;
   if (typeof perPage === 'number') data.per_page = perPage;
@@ -483,7 +489,7 @@ async function cachedPage(id, count) {
  * @param {ReturnType<typeof visibleBoundary>|ReturnType<typeof visibleBoundary>[]} [boundary] - Visible edge or both neighbors of a missing batch.
  * @param {boolean} [restore] - Restore an existing history entry independently of the previous view.
  * @param {RedirectChecks} [checks] - Size probes from this operation only.
- * @param {Map<string,number|null>} [usedFilters] - Actual filter resolved for each origin, including defaults.
+ * @param {Map<string,string>} [usedFilters] - Actual filter resolved for each origin, including defaults.
  * @returns {Promise<{total: number, size:number, images:ImageResult[], failure?: GalleryFailure}>} Gallery sync result.
  */
 const syncGalleryPage = async (
@@ -511,7 +517,14 @@ const syncGalleryPage = async (
   try {
     const filter = await getBooruFilterId(booruUrl);
     signal?.throwIfAborted();
-    usedFilters?.set(booruUrl, filter);
+    const lists = anonymousTags(booruUrl, apiKey);
+    usedFilters?.set(booruUrl, JSON.stringify([filter, lists]));
+    const effective = apiKey?.trim() ? query : anonymousQuery(query, lists);
+    if (effective === null) {
+      session.delete(booruUrl);
+      return { total: 0, images: [], size: perPage };
+    }
+    query = effective;
     const identity = JSON.stringify([booruUrl, accountId, filter, query, sf, sd, perPage]);
     const id = JSON.stringify([identity, page]);
     if (session.get(booruUrl)?.identity !== identity) session.delete(booruUrl);
@@ -892,7 +905,7 @@ const syncGalleryPage = async (
  * @param {Account} [config.account] - Specific account to sync.
  * @param {string} [config.sd='desc'] - Sort direction.
  * @param {string} [config.sf='created_at'] - Sort field.
- * @returns {Promise<{ usedFilters:Map<string,number|null>; images:ImageResult[]; ranges:ReturnType<typeof boardRanges>; offset:number; totalPages:number; totalCount: number; failedBoards: GalleryFailure[]; }>} Batch and resolved filters for a final check after waiting for other panels.
+ * @returns {Promise<{ usedFilters:Map<string,string>; images:ImageResult[]; ranges:ReturnType<typeof boardRanges>; offset:number; totalPages:number; totalCount: number; failedBoards: GalleryFailure[]; }>} Batch and resolved filters for a final check after waiting for other panels.
  */
 export const syncUserGalleryPages = async ({
   query = '*',
@@ -944,8 +957,10 @@ export const syncUserGalleryPages = async ({
   // One selective retry prevents a changing preference from causing an unbounded loop.
   for (let attempt = 0; attempt < 2; attempt++) {
     const filters = readBooruFilters();
-    const changed = accounts.flatMap(({ booruUrl }, i) =>
-      usedFilters.has(booruUrl) && usedFilters.get(booruUrl) !== (filters[booruUrl] ?? null)
+    const changed = accounts.flatMap(({ booruUrl, apiKey }, i) =>
+      usedFilters.has(booruUrl) &&
+      usedFilters.get(booruUrl) !==
+        JSON.stringify([filters[booruUrl] ?? null, anonymousTags(booruUrl, apiKey)])
         ? [i]
         : [],
     );

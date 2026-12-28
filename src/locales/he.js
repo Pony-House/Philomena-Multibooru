@@ -423,6 +423,8 @@ export default {
   missingDescription: 'ללא תיאור',
   userFilters: 'מסנני משתמש',
   anonymousSession: 'חיבור אנונימי',
+  hiddenTags: 'תגיות מוחרגות',
+  anonymousTagsHelp: 'יש להפריד תגיות בפסיקים. הרשימות נשמרות מקומית ונשלחות לאתר זה בחיפוש.',
   customFiltersHelp: 'יש להוסיף מפתח API כדי לצפות במסננים האישיים ולבחור בהם.',
   noFilters: 'לא נמצאו מסננים אישיים.',
   privacy: 'פרטיות ואבטחה מעל הכול',

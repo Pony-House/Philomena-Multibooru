@@ -1,3 +1,4 @@
+import { anonymousTags } from './services/api/anonymousTags.js';
 import { storage } from './storage.js';
 import {
   adjacentAction,
@@ -216,8 +217,9 @@ const App = () => {
       new Map()
     ),
   );
+  const anonymousBoards = useRef(new Set());
   const boardFilters = useRef(
-    /** Last filter per active board. @type {Map<string,number|null>} - Null means no saved filter. */ (
+    /** Last filter per active board. @type {Map<string,string>} - Saved filter and applicable tag lists. */ (
       new Map()
     ),
   );
@@ -372,10 +374,19 @@ const App = () => {
   const returnToEmptyGallery = useRef(false);
   /** Synchronize visible rows, navigation and pending controls with the active filters.
    * @param {string[]} boards - Active remote origins for this search.
-   * @returns {{filters:Record<string,number>,changed:Set<string>}} - Saved choices and invalidated origins.
+   * @returns {{filters:Record<string,string>,changed:Set<string>}} - Saved choices and invalidated origins.
    */
   const checkFilters = (boards) => {
-    const filters = readBooruFilters();
+    const ids = readBooruFilters();
+    const filters = Object.fromEntries(
+      boards.map((url) => [
+        url,
+        JSON.stringify([
+          ids[url] ?? null,
+          anonymousBoards.current.has(url) ? anonymousTags(url, '') : undefined,
+        ]),
+      ]),
+    );
     const changed = new Set(
       /** Changed origins. @type {string[]} - Empty until a prior choice differs. */ ([]),
     );
@@ -1309,6 +1320,9 @@ const App = () => {
         try {
           const accounts = await getActiveAccounts();
           if (signal.aborted) return;
+          anonymousBoards.current = new Set(
+            accounts.filter((a) => !a.apiKey?.trim()).map((a) => a.booruUrl),
+          );
           setMediaBoards(accounts.map((account) => account.booruUrl));
           setConnectedAccounts(accounts);
 
@@ -1883,7 +1897,12 @@ const App = () => {
      * @param {StorageEvent} event - Local preference update or storage clear.
      */
     const onStorage = (event) => {
-      if (storage.isLocal(event) && (event.key === 'app_booruFilters' || event.key === null))
+      if (
+        storage.isLocal(event) &&
+        (event.key === 'app_anonymousTags' ||
+          event.key === 'app_booruFilters' ||
+          event.key === null)
+      )
         invalidateViewer();
     };
     window.addEventListener('storage', onStorage);

@@ -425,6 +425,9 @@ export default {
   missingDescription: 'بلا وصف',
   userFilters: 'مرشحات المستخدم',
   anonymousSession: 'جلسة مجهولة',
+  hiddenTags: 'الوسوم المستبعدة',
+  anonymousTagsHelp:
+    'افصل الوسوم بفاصلة إنجليزية. تُحفظ القوائم محليًا وتُرسل إلى هذا الموقع عند البحث.',
   customFiltersHelp: 'أضف مفتاح API لعرض مرشحاتك المخصصة واختيارها.',
   noFilters: 'لا توجد مرشحات مخصصة.',
   privacy: 'الخصوصية والأمان أولًا',

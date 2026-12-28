@@ -433,6 +433,9 @@ export default {
   missingDescription: 'Sin descripción',
   userFilters: 'Filtros de usuario',
   anonymousSession: 'Sesión anónima',
+  hiddenTags: 'Etiquetas excluidas',
+  anonymousTagsHelp:
+    'Separa las etiquetas con comas. Las listas se guardan localmente y se envían a este sitio en las búsquedas.',
   customFiltersHelp: 'Añade una clave de API para ver y elegir tus filtros.',
   noFilters: 'Sin filtros personalizados.',
   privacy: 'Privacidad y seguridad ante todo',

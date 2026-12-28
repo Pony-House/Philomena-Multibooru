@@ -2052,3 +2052,52 @@ test('Home shares concurrent loads and relays expiry and thumbnail recovery to a
   await peer.waitForSelector(featured(80), { state: 'attached' });
   assert.deepEqual([featuredRequests, trendingRequests], [3, 3]);
 });
+
+test('anonymous tag lists persist and only expand on their own board', async (t) => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+  t.after(() => browser.close());
+  const p = await browser.newPage({ locale: 'en-US' });
+  p.setDefaultTimeout(8000);
+  const requests = [];
+  await p.route('https://*.invalid/**', (route) => {
+    const u = new URL(route.request().url());
+    if (u.pathname.includes('filters/')) return route.fulfill({ json: { total: 0, filters: [] } });
+    if (u.pathname.includes('search/images')) requests.push([u.hostname, u.searchParams.get('q')]);
+    return route.fulfill({ json: { total: 0, images: [], interactions: [] } });
+  });
+  await setupBoards(p, ['https://a.invalid', 'https://b.invalid', 'https://c.invalid']);
+  async function open() {
+    await p.goto(base + '/settings');
+    await p.getByText('Filters', { exact: true }).first().click();
+    await p
+      .locator('button.list-group-item:visible')
+      .filter({ hasText: 'a.invalid' })
+      .first()
+      .click();
+    assert.equal(await p.locator('textarea:visible').count(), 0);
+    await p
+      .locator('button.list-group-item:visible')
+      .filter({ hasText: 'b.invalid' })
+      .first()
+      .click();
+  }
+  await open();
+  const hidden = p.getByLabel('Excluded tags');
+  await hidden.fill('rain, fog');
+  await p.getByLabel('Watched List').fill('blue sky, sun');
+  await p.getByText('Save Changes', { exact: true }).click();
+  await p.waitForFunction(() => !!localStorage.app_anonymousTags);
+  await open();
+  assert.equal(await hidden.inputValue(), 'rain, fog');
+  requests.length = 0;
+  await p.goto(base + '/search?q=my%3Awatched');
+  await p.waitForFunction(
+    () =>
+      performance.getEntriesByType('resource').filter((e) => e.name.includes('/search/images'))
+        .length >= 2,
+  );
+  assert.deepEqual(requests.sort(), [
+    ['a.invalid', 'my:watched'],
+    ['b.invalid', '(blue sky OR sun), -rain, -fog'],
+  ]);
+});

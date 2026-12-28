@@ -440,6 +440,9 @@ export default {
   missingDescription: 'No description',
   userFilters: 'User Filters',
   anonymousSession: 'Anonymous Session',
+  hiddenTags: 'Excluded tags',
+  anonymousTagsHelp:
+    'Separate tags with commas. Lists are saved locally and sent to this board in searches.',
   customFiltersHelp: 'Add an API Key to view and select your custom filters.',
   noFilters: 'No custom filters found.',
   privacy: 'Privacy & Security First',

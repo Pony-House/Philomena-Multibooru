@@ -432,6 +432,9 @@ export default {
   missingDescription: 'Açıklama yok',
   userFilters: 'Kullanıcı filtreleri',
   anonymousSession: 'Anonim oturum',
+  hiddenTags: 'Hariç tutulan etiketler',
+  anonymousTagsHelp:
+    'Etiketleri virgülle ayırın. Listeler yerel olarak kaydedilir ve aramalarda bu siteye gönderilir.',
   customFiltersHelp: 'Özel filtrelerinizi görmek ve seçmek için API anahtarı ekleyin.',
   noFilters: 'Özel filtre bulunamadı.',
   privacy: 'Önce gizlilik ve güvenlik',

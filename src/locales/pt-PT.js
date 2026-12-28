@@ -443,6 +443,9 @@ export default {
   missingDescription: 'Sem descrição',
   userFilters: 'Filtros do utilizador',
   anonymousSession: 'Sessão anónima',
+  hiddenTags: 'Etiquetas excluídas',
+  anonymousTagsHelp:
+    'Separe as etiquetas por vírgulas. As listas são guardadas localmente e enviadas a esta instância nas pesquisas.',
   customFiltersHelp:
     'Adicione uma chave de API para ver e selecionar os seus filtros personalizados.',
   noFilters: 'Nenhum filtro personalizado encontrado.',
