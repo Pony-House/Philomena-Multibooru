@@ -276,14 +276,14 @@ export function overlapsVisited(board, page, images) {
 
 /** Validate image identities within one board response.
  * @param {unknown[]} rows - Untrusted search results.
- * @returns {boolean} - Whether every row has a unique positive safe integer ID.
+ * @returns {boolean} - Whether every row has a unique nonnegative safe integer ID.
  */
 export function validImageIds(rows) {
   const ids = new Set();
   for (const row of rows) {
     if (!row || typeof row !== 'object' || !('id' in row)) return false;
     const { id } = row;
-    if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0 || ids.has(id)) return false;
+    if (typeof id !== 'number' || !Number.isSafeInteger(id) || id < 0 || ids.has(id)) return false;
     ids.add(id);
   }
   return true;

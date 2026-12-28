@@ -121,7 +121,7 @@ test('live board changes preserve a coherent gallery and allow recovery', async 
     seen.push([u.hostname, page]);
     sentFilters.push([u.hostname, u.searchParams.get('filter_id')]);
     if (first && page >= 3 && invalidA)
-      return route.fulfill({ json: { total, images: [image(0)], interactions: [] } });
+      return route.fulfill({ json: { total, images: [image(-1)], interactions: [] } });
     if (first && page === 3 && delayDestination)
       await new Promise((resolve) => setTimeout(resolve, 900));
     if (first && page === 3 && failOldFilter && u.searchParams.get('filter_id') === '1')
@@ -132,7 +132,7 @@ test('live board changes preserve a coherent gallery and allow recovery', async 
     if (!first && offline) return route.abort();
     if (u.hostname === 'b.invalid' && page === failedProbeB) {
       if (invalidProbeB)
-        return route.fulfill({ json: { total, images: [image(0)], interactions: [] } });
+        return route.fulfill({ json: { total, images: [image(-1)], interactions: [] } });
       if (page === 2) return route.fulfill({ status: 503, body: 'Unavailable' });
       return route.abort();
     }
@@ -149,6 +149,7 @@ test('live board changes preserve a coherent gallery and allow recovery', async 
           (first ? displacement : displacementB) || 999,
       ),
     );
+    if (first && a === 51 && page === 2 && size === 50) images[0].id = 0;
     if (first && page === 2 && corrupt) images[0].id = corrupt === 'duplicate' ? images[1].id : 1;
     return route.fulfill({
       json: {
@@ -198,6 +199,10 @@ test('live board changes preserve a coherent gallery and allow recovery', async 
       Date.now = () => real() + 121000;
     });
   const jump = (n) => nav.getByText(String(n), { exact: true }).click();
+  a = 51;
+  await p.goto(base + '/search?q=oldest&page=2');
+  await range(53, 53, 53);
+  a = 161;
   await p.goto(search);
   await range(1, 52, 163);
   seen.length = 0;

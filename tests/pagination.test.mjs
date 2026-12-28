@@ -174,13 +174,15 @@ test('only contiguous pages can be prepended to a direct jump', () => {
   );
 });
 
-test('one board must supply unique positive integer image IDs, including size probes', () => {
+test('one board must supply unique nonnegative integer image IDs, including size probes', () => {
   assert.ok(validImageIds([]));
+  assert.ok(validImageIds([{ id: 1 }, { id: 0 }]));
+  assert.equal(validImageIds([{ id: 0 }, { id: 0 }]), false);
   assert.ok(validImageIds([{ id: 1 }, { id: 2 }]));
   for (const row of [
     null,
     {},
-    ...[0, -1, 1.5, '2', Number.MAX_SAFE_INTEGER + 1, 1].map((id) => ({ id })),
+    ...[-1, 1.5, '2', Number.MAX_SAFE_INTEGER + 1, 1].map((id) => ({ id })),
   ]) {
     assert.equal(validImageIds([{ id: 1 }, row]), false);
   }
