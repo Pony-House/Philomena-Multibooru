@@ -368,21 +368,24 @@ function TabStrip({ first }) {
    * @param {string} [path] - Local destination, defaulting to Home.
    * @param {string} [publicUrl] - Board address to display while the frame loads.
    * @param {boolean} [activate] - Select the new tab immediately. Defaults to the inverse of the background preference.
+   * @param {'adjacent'|'end'} [position] - Insert beside the active tab by default or after all groups.
    */
   function add(
     path = '/',
     publicUrl = new URL(path, location.origin).href,
     activate = !backgroundTabs,
+    position = 'adjacent',
   ) {
     const id = next.current++;
     setTabs((list) => [...list, { ...tab(id, path), address: publicUrl }]);
-    insertTabs([[id]]);
+    if (position === 'end') setLayout((layout) => [...layout, [id]]);
+    else insertTabs([[id]]);
     if (activate) select(id);
     hide();
   }
-  /** Always select Home when the user presses a New Tab button. */
+  /** Append and select an ungrouped Home tab for the New Tab buttons. */
   function openNewTab() {
-    add('/', undefined, true);
+    add('/', undefined, true, 'end');
   }
   useEffect(() => {
     ready.current ??= initDatabase();
