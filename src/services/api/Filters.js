@@ -3,6 +3,41 @@ import { logger } from '../../Console.mjs';
 import { clearImageCache } from './Images.js';
 import { fetchPhilomena, throwApiError } from './Philomena.js';
 
+/** Validate a remote or stored filter identifier before using it in a search.
+ * @param {unknown} value - Untrusted filter ID.
+ * @returns {value is number} - True for positive safe integers.
+ */
+export function validFilterId(value) {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
+}
+
+/** Recover individual valid board choices even when another preference is damaged.
+ * @returns {Record<string,number>} - Valid saved IDs, empty when the record is absent or malformed.
+ */
+export function readBooruFilters() {
+  const raw = localStorage.getItem('app_booruFilters');
+  if (raw === null) return {};
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    parsed = null;
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    localStorage.removeItem('app_booruFilters');
+    return {};
+  }
+  let changed = false;
+  for (const [board, id] of Object.entries(parsed)) {
+    if (!validFilterId(id)) {
+      delete parsed[board];
+      changed = true;
+    }
+  }
+  if (changed) localStorage.setItem('app_booruFilters', JSON.stringify(parsed));
+  return parsed;
+}
+
 /**
  * Represents a content filter configuration from the Philomena API.
  * @typedef {Object} FilterItem - Tags and expressions to hide or obscure.
@@ -33,7 +68,7 @@ import { fetchPhilomena, throwApiError } from './Philomena.js';
  */
 const parseFilterList = (result) => {
   const ctx = t('apiFilters');
-  if (typeof result.total !== 'number') throwApiError(ctx, 'result.total');
+  if (!Number.isSafeInteger(result.total) || result.total < 0) throwApiError(ctx, 'result.total');
   if (!Array.isArray(result.filters)) throwApiError(ctx, 'result.filters');
 
   return {
@@ -67,7 +102,7 @@ const parseFilterList = (result) => {
         throwApiError(ctx, 'filter.spoilered_tag_ids');
       }
 
-      if (typeof filter.id !== 'number') throwApiError(ctx, 'filter.id');
+      if (!validFilterId(filter.id)) throwApiError(ctx, 'filter.id');
       if (typeof filter.name !== 'string') throwApiError(ctx, 'filter.name');
       if (typeof filter.public !== 'boolean') throwApiError(ctx, 'filter.public');
       if (typeof filter.system !== 'boolean') throwApiError(ctx, 'filter.system');
@@ -127,7 +162,7 @@ export const getBooruFilterId = async (booruUrl) => {
    * Filter preferences.
    * @type {Record<string, number>} - Stored choices indexed by board.
    */
-  const storedFilters = JSON.parse(localStorage.getItem('app_booruFilters') || '{}');
+  const storedFilters = readBooruFilters();
 
   if (storedFilters[booruUrl]) {
     return storedFilters[booruUrl];
@@ -147,8 +182,11 @@ export const getBooruFilterId = async (booruUrl) => {
        * @type {number} - ID of the first available system filter.
        */
       const defaultFilterId = result.filters[0].id;
-      storedFilters[booruUrl] = defaultFilterId;
-      localStorage.setItem('app_booruFilters', JSON.stringify(storedFilters));
+      // A concurrent board lookup or a manual selection can finish during the request.
+      const latest = readBooruFilters();
+      if (latest[booruUrl]) return latest[booruUrl];
+      latest[booruUrl] = defaultFilterId;
+      localStorage.setItem('app_booruFilters', JSON.stringify(latest));
       await clearImageCache();
       return defaultFilterId;
     }
@@ -162,9 +200,12 @@ export const getBooruFilterId = async (booruUrl) => {
 /**
  * Saves filter preferences for boorus to local storage and flushes the image cache.
  * @param {Record<string, number>} newFiltersData Map of booru URLs to filter IDs.
+ * @throws {Error} Rejects an invalid choice before writing any preferences.
  * @returns {Promise<void>} - Resolves after saving choices and refreshing the cache.
  */
 export const saveBooruFilters = async (newFiltersData) => {
+  if (!Object.values(newFiltersData).every(validFilterId))
+    throwApiError(t('apiFilters'), 'filter.id');
   localStorage.setItem('app_booruFilters', JSON.stringify(newFiltersData));
   await clearImageCache();
 };

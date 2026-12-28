@@ -1,4 +1,6 @@
 export default {
+  earlierResults: '先前的頁面中有可用結果。',
+  retainedResults: '正在顯示此伺服器先前的結果。',
   offlineTitle: '離線圖庫',
   offlineSave: '離線儲存',
   offlineAuto: '開啟時自動儲存原圖（需要永久儲存空間）',

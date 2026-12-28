@@ -1,4 +1,6 @@
 export default {
+  earlierResults: '前のページに結果があります。',
+  retainedResults: 'このサーバーの以前の結果を表示しています。',
   offlineTitle: 'オフラインライブラリ',
   offlineSave: 'オフライン保存',
   offlineAuto: '開いた原本を自動保存（永続ストレージが必要）',

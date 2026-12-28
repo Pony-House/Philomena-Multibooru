@@ -1,4 +1,6 @@
 export default {
+  earlierResults: 'Results are available on an earlier page.',
+  retainedResults: 'Showing previous results for this board.',
   offlineTitle: 'Offline library',
   offlineSave: 'Save offline',
   offlineAuto: 'Save originals automatically when opened (requires persistent storage)',

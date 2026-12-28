@@ -1,3 +1,4 @@
+import { imageKey } from '../services/api/pagination.js';
 import { Connection } from 'jsstore';
 import { importantTasks } from '../tools/utils.js';
 
@@ -208,7 +209,7 @@ export const initDatabase = async () => {
    */
   const database = {
     name: 'PhilomenaMultiBooru',
-    version: 5,
+    version: 6,
     tables: [
       {
         name: 'Downloads',
@@ -220,6 +221,24 @@ export const initDatabase = async () => {
         },
       },
       tblImages,
+      ...['BoardImages', 'BoardFavorites'].map((name) => ({
+        name,
+        columns: {
+          ...imageColumns,
+          id: { dataType: 'number', notNull: true },
+          imageKey: { primaryKey: true, dataType: 'string', notNull: true },
+          score: { dataType: 'number' },
+        },
+      })),
+      {
+        name: 'GalleryPages',
+        columns: {
+          id: { primaryKey: true, dataType: 'string' },
+          booruUrl: { dataType: 'string' },
+          keys: { dataType: 'array' },
+          updatedAt: { dataType: 'number' },
+        },
+      },
       tblLocalFaves,
       tblAccounts,
       tblQueries,
@@ -231,5 +250,21 @@ export const initDatabase = async () => {
 
   dbConnStatus = 1;
   await importantTasks.enqueue(() => dbConnection.initDb(database));
+  // A completed copy is required before retiring any legacy favorites.
+  const migrate = async () => {
+    const old = await dbConnection.select({ from: 'LocalFaves' });
+    if (old.length) {
+      await dbConnection.insert({
+        into: 'BoardFavorites',
+        values: old.map((image) => ({ ...image, imageKey: imageKey(image) })),
+        upsert: true,
+      });
+      await dbConnection.clear('LocalFaves');
+    }
+    await dbConnection.clear('Images');
+    await dbConnection.clear('Queries');
+  };
+  if (navigator.locks) await navigator.locks.request('philomena-favorites-v6', migrate);
+  else await migrate();
   dbConnStatus = 2;
 };

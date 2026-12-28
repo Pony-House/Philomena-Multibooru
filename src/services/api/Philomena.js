@@ -84,6 +84,19 @@ async function httpError(response, apiKey) {
  */
 const requestDetails = new WeakMap();
 
+/** Recognize temporary request failures without masking malformed responses or access errors.
+ * @param {unknown} error - Failure raised by a board request.
+ * @returns {boolean} - Whether a compatible, previously exhausted count may be used.
+ */
+export function isTransientBoardError(error) {
+  if (error instanceof BoardHttpError) return [408, 429, 500, 502, 503, 504].includes(error.status);
+  return (
+    error instanceof Error &&
+    requestDetails.has(error) &&
+    (error instanceof TypeError || error.name === 'TimeoutError' || error.name === 'NetworkError')
+  );
+}
+
 /** Collect the stack and nested network errors without serializing arbitrary request objects.
  * @param {unknown} error - Browser exception or nested cause.
  * @param {string} apiKey - Credential to omit from the report.

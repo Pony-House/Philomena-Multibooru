@@ -1,3 +1,27 @@
+import {
+  adjacentAction,
+  boardRanges,
+  visibleBoundary,
+  pageTransition,
+  recoveryBoundaries,
+  recoveredGap,
+  forgetBoard,
+  pruneGallery,
+  nextIncomplete,
+  previousDestination,
+  availableOrigins,
+  incompletePages,
+  recordIncomplete,
+  changedDestination,
+  orderImages,
+  continuousBoards,
+  resumedBoardPage,
+  imageKey,
+  parsePage,
+  pageBounds,
+  pageSession,
+} from './services/api/pagination.js';
+import { readBooruFilters } from './services/api/Filters.js';
 import { LinkContextMenu } from './components/utils/LinkContextMenu.jsx';
 import { routeTitle, siteTitle } from './pageTitle.js';
 import { shell } from './tabEvents.js';
@@ -5,8 +29,8 @@ import { boardPath, address, offlineKey } from './boardLinks.js';
 import { useLanguage } from './i18n.js';
 import { ManagedImage } from './components/utils/ManagedImage.jsx';
 import { useEffect, useState, useRef } from 'react';
-import TinySimpleDice from 'tiny-essentials/libs/math/TinySimpleDice';
 import { shuffleArray } from 'tiny-essentials/basics/array';
+import TinySimpleDice from 'tiny-essentials/libs/math/TinySimpleDice';
 import { alert } from 'tiny-essentials/webTemplates/bootstrap/5.3/html/BootstrapDialogs';
 import TinyRouter from 'tiny-essentials/libs/router/TinyRouter';
 import TinyMapCache from 'tiny-essentials/libs/storage/TinyMapCache';
@@ -17,12 +41,10 @@ import { getDbConnStatus, initDatabase } from './db/connection.js';
 import { useTheme } from './services/theme.js';
 
 import {
-  clearImageCache,
   fetchSingleImage,
   fixImageObj,
   getFeaturedImage,
   randomImage,
-  searchImages,
   syncUserGalleryPages,
 } from './services/api/Images.js';
 import { setMediaBoards } from './services/imageMemory.js';
@@ -164,10 +186,62 @@ const App = () => {
   );
 
   /**
-   * Page size.
-   * @type {UseStateTemplate<number>} - Maximum results per request.
+   * Loaded range.
+   * @type {UseStateTemplate<number>} - Records preceding the loaded range.
    */
-  const [pageLimit, setPageLimit] = useState(50);
+  const [rangeOffset, setRangeOffset] = useState(0);
+  const gallerySession = useRef(pageSession());
+  const emptyBoundary = visibleBoundary(gallerySession.current, boardRanges([], [], 1), 1);
+  const loaded = useRef({
+    leading: emptyBoundary,
+    trailing: emptyBoundary,
+    offset: 0,
+    total: 0,
+    first: 1,
+    last: 1,
+    ranges: boardRanges([], [], 1),
+    pages: new Map(
+      /** Track visible images. @type {[string,number][]} - Board keys and source pages. */ ([]),
+    ),
+  });
+  const pending = useRef(new AbortController());
+  // A page control requests a new entry. Router events already own their history entry.
+  const requestedPage = useRef(0);
+  const incomplete = useRef(incompletePages());
+  const recentPages = useRef(
+    /** Published server IDs retained without image payloads. @type {Map<number,ReturnType<typeof visibleBoundary>>} - Page snapshots for this pane. */ (
+      new Map()
+    ),
+  );
+  const boardFilters = useRef(
+    /** Last filter per active board. @type {Map<string,number|null>} - Null means no saved filter. */ (
+      new Map()
+    ),
+  );
+  const searchIdentity = useRef('');
+  const [retainedBoards, setRetainedBoards] = useState(
+    new Set(
+      /** Origins whose displayed cards predate the latest failure. @type {string[]} - Initially empty. */ ([]),
+    ),
+  );
+  const [missingPage, setMissingPage] = useState(0);
+  const resetIncomplete = () => {
+    incomplete.current.clear();
+    boardFilters.current.clear();
+    recentPages.current.clear();
+    setRetainedBoards(new Set());
+    setMissingPage(0);
+  };
+  const [retryingPartial, setRetryingPartial] = useState(false);
+  const recoveryPage = useRef(0);
+  const [needsRefresh, setNeedsRefresh] = useState(false);
+  const [retryTarget, setRetryTarget] = useState(0);
+  const [moreFailed, setMoreFailed] = useState(false);
+  const [lastLoaded, setLastLoaded] = useState(1);
+  const [firstLoaded, setFirstLoaded] = useState(1);
+  const [routeVersion, reloadRoute] = useState(0);
+  const pageLimit = 50;
+  useEffect(() => () => pending.current.abort(), []);
 
   /**
    * Gallery position.
@@ -293,6 +367,60 @@ const App = () => {
    * @type {Ref<string | null>} - Card identifier to focus after navigating back.
    */
   const returnToCard = useRef(null);
+  const returnToEmptyGallery = useRef(false);
+  /** Synchronize visible rows, navigation and pending controls with the active filters.
+   * @param {string[]} boards - Active remote origins for this search.
+   * @returns {{filters:Record<string,number>,changed:Set<string>}} - Saved choices and invalidated origins.
+   */
+  const checkFilters = (boards) => {
+    const filters = readBooruFilters();
+    const changed = new Set(
+      /** Changed origins. @type {string[]} - Empty until a prior choice differs. */ ([]),
+    );
+    for (const origin of boards) {
+      const filter = filters[origin] ?? null;
+      if (boardFilters.current.has(origin) && boardFilters.current.get(origin) !== filter) {
+        forgetBoard(incomplete.current, recentPages.current, origin);
+        changed.add(origin);
+      }
+      boardFilters.current.set(origin, filter);
+    }
+    if (changed.size) {
+      const range = loaded.current;
+      const removed = [...changed].filter((origin) => range.ranges.has(origin));
+      const limit = pruneGallery(range, changed);
+      setTotalPages(limit);
+      // Remember the destination under the new filters, without carrying over old IDs.
+      if (!range.pages.size && range.total && currentPage > limit && removed.length) {
+        const gap = incomplete.current.get(currentPage);
+        if (gap) for (const origin of removed) gap.failed.add(origin);
+        else
+          recordIncomplete(
+            incomplete.current,
+            currentPage,
+            null,
+            removed.map((origin) => ({ origin })),
+            new Map(),
+            range.ranges,
+          );
+      }
+      setTotalItems(range.total);
+      setRangeOffset(range.offset);
+      setCurrentImages((rows) => rows.filter((row) => !changed.has(row.booruUrl)));
+      setTrendingImages((rows) => rows.filter((row) => !changed.has(row.booruUrl)));
+      setWatchedImages((rows) => rows.filter((row) => !changed.has(row.booruUrl)));
+      setRetainedBoards(
+        (previous) => new Set([...previous].filter((origin) => !changed.has(origin))),
+      );
+      setFailedBoards((previous) => previous.filter((failure) => !changed.has(failure.origin)));
+      setMissingPage(nextIncomplete(incomplete.current, currentPage));
+      if (retryTarget && !failedBoards.some((failure) => !changed.has(failure.origin)))
+        setRetryTarget(0);
+      if (returnToCard.current && !range.pages.has(returnToCard.current))
+        returnToCard.current = null;
+    }
+    return { filters, changed };
+  };
   const hasSynced = useRef(false);
 
   /**
@@ -429,18 +557,25 @@ const App = () => {
       setShowNotifications(false);
       setViewingImage(null);
       setViewingProfile(null);
-      if (returnToCard.current) return;
+      if (returnToCard.current || returnToEmptyGallery.current) {
+        returnToEmptyGallery.current = false;
+        return;
+      }
+      resetIncomplete();
       setSearchQuery('');
       setSortField('created_at');
       setSortDirection('desc');
       setCurrentPage(1);
       setIs404(false);
       setSearchMode('api');
+      reloadRoute((v) => v + 1);
       hasSynced.current = false; // Force recharge the main gallery if necessary
     });
 
     // ROUTE: SETTINGS
     router.current.add('/settings', async (match) => {
+      resetIncomplete();
+      gallerySession.current.clear();
       setOfflineSearch(offlineKey(match.query.get('opfs')));
       setShowSettings(true);
       setShowNotifications(false);
@@ -449,6 +584,7 @@ const App = () => {
 
     // ROUTE: NOTIFICATIONS
     router.current.add('/notifications', async () => {
+      resetIncomplete();
       setShowNotifications(true);
       setShowSettings(false);
       setIs404(false);
@@ -457,7 +593,8 @@ const App = () => {
     // ROUTE: SEARCH
     router.current.add('/search', async (match) => {
       // Keep the loaded pages and ordering intact when closing the viewer.
-      if (returnToCard.current) {
+      if (returnToCard.current || returnToEmptyGallery.current) {
+        returnToEmptyGallery.current = false;
         setIsHomepage(false);
         setViewingImage(null);
         return;
@@ -465,7 +602,7 @@ const App = () => {
       const q = match.query.get('q') || geString;
       const sf = match.query.get('sf') || 'created_at';
       const sd = match.query.get('sd') || 'desc';
-      const p = parseInt(match.query.get('page') || '1', 10);
+      const p = parsePage(match.query.get('page'));
       const m = match.query.get('mode') || 'api';
 
       setSearchQuery(q);
@@ -479,6 +616,7 @@ const App = () => {
       setShowSettings(false);
       setShowNotifications(false);
       setIs404(false);
+      reloadRoute((v) => v + 1);
       hasSynced.current = false; // Force reload the search
     });
 
@@ -598,7 +736,13 @@ const App = () => {
     });
 
     router.current.on('BeforeRouteChanged', () => {
+      requestedPage.current = 0;
       navigation++;
+      if (!isFirstLoad.current) {
+        pending.current.abort();
+        setIsFetchingMore(false);
+        setIsSearching(false);
+      }
       setRouteError('');
       shell?.winEmit('routing', { title: routeTitle(location.pathname + location.search) });
     });
@@ -624,225 +768,416 @@ const App = () => {
     };
   }, [isDbReady]);
 
-  // Updates references and localStorage visual without causing immediate side-effects
+  // Leave the preference absent until boards are available or the user clears a selection.
   useEffect(() => {
-    localStorage.setItem('app_visibleBoorus', JSON.stringify(visibleBoorus));
+    if (visibleBoorus.length || localStorage.getItem('app_visibleBoorus') !== null)
+      localStorage.setItem('app_visibleBoorus', JSON.stringify(visibleBoorus));
   }, [visibleBoorus]);
 
-  /**
-   * Loads a page from browser storage.
-   * @param {number} limitToUse - Images per page.
-   * @param {number} pageToUse - One-based page number.
-   * @param {string} queryToUse - Tag expression to match.
-   * @param {string[]} boorusToUse - Board URLs to include.
-   * @param {string} sd - Sort direction.
-   * @param {string} sf - Field used for ordering.
-   * @param {string} modeToUse - Search source to read.
-   * @returns {Promise<void>} - Resolves after loading the gallery data.
-   */
-  const loadLocalData = async (
-    limitToUse,
-    pageToUse,
-    queryToUse,
-    boorusToUse,
-    sd,
-    sf,
-    modeToUse,
-  ) => {
-    if (modeToUse === 'local_fav') {
-      try {
-        const localResults = await searchLocalFaves({
-          boorusToUse,
-          query: parseQueryResults(queryToUse),
-          limit: limitToUse,
-          page: pageToUse,
-          sd,
-          sf,
-        });
-
-        setTotalItems(localResults.total);
-        setCurrentImages(localResults.images);
-        setTrendingImages([]);
-        setWatchedImages([]);
-        setTotalPages(Math.max(1, Math.ceil(localResults.total / limitToUse)));
-      } catch (e) {
-        logger.error('Error loading local data:', e);
-      }
-      return;
-    }
-
-    /**
-     * Primary search.
-     * @type {ImageResult[]} - Page returned for the active query.
-     */
-    const mainResults = await searchImages({
-      query: parseQueryResults(queryToUse),
-      limit: limitToUse,
-      page: pageToUse,
-      allowedBoorus: boorusToUse,
-      sd,
-      sf,
-    });
-    setCurrentImages(mainResults);
-
-    /**
-     * Custom search detection.
-     * @type {boolean} - Whether the query differs from the home feed.
-     */
-    const isSpecialSearch = queryToUse.trim() !== '' && queryToUse.trim() !== geString;
-
-    // Only load special content if on Page 1 and no search query
-    if (!isSpecialSearch && isHomepage) {
-      /**
-       * Trending response.
-       * @type {ImageResult[]} - Results for the popular images section.
-       */
-      const trendingResults = await searchImages({
-        query: parseQueryResults('first_seen_at.gt:3 days ago'),
-        limit: 20,
-        allowedBoorus: boorusToUse,
-        sf: 'wilson_score',
-        sd: 'desc',
-      });
-
-      setTrendingImages(shuffleArray(trendingResults).slice(0, 4));
-
-      /**
-       * Watch response.
-       * @type {ImageResult[]} - Results for the watched tags section.
-       */
-      const watchedResults = await searchImages({
-        query: parseQueryResults('my:watched'),
-        limit: limitToUse,
-        allowedBoorus: boorusToUse,
-      });
-      setWatchedImages(watchedResults);
-    }
+  /** Supersede any pending gallery work in this pane. */
+  const beginRequest = () => {
+    pending.current.abort();
+    pending.current = new AbortController();
+    setIsFetchingMore(false);
+    setMoreFailed(false);
+    return pending.current.signal;
   };
 
-  /**
-   * Refreshes gallery data in the background.
-   * @param {string[]} boorusToUse - Board URLs to synchronize.
-   * @returns {Promise<void>} - Resolves when the refresh attempt finishes.
+  /** Commit a successful page control once, or update the current automatic page.
+   * @param {number} page - Valid one-based page.
+   * @param {boolean} push - Whether this navigation came from a page control.
    */
-  const executeBackgroundSync = async (boorusToUse) => {
-    try {
-      /**
-       * Sync expression.
-       * @type {string} - Query used to update cached results.
-       */
-      const queryToUse = searchQuery.trim() === '' ? geString : searchQuery;
+  const commitPage = (page, push) => {
+    const fromHome = push && location.pathname === '/';
+    if (location.pathname !== '/search' && !fromHome) return;
+    if (fromHome && page === 1) return;
+    const params = new URLSearchParams(fromHome ? '' : location.search);
+    if (page === 1 && !params.has('page')) return;
+    const previous = parsePage(params.get('page'));
+    params.set('page', String(page));
+    const path = '/search?' + params;
+    if (push && previous !== page) {
+      history.pushState({}, '', path);
+      setIsHomepage(false);
+      setGalleryRateLimited(false);
+      lastGalleryFetchTime.current = 0;
+      scrollUp();
+    } else history.replaceState(history.state, '', path);
+    setResolvedPath(path);
+  };
 
-      if (searchMode === 'local_fav') {
-        await loadLocalData(
-          pageLimit,
-          currentPage,
-          queryToUse,
-          boorusToUse,
-          sortDirection,
-          sortField,
-          searchMode,
-        );
-        return;
+  /** Request a single synchronized page, independent of previous cache contents.
+   * @param {number} page - One-based destination.
+   * @param {AbortSignal} signal - Current pane request.
+   * @param {string[]} [boards] - Selected origins.
+   * @param {string} [query] - User expression.
+   * @param {string} [sf] - Sort field.
+   * @param {string} [sd] - Sort direction.
+   * @param {string} [mode] - Local favorites or API.
+   * @param {boolean} [restore] - Restore a route that already owns the address bar.
+   * @param {import('./services/api/Images.js').RedirectChecks} [checks] - Size probes scoped to this load and its redirects.
+   * @param {ReturnType<typeof visibleBoundary>[]} [retryBoundary] - Failed boards only when recovering a partial destination.
+   */
+  const requestPage = async (
+    page,
+    signal,
+    boards = visibleBoorus,
+    query = searchQuery,
+    sf = sortField,
+    sd = sortDirection,
+    mode = searchMode,
+    restore = false,
+    checks,
+    retryBoundary,
+  ) => {
+    const options = { query: parseQueryResults(query.trim() || geString), page, sf, sd };
+    if (mode === 'local_fav') {
+      const { images, total } = await searchLocalFaves({
+        ...options,
+        boorusToUse:
+          boards.length || localStorage.getItem('app_visibleBoorus') !== null ? boards : undefined,
+        limit: pageLimit,
+      });
+      return {
+        images,
+        failedBoards: [],
+        ranges: boardRanges([], [], page),
+        ...pageBounds([total], page, pageLimit),
+      };
+    }
+    const range = loaded.current;
+    return syncUserGalleryPages({
+      ...options,
+      restore,
+      checks,
+      boundary:
+        retryBoundary ??
+        (page === range.last + 1
+          ? range.trailing
+          : page === range.first - 1
+            ? range.leading
+            : undefined),
+      allowedBoorus: boards,
+      signal,
+      session: gallerySession.current,
+    });
+  };
+
+  /** Commit only the latest page and retain both ends of an accumulated range.
+   * @param {Awaited<ReturnType<typeof requestPage>>} result - Complete response for one requested page.
+   * @param {number} page - Remote page represented by the response.
+   * @param {boolean} [append] - Merge with adjacent loaded pages.
+   * @param {boolean} [push] - Add a history entry for an accepted page control.
+   * @param {ReturnType<typeof pageTransition>} [move] - Source to retain if any destination board fails.
+   */
+  const displayPage = (result, page, append = false, push = false, move = null) => {
+    const { images, failedBoards, totalCount, totalPages, offset } = result;
+    const range = loaded.current;
+    setRetryTarget(0);
+    recoveryPage.current = 0;
+    if (!append) {
+      range.pages.clear();
+      setNeedsRefresh(false);
+    }
+    const fresh = images.filter((img) => {
+      const key = imageKey(img);
+      if (range.pages.has(key)) return false;
+      range.pages.set(key, page);
+      return true;
+    });
+    const prepend = append && page < range.first;
+    if (!append) range.ranges.clear();
+    for (const [origin, batch] of result.ranges) {
+      const previous = range.ranges.get(origin);
+      range.ranges.set(origin, {
+        ...batch,
+        start: previous && !prepend ? previous.start : batch.start,
+        end: previous && prepend ? previous.end : batch.end,
+      });
+    }
+    const boundary = visibleBoundary(gallerySession.current, result.ranges, page);
+    const previous = incomplete.current.get(page);
+    const retainedOrigins = new Set();
+    for (const { origin } of failedBoards) {
+      const retained = previous?.shown.get(origin);
+      if (
+        retained &&
+        result.ranges.has(origin) &&
+        retained.identity === gallerySession.current.get(origin)?.identity
+      ) {
+        boundary.set(origin, retained);
+        retainedOrigins.add(origin);
       }
+    }
+    setRetainedBoards(retainedOrigins);
+    recordIncomplete(
+      incomplete.current,
+      page,
+      move,
+      failedBoards,
+      boundary,
+      result.ranges,
+      recentPages.current,
+      gallerySession.current,
+    );
+    setMissingPage(nextIncomplete(incomplete.current, page));
+    if (!append || prepend) {
+      range.leading = boundary;
+      range.first = page;
+      range.offset = offset;
+      setFirstLoaded(page);
+      setRangeOffset(offset);
+    }
+    if (!append || !prepend) {
+      range.trailing = boundary;
+      range.last = page;
+      setLastLoaded(page);
+    }
+    range.total = totalCount;
+    setCurrentImages((prev) =>
+      !append ? fresh : prepend ? [...fresh, ...prev] : [...prev, ...fresh],
+    );
+    setFailedBoards(failedBoards);
+    setTotalItems(totalCount);
+    setTotalPages(totalPages);
+    setCurrentPage(page);
+    commitPage(page, push);
+    return fresh;
+  };
 
-      /**
-       * Custom search detection.
-       * @type {boolean} - Whether the query differs from the home feed.
-       */
-      const isSpecialSearch = queryToUse !== geString;
+  /** Keep every visible interval intact when a returning board would skip earlier rows.
+   * @param {Awaited<ReturnType<typeof requestPage>>} batch - Next page before publication.
+   * @param {number} page - One-based destination, including explicit jumps.
+   * @returns {boolean} - Whether Refresh should restart at the first missing interval.
+   */
+  const blockedByGap = (batch, page) => {
+    const range = loaded.current;
+    if (page !== range.last + 1) return false;
+    const restart = resumedBoardPage(range.ranges, batch.ranges);
+    if (!restart) return false;
+    recoveryPage.current = restart;
+    setNeedsRefresh(true);
+    setFailedBoards([]);
+    setRetryTarget(0);
+    return true;
+  };
 
-      // await clearImageCache();
-      const syncPromises = [
-        syncUserGalleryPages({
-          query: parseQueryResults(queryToUse),
-          page: currentPage,
-          allowedBoorus: boorusToUse,
-          sd: sortDirection,
-          sf: sortField,
-        }),
-      ];
-
-      if (!isSpecialSearch && isHomepage) {
-        syncPromises.push(
-          syncUserGalleryPages({
+  /** Load the gallery and any homepage panels for this route.
+   * @param {string[]} boards - Selected origins.
+   * @param {AbortSignal} signal - Canceled when the route changes.
+   * @param {number} [page] - Requested page.
+   * @param {string} [query] - Search terms.
+   * @param {string} [sf] - Sort field.
+   * @param {string} [sd] - Sort direction.
+   * @param {string} [mode] - Search source.
+   * @param {boolean} [home] - Include homepage sections.
+   * @param {boolean} [push] - Commit the destination only after verifying the move.
+   * @param {import('./services/api/Images.js').RedirectChecks} [checks] - Shared only while clamping this request to the last page.
+   */
+  const loadGallery = async (
+    boards,
+    signal,
+    page = currentPage,
+    query = searchQuery,
+    sf = sortField,
+    sd = sortDirection,
+    mode = searchMode,
+    home = isHomepage,
+    push = false,
+    checks = new Map(),
+  ) => {
+    const saved = incomplete.current.get(page);
+    const retry = saved?.move;
+    const boundaries = recoveryBoundaries(incomplete.current, page, gallerySession.current);
+    const range = loaded.current;
+    const forward = page > range.last;
+    const move =
+      retry ??
+      (push
+        ? pageTransition(
+            gallerySession.current,
+            range.ranges,
+            forward ? range.trailing : range.leading,
+            forward ? range.last : range.first,
+            page,
+          )
+        : null);
+    const returning =
+      push &&
+      !range.pages.size &&
+      range.total > 0 &&
+      currentPage > totalPages &&
+      page <= totalPages;
+    const selected = returning
+      ? availableOrigins(range.ranges).filter((origin) => boards.includes(origin))
+      : boards;
+    const special = home && mode === 'api' && (!query.trim() || query === geString);
+    const [main, trending, watched] = await Promise.all([
+      requestPage(page, signal, selected, query, sf, sd, mode, !push && !saved, checks, boundaries),
+      special
+        ? syncUserGalleryPages({
             query: parseQueryResults('first_seen_at.gt:3 days ago'),
-            allowedBoorus: boorusToUse,
+            allowedBoorus: boards,
             perPage: 20,
             sf: 'wilson_score',
-            sd: 'desc',
-          }),
-        );
-        syncPromises.push(
-          syncUserGalleryPages({
+            signal,
+          })
+        : null,
+      special
+        ? syncUserGalleryPages({
             query: parseQueryResults('my:watched'),
-            allowedBoorus: boorusToUse,
-          }),
+            allowedBoorus: boards,
+            signal,
+          })
+        : null,
+    ]);
+    if (signal.aborted) return;
+    const { filters: latestFilters } = checkFilters(mode === 'api' ? boards : []);
+    // A parallel homepage panel may finish after another panel has checked its filters.
+    for (const batch of [main, trending, watched]) {
+      if (!batch || !('usedFilters' in batch)) continue;
+      for (const [origin, id] of batch.usedFilters) {
+        if (id === (latestFilters[origin] ?? null) || !batch.ranges.delete(origin)) continue;
+        batch.images = batch.images.filter((image) => image.booruUrl !== origin);
+        batch.failedBoards.push({
+          origin,
+          hostname: new URL(origin).hostname,
+          message: t('apiFetch'),
+        });
+        const intervals = [...batch.ranges.values()];
+        Object.assign(
+          batch,
+          pageBounds(
+            intervals.map((row) => row.total),
+            page,
+            intervals.map((row) => row.size),
+          ),
         );
       }
-
-      const results = await Promise.all(syncPromises);
-      const mainSync = results[0];
-
-      if (mainSync) {
-        setFailedBoards(mainSync.failedBoards);
-        setPageLimit(mainSync.syncLimit);
-        setTotalItems(mainSync.totalCount);
-        setTotalPages(Math.max(1, Math.ceil(mainSync.totalCount / mainSync.syncLimit)));
-      }
-
-      await loadLocalData(
-        mainSync ? mainSync.syncLimit : 50,
-        currentPage,
-        queryToUse,
-        boorusToUse,
-        sortDirection,
-        sortField,
-        searchMode,
-      );
-    } catch (err) {
-      logger.error('Error on background sync:', err);
     }
+    let restart = recoveredGap(incomplete.current, page, main.ranges, gallerySession.current);
+    if (push && page === range.last + 1) {
+      const gap = resumedBoardPage(range.ranges, main.ranges);
+      if (gap) restart = Math.min(restart || gap, gap);
+    }
+    if (
+      saved &&
+      changedDestination(
+        saved.shown,
+        visibleBoundary(gallerySession.current, main.ranges, page),
+        main.ranges,
+        gallerySession.current,
+      )
+    ) {
+      restart = Math.min(restart || page, page, retry?.source ?? page);
+    }
+    if (retry) {
+      const sources = new Map(retry.ranges);
+      for (const [origin, previous] of sources) {
+        if (gallerySession.current.get(origin)?.identity !== retry.identities.get(origin)) {
+          sources.delete(origin);
+          continue;
+        }
+        const next = main.ranges.get(origin);
+        if (next && next.size !== previous.size) restart = 1;
+      }
+      if (retry.source < page) {
+        const gap = resumedBoardPage(sources, main.ranges);
+        if (gap) restart = Math.min(restart || gap, gap);
+      }
+    }
+    const failedMove =
+      (push || saved) &&
+      main.failedBoards.length &&
+      !main.images.length &&
+      (loaded.current.pages.size || push);
+    if (restart || failedMove || main.failedBoards.some((failure) => failure.sourcePage)) {
+      // Keep the URL, counters and cards on the same side of an unverified transition.
+      const shifted = main.failedBoards.some((failure) => failure.sourcePage && failure.overlap);
+      if (shifted && saved) {
+        for (const failure of main.failedBoards) {
+          if (failure.sourcePage && failure.overlap)
+            restart = Math.min(restart || page, page, failure.sourcePage);
+        }
+      }
+      // History already changed the URL. Publish only the destination's available cards.
+      if (saved && !push && (range.first !== page || range.last !== page)) {
+        displayPage(main, page, false, false, move);
+      }
+      recoveryPage.current = restart;
+      const refresh = shifted || !!restart;
+      setNeedsRefresh(refresh);
+      setFailedBoards(refresh ? [] : main.failedBoards);
+      setRetryTarget(refresh || (!push && saved) ? 0 : page);
+      return;
+    }
+    if (page > main.totalPages && !main.failedBoards.length) {
+      return await loadGallery(
+        boards,
+        signal,
+        main.totalPages,
+        query,
+        sf,
+        sd,
+        mode,
+        home,
+        push,
+        checks,
+      );
+    }
+    // Retain only cards from this exact destination, never from another page or search.
+    if (saved && !push && range.first === page && range.last === page) {
+      const retained = new Set();
+      for (const { origin } of main.failedBoards) {
+        const edge = saved.shown.get(origin);
+        const interval = saved.ranges.get(origin);
+        if (!edge || !interval || edge.identity !== gallerySession.current.get(origin)?.identity)
+          continue;
+        retained.add(origin);
+        main.ranges.set(origin, interval);
+      }
+      if (retained.size) {
+        main.images.push(...currentImages.filter((image) => retained.has(image.booruUrl)));
+        orderImages(main.images, sf, sd);
+        const intervals = [...main.ranges.values()];
+        Object.assign(
+          main,
+          pageBounds(
+            intervals.map((row) => row.total),
+            page,
+            intervals.map((row) => row.size),
+          ),
+        );
+      }
+    }
+    displayPage(main, page, false, push, move);
+    setTrendingImages(shuffleArray(trending?.images.slice(0, 20) ?? []).slice(0, 4));
+    setWatchedImages(watched?.images ?? []);
   };
 
   /**
-   * Shoot refresh of the boorus if there was a real change
+   * Restart a changed board selection at the first page.
    * @param {string[]} newBoorus - Board URLs chosen in the picker.
    */
-  const applyBooruChanges = async (newBoorus) => {
+  const applyBooruChanges = (newBoorus) => {
     const oldSet = new Set(lastSyncedBoorus.current);
     const newSet = new Set(newBoorus);
     const isSame = oldSet.size === newSet.size && [...oldSet].every((x) => newSet.has(x));
 
-    if (isSame) return; // Just gives refresh if you really changed something
+    if (isSame) return;
 
-    setIsSearching(true);
-    setGalleryRateLimited(false);
-    lastGalleryFetchTime.current = 0;
-    setCurrentPage(1);
-    await clearImageCache(); // Cleans old images
+    resetIncomplete();
+    gallerySession.current.clear();
     lastSyncedBoorus.current = newBoorus;
-
-    // Selects a new Featured Image and fixes Link Account if the current one was hidden
-    if (connectedAccounts && connectedAccounts.length > 0) {
-      const activeAccounts = connectedAccounts.filter((a) => newBoorus.includes(a.booruUrl));
-
-      if (activeAccounts.length > 0) {
-        const randomAcc = activeAccounts[TinySimpleDice.rollArrayIndex(activeAccounts)];
-        const feat = await getFeaturedImage(randomAcc.booruUrl, randomAcc.apiKey);
-        setFeaturedImage(feat ? { account: randomAcc, image: feat } : null);
-
-        if (!selectedLinkAccount || !newBoorus.includes(selectedLinkAccount.booruUrl)) {
-          setSelectedLinkAccount(randomAcc);
-        }
-      } else {
-        setFeaturedImage(null);
-        setSelectedLinkAccount(null);
-      }
+    setFeaturedImage(null);
+    setSelectedLinkAccount(connectedAccounts?.find((a) => newBoorus.includes(a.booruUrl)) ?? null);
+    if (location.pathname === '/search' && currentPage !== 1) {
+      changePage(1);
+      return;
     }
-
-    await executeBackgroundSync(newBoorus);
-    setIsSearching(false);
+    setCurrentPage(1);
+    hasSynced.current = false;
+    reloadRoute((v) => v + 1);
   };
 
   // The dropdown mounts after startup and can remount when leaving Settings.
@@ -855,85 +1190,100 @@ const App = () => {
     return () => dropdown.removeEventListener('hidden.bs.dropdown', handleHidden);
   });
 
+  /** Keep cards, range and totals together when a live result set changes.
+   * @param {Awaited<ReturnType<typeof requestPage>>} batch - Incoming page of gallery results.
+   * @param {boolean} prepend - Whether the user is browsing backwards.
+   * @returns {boolean} - True when the incoming batch can extend this snapshot.
+   */
+  const canExtend = (batch, prepend) => {
+    const { offset, total, pages } = loaded.current;
+    const overlaps = batch.images.some((image) => pages.has(imageKey(image)));
+    const action =
+      overlaps || !continuousBoards(loaded.current.ranges, batch.ranges, prepend)
+        ? 'refresh'
+        : adjacentAction({ offset, count: pages.size, total }, batch, prepend);
+    if (action === 'refresh') setNeedsRefresh(true);
+    if (action === 'retry') {
+      // Recheck exhausted boards instead of replaying the same empty batch.
+      for (const board of gallerySession.current.values()) board.recheck = true;
+      setMoreFailed(true);
+    }
+    return action === 'merge';
+  };
+
   /**
    * Infinite scroll specific function: Appends the next page silently
    */
   const loadNextPage = async () => {
+    const page = lastLoaded + 1;
+    if (
+      needsRefresh ||
+      isFetchingMore ||
+      isSearching ||
+      page > totalPages ||
+      location.pathname !== '/search'
+    )
+      return;
+    if (searchMode === 'api' && checkFilters(visibleBoorus).changed.size) {
+      setNeedsRefresh(true);
+      return;
+    }
+    const signal = beginRequest();
     setIsFetchingMore(true);
     lastGalleryFetchTime.current = Date.now();
-    const nextPage = currentPage + 1;
-    const queryToUse = searchQuery.trim() === '' ? geString : searchQuery;
-
     try {
-      if (searchMode === 'local_fav') {
-        const localResults = await searchLocalFaves({
-          boorusToUse: visibleBoorus,
-          query: parseQueryResults(queryToUse),
-          limit: pageLimit,
-          page: nextPage,
-          sd: sortDirection,
-          sf: sortField,
-        });
-
-        setTotalItems(localResults.total);
-        setCurrentImages((prev) => {
-          const prevIds = new Set(prev.map((p) => p.id));
-          const uniqueNew = localResults.images.filter((f) => !prevIds.has(f.id));
-          return [...prev, ...uniqueNew];
-        });
-
-        setTotalPages(Math.max(1, Math.ceil(localResults.total / pageLimit)));
-        setCurrentPage(nextPage);
+      const result = await requestPage(page, signal);
+      if (signal.aborted) return;
+      if (searchMode === 'api' && checkFilters(visibleBoorus).changed.size) {
+        setNeedsRefresh(true);
         return;
       }
-
-      await syncUserGalleryPages({
-        query: parseQueryResults(queryToUse),
-        page: nextPage,
-        allowedBoorus: visibleBoorus,
-        sd: sortDirection,
-        sf: sortField,
-      });
-
-      const newImages = await searchImages({
-        query: parseQueryResults(queryToUse),
-        limit: pageLimit,
-        page: nextPage,
-        allowedBoorus: visibleBoorus,
-        sd: sortDirection,
-        sf: sortField,
-      });
-
-      setCurrentImages((prev) => {
-        const prevIds = new Set(prev.map((p) => p.id));
-        const uniqueNew = newImages.filter((f) => !prevIds.has(f.id));
-        return [...prev, ...uniqueNew];
-      });
-
-      setCurrentPage(nextPage);
-    } catch (err) {
-      logger.error('Error fetching next page via Infinite Scroll:', err);
+      if (blockedByGap(result, page)) return;
+      if (result.failedBoards.some((board) => board.overlap)) {
+        setNeedsRefresh(true);
+        setMoreFailed(false);
+        setFailedBoards([]);
+        return;
+      }
+      if (result.failedBoards.length) {
+        setFailedBoards(result.failedBoards);
+        setMoreFailed(true);
+        return;
+      }
+      if (!canExtend(result, false)) return;
+      displayPage(result, page, true);
+    } catch (error) {
+      if (!signal.aborted) {
+        logger.error(error);
+        setMoreFailed(true);
+      }
     } finally {
-      setIsFetchingMore(false);
+      if (!signal.aborted) setIsFetchingMore(false);
     }
   };
 
+  const changeScrollMode = (
+    /** Select continuous loading. @type {boolean} - New preference. */ enabled,
+  ) => {
+    setIsInfiniteScroll(enabled);
+    if (!enabled) refreshHomepage();
+  };
+
+  /** Retry the same search without forgetting the IDs that exposed a conflict. */
+  const retryGallery = () => {
+    hasSynced.current = false;
+    reloadRoute((v) => v + 1);
+  };
+
+  /** Rebuild the entire gallery after an explicit refresh or a context change. */
   const refreshHomepage = () => {
-    setIsSearching(true);
-
-    // Failsafe: Ensures we fetch a Featured Image if missing during a soft refresh
-    if (!featuredImage && connectedAccounts && connectedAccounts.length > 0) {
-      const activeAccounts = connectedAccounts.filter((a) => visibleBoorus.includes(a.booruUrl));
-      if (activeAccounts.length > 0) {
-        const acc = activeAccounts[TinySimpleDice.rollArrayIndex(activeAccounts)];
-        getFeaturedImage(acc.booruUrl, acc.apiKey).then((feat) => {
-          setFeaturedImage(feat ? { account: acc, image: feat } : null);
-          if (!selectedLinkAccount) setSelectedLinkAccount(acc);
-        });
-      }
+    if (recoveryPage.current) {
+      requestedPage.current = recoveryPage.current;
+      recoveryPage.current = 0;
     }
-
-    executeBackgroundSync(visibleBoorus).finally(() => setIsSearching(false));
+    resetIncomplete();
+    gallerySession.current.clear();
+    retryGallery();
   };
 
   useEffect(() => {
@@ -945,7 +1295,7 @@ const App = () => {
       if (!hasInitialized.current) {
         hasInitialized.current = true;
         await initDatabase();
-        if (!shell) await clearImageCache();
+
         setIsDbReady(true);
       }
 
@@ -956,16 +1306,27 @@ const App = () => {
         !hasSynced.current
       ) {
         hasSynced.current = true;
+        const target = requestedPage.current;
+        setRetryingPartial(
+          !target && loaded.current.first === currentPage && incomplete.current.has(currentPage),
+        );
+        requestedPage.current = 0;
+        const signal = beginRequest();
         setIsSearching(true);
 
         try {
           const accounts = await getActiveAccounts();
+          if (signal.aborted) return;
           setMediaBoards(accounts.map((account) => account.booruUrl));
           setConnectedAccounts(accounts);
 
           let activeUrls = visibleBoorus;
-          // Automatically check all boorus if none are saved or available
-          if (accounts.length > 0 && !accounts.some((a) => activeUrls.includes(a.booruUrl))) {
+          // Only initialize a missing preference or replace a stale, nonempty selection.
+          if (
+            accounts.length > 0 &&
+            (localStorage.getItem('app_visibleBoorus') === null || activeUrls.length > 0) &&
+            !accounts.some((a) => activeUrls.includes(a.booruUrl))
+          ) {
             activeUrls = accounts.map((a) => a.booruUrl);
             setVisibleBoorus(activeUrls);
           }
@@ -979,7 +1340,7 @@ const App = () => {
 
           let initialSf = sortField;
           let initialSd = sortDirection;
-          let initialPage = currentPage;
+          let initialPage = target || currentPage;
           let initialMode = searchMode;
 
           if (isFirstLoad.current) {
@@ -991,7 +1352,7 @@ const App = () => {
               const q = params.get('q') || geString;
               initialSf = params.get('sf') || 'created_at';
               initialSd = params.get('sd') || 'desc';
-              initialPage = parseInt(params.get('page') || '1', 10);
+              initialPage = parsePage(params.get('page'));
               initialMode = params.get('mode') || 'api';
 
               setSearchQuery(q);
@@ -1022,7 +1383,7 @@ const App = () => {
                     const q = params.get('q') || geString;
                     initialSf = params.get('sf') || 'created_at';
                     initialSd = params.get('sd') || 'desc';
-                    initialPage = parseInt(params.get('page') || '1', 10);
+                    initialPage = parsePage(params.get('page'));
                     initialMode = params.get('mode') || 'api';
 
                     setSearchQuery(q);
@@ -1055,97 +1416,61 @@ const App = () => {
             }
           }
 
-          // If we have an active deep link, we skip the massive fetch of the Homepage here!
+          isFirstLoad.current = false;
           if (!skipMainSync) {
-            // await clearImageCache();
-            const isSpecialSearch = initialQuery !== geString;
+            // Page-only history changes keep unresolved intervals in the same pane.
+            const identity = JSON.stringify([
+              initialQuery,
+              initialSf,
+              initialSd,
+              initialMode,
+              pageLimit,
+              accounts
+                .filter((a) => activeUrls.includes(a.booruUrl))
+                .map((a) => [a.booruUrl, a.id])
+                .sort(),
+            ]);
 
-            if (initialMode === 'local_fav') {
-              await loadLocalData(
-                pageLimit,
-                initialPage,
-                initialQuery,
-                activeUrls,
-                initialSd,
-                initialSf,
-                initialMode,
-              );
-            } else {
-              const syncPromises = [
-                syncUserGalleryPages({
-                  query: parseQueryResults(initialQuery),
-                  page: initialPage,
-                  allowedBoorus: activeUrls,
-                  sd: initialSd,
-                  sf: initialSf,
-                }),
-              ];
+            if (searchIdentity.current !== identity) resetIncomplete();
+            searchIdentity.current = identity;
+            if (initialMode === 'api') checkFilters(activeUrls);
+            const home = !target && isHomepage && !isDeepLinkSpecial;
+            await loadGallery(
+              activeUrls,
+              signal,
+              initialPage,
+              initialQuery,
+              initialSf,
+              initialSd,
+              initialMode,
+              home,
+              !!target,
+            );
+            if (signal.aborted) return;
 
-              if (!isSpecialSearch && isHomepage && !isDeepLinkSpecial) {
-                syncPromises.push(
-                  syncUserGalleryPages({
-                    query: parseQueryResults('first_seen_at.gt:3 days ago'),
-                    allowedBoorus: activeUrls,
-                    perPage: 20,
-                    sf: 'wilson_score',
-                    sd: 'desc',
-                  }),
-                );
-                syncPromises.push(
-                  syncUserGalleryPages({
-                    query: parseQueryResults('my:watched'),
-                    allowedBoorus: activeUrls,
-                  }),
-                );
+            if (home) {
+              const available = accounts.filter((a) => activeUrls.includes(a.booruUrl));
+              if (available.length) {
+                const acc = available[TinySimpleDice.rollArrayIndex(available)];
+                const feat = await getFeaturedImage(acc.booruUrl, acc.apiKey);
+                if (signal.aborted) return;
+                setFeaturedImage(feat ? { account: acc, image: feat } : null);
+                if (!selectedLinkAccount) setSelectedLinkAccount(acc);
               }
-
-              const results = await Promise.all(syncPromises);
-              const mainSync = results[0];
-
-              if (mainSync) {
-                setFailedBoards(mainSync.failedBoards);
-                setPageLimit(mainSync.syncLimit);
-                setTotalItems(mainSync.totalCount);
-                setTotalPages(Math.max(1, Math.ceil(mainSync.totalCount / mainSync.syncLimit)));
-              }
-
-              if (!isSpecialSearch && isHomepage && !isDeepLinkSpecial && activeUrls.length > 0) {
-                /**
-                 * Eligible accounts.
-                 * @type {Account[]} - Connections matching the board selection.
-                 */
-                const filteredAccounts = accounts.filter((a) => activeUrls.includes(a.booruUrl));
-                if (filteredAccounts.length > 0) {
-                  const acc = filteredAccounts[TinySimpleDice.rollArrayIndex(filteredAccounts)];
-                  const feat = await getFeaturedImage(acc.booruUrl, acc.apiKey);
-                  setFeaturedImage(feat ? { account: acc, image: feat } : null);
-
-                  if (!selectedLinkAccount) setSelectedLinkAccount(acc);
-                }
-              }
-
-              await loadLocalData(
-                mainSync ? mainSync.syncLimit : 50,
-                initialPage,
-                initialQuery,
-                activeUrls,
-                initialSd,
-                initialSf,
-                initialMode,
-              );
             }
           }
-
           lastSyncedBoorus.current = activeUrls;
-          isFirstLoad.current = false;
+        } catch (error) {
+          if (!signal.aborted) logger.error(error);
         } finally {
-          setIsSearching(false);
+          if (!signal.aborted) setIsSearching(false);
         }
       }
     };
 
     setupEnvironment();
   }, [
+    routeVersion,
     isDbReady,
     showSettings,
     showNotifications,
@@ -1205,14 +1530,16 @@ const App = () => {
         if (
           entries[0].isIntersecting &&
           isInfiniteScroll &&
-          currentPage < totalPages &&
+          lastLoaded < totalPages &&
+          !needsRefresh &&
+          !moreFailed &&
+          !failedBoards.length &&
           !isSearching &&
           !isFetchingMore &&
           !galleryRateLimited
         ) {
           const now = Date.now();
           if (lastGalleryFetchTime.current > 0 && now - lastGalleryFetchTime.current < 2000) {
-            logger.warn(t('galleryLock'));
             setGalleryRateLimited(true);
             return;
           }
@@ -1227,7 +1554,34 @@ const App = () => {
     }
 
     return () => observer.disconnect();
-  }, [isInfiniteScroll, currentPage, totalPages, isSearching, isFetchingMore, galleryRateLimited]);
+  }, [
+    isInfiniteScroll,
+    currentPage,
+    totalPages,
+    isSearching,
+    isFetchingMore,
+    galleryRateLimited,
+    needsRefresh,
+    moreFailed,
+    failedBoards,
+    viewingImage,
+    currentImages,
+    isHomepage,
+    lastLoaded,
+    visibleBoorus,
+    searchMode,
+    searchQuery,
+    sortDirection,
+    sortField,
+  ]);
+  useEffect(() => {
+    if (!galleryRateLimited) return;
+    const timer = setTimeout(
+      () => setGalleryRateLimited(false),
+      Math.max(0, lastGalleryFetchTime.current + 2000 - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [galleryRateLimited]);
 
   /**
    * Helper function for ImageViewer Quick Navigation.
@@ -1237,11 +1591,21 @@ const App = () => {
    */
   const handleNavigateImage = async (direction) => {
     if (!viewingImage) return;
+    const changed = searchMode === 'api' ? checkFilters(visibleBoorus).changed : new Set();
+    if (changed.size) {
+      setNeedsRefresh(true);
+      if (changed.has(viewingImage.booruUrl)) {
+        closeViewer(true);
+        return;
+      }
+    }
 
     const matchesImage = (
       /** Matches the current image. @type {ImageResult} - Candidate compared by board and image ID. */ img,
     ) => img.id === viewingImage.id && img.booruUrl === viewingImage.booruUrl;
-    let sourceArray = currentImages;
+    let sourceArray = changed.size
+      ? currentImages.filter((img) => !changed.has(img.booruUrl))
+      : currentImages;
     let idx = sourceArray.findIndex(matchesImage);
 
     // Fallbacks if the user opened an image from the sidebar
@@ -1254,205 +1618,72 @@ const App = () => {
       idx = sourceArray.findIndex(matchesImage);
     }
 
-    // New smart fallback: Fetch the background context and continue the pagination flow!
-    if (idx === -1) {
-      const queryToUse = searchQuery.trim() === '' ? geString : searchQuery;
-      try {
-        // Ensure we know the limit and pages if they were lost during direct deep link entry
-        /**
-         * Navigation batch.
-         * @type {ImageResult[]} - Additional results for navigation across page boundaries.
-         */
-        let newImages = [];
-
-        if (searchMode === 'local_fav') {
-          const localResults = await searchLocalFaves({
-            boorusToUse: visibleBoorus,
-            query: parseQueryResults(queryToUse),
-            limit: pageLimit,
-            page: currentPage,
-            sd: sortDirection,
-            sf: sortField,
-          });
-          setTotalItems(localResults.total);
-          newImages = localResults.images;
-          setTotalPages(Math.max(1, Math.ceil(localResults.total / pageLimit)));
-        } else {
-          const syncData = await syncUserGalleryPages({
-            query: parseQueryResults(queryToUse),
-            limit: pageLimit,
-            page: currentPage,
-            allowedBoorus: visibleBoorus,
-            sd: sortDirection,
-            sf: sortField,
-          });
-
-          if (syncData) {
-            setPageLimit(syncData.syncLimit);
-            setTotalItems(syncData.totalCount);
-            setTotalPages(Math.max(1, Math.ceil(syncData.totalCount / syncData.syncLimit)));
-          }
-
-          newImages = await searchImages({
-            query: parseQueryResults(queryToUse),
-            limit: pageLimit,
-            page: currentPage,
-            allowedBoorus: visibleBoorus,
-            sd: sortDirection,
-            sf: sortField,
-          });
-        }
-
-        if (newImages.length > 0) {
-          setCurrentImages(newImages);
-          sourceArray = newImages;
-          idx = sourceArray.findIndex(matchesImage);
-
-          // If the image shifted pages dynamically on the server, just start at 0
-          if (idx === -1) {
-            handleOpenImage(newImages[0]);
-            return;
-          }
-        } else {
-          alert(t('emptyQuery'));
+    const next = direction === 'next';
+    const signal = beginRequest();
+    try {
+      let last = totalPages;
+      if (idx === -1) {
+        const result = await requestPage(currentPage, signal);
+        if (signal.aborted || invalidateViewer()) return;
+        if (result.failedBoards.length && !result.images.length) {
+          setFailedBoards(result.failedBoards);
+          alert(t('apiFetch'));
           return;
         }
-      } catch (e) {
-        logger.error(e);
+        sourceArray = displayPage(result, currentPage);
+        last = result.totalPages;
+        idx = sourceArray.findIndex(matchesImage);
+        if (idx === -1) {
+          if (sourceArray[0]) handleOpenImage(sourceArray[0]);
+          else alert(t('emptyQuery'));
+          return;
+        }
+      }
+      const neighbor = sourceArray[idx + (next ? 1 : -1)];
+      if (neighbor && !changed.has(neighbor.booruUrl)) {
+        handleOpenImage(neighbor);
         return;
       }
-    }
-
-    // Now that sourceArray and idx are cleanly restored, we run the normal robust logic!
-    if (direction === 'next') {
-      if (idx < sourceArray.length - 1) {
-        handleOpenImage(sourceArray[idx + 1]);
-      } else if (sourceArray === currentImages && currentPage < totalPages) {
-        const nextPage = currentPage + 1;
-        const queryToUse = searchQuery.trim() === '' ? geString : searchQuery;
-        /**
-         * Navigation batch.
-         * @type {ImageResult[]} - Additional results for navigation across page boundaries.
-         */
-        let newImages = [];
-
-        try {
-          if (searchMode === 'local_fav') {
-            const localResults = await searchLocalFaves({
-              boorusToUse: visibleBoorus,
-              query: parseQueryResults(queryToUse),
-              limit: pageLimit,
-              page: nextPage,
-              sd: sortDirection,
-              sf: sortField,
-            });
-            setTotalItems(localResults.total);
-            newImages = localResults.images;
-            setTotalPages(Math.max(1, Math.ceil(localResults.total / pageLimit)));
-          } else {
-            await syncUserGalleryPages({
-              query: parseQueryResults(queryToUse),
-              limit: pageLimit,
-              page: nextPage,
-              allowedBoorus: visibleBoorus,
-              sd: sortDirection,
-              sf: sortField,
-            });
-
-            newImages = await searchImages({
-              query: parseQueryResults(queryToUse),
-              limit: pageLimit,
-              page: nextPage,
-              allowedBoorus: visibleBoorus,
-              sd: sortDirection,
-              sf: sortField,
-            });
-          }
-
-          if (isInfiniteScroll) {
-            setCurrentImages((prev) => {
-              const prevIds = new Set(prev.map((p) => p.id));
-              const uniqueNew = newImages.filter((f) => !prevIds.has(f.id));
-              return [...prev, ...uniqueNew];
-            });
-          } else {
-            setCurrentImages(newImages);
-          }
-          setCurrentPage(nextPage);
-          if (newImages.length > 0) {
-            handleOpenImage(newImages[0]);
-          }
-        } catch (e) {
-          logger.error(e);
-        }
-      } else {
-        alert(t('noMoreImages'));
+      if (needsRefresh || changed.size) {
+        alert([t('backGallery'), t('refresh')].join(' → '));
+        return;
       }
-    } else if (direction === 'prev') {
-      if (idx > 0) {
-        handleOpenImage(sourceArray[idx - 1]);
-      } else if (sourceArray === currentImages && currentPage > 1) {
-        const prevPage = currentPage - 1;
-        const queryToUse = searchQuery.trim() === '' ? geString : searchQuery;
-        /**
-         * Navigation batch.
-         * @type {ImageResult[]} - Additional results for navigation across page boundaries.
-         */
-        let newImages = [];
-
-        try {
-          if (searchMode === 'local_fav') {
-            const localResults = await searchLocalFaves({
-              boorusToUse: visibleBoorus,
-              query: parseQueryResults(queryToUse),
-              limit: pageLimit,
-              page: prevPage,
-              sd: sortDirection,
-              sf: sortField,
-            });
-            setTotalItems(localResults.total);
-            newImages = localResults.images;
-            setTotalPages(Math.max(1, Math.ceil(localResults.total / pageLimit)));
-          } else {
-            await syncUserGalleryPages({
-              query: parseQueryResults(queryToUse),
-              limit: pageLimit,
-              page: prevPage,
-              allowedBoorus: visibleBoorus,
-              sd: sortDirection,
-              sf: sortField,
-            });
-
-            newImages = await searchImages({
-              query: parseQueryResults(queryToUse),
-              limit: pageLimit,
-              page: prevPage,
-              allowedBoorus: visibleBoorus,
-              sd: sortDirection,
-              sf: sortField,
-            });
-          }
-
-          if (isInfiniteScroll) {
-            // If using infinite scroll, scrolling upwards essentially pre-pends to the master list
-            setCurrentImages((prev) => {
-              const prevIds = new Set(prev.map((p) => p.id));
-              const uniqueNew = newImages.filter((f) => !prevIds.has(f.id));
-              return [...uniqueNew, ...prev];
-            });
-          } else {
-            setCurrentImages(newImages);
-          }
-          setCurrentPage(prevPage);
-          if (newImages.length > 0) {
-            handleOpenImage(newImages[newImages.length - 1]);
-          }
-        } catch (e) {
-          logger.error(e);
-        }
-      } else {
+      if (sourceArray === trendingImages || sourceArray === watchedImages) {
         alert(t('noMoreImages'));
+        return;
       }
+      const range = loaded.current;
+      let page = next ? range.last + 1 : range.first - 1;
+      while (page >= 1 && page <= last) {
+        const result = await requestPage(page, signal);
+        if (signal.aborted || invalidateViewer()) return;
+        if (blockedByGap(result, page) || result.failedBoards.some((board) => board.overlap)) {
+          setNeedsRefresh(true);
+          alert([t('backGallery'), t('refresh')].join(' → '));
+          return;
+        }
+        if (result.failedBoards.length) {
+          setFailedBoards(result.failedBoards);
+          alert(t('apiFetch'));
+          return;
+        }
+        if (!canExtend(result, !next)) {
+          setNeedsRefresh(true);
+          alert([t('backGallery'), t('refresh')].join(' → '));
+          return;
+        }
+        if (!result.images.length) break;
+        const images = displayPage(result, page, isInfiniteScroll);
+        const target = images[next ? 0 : images.length - 1];
+        if (target) {
+          handleOpenImage(target);
+          return;
+        }
+        page += next ? 1 : -1;
+      }
+      alert(t('noMoreImages'));
+    } catch (error) {
+      if (!signal.aborted) logger.error(error);
     }
   };
 
@@ -1484,10 +1715,14 @@ const App = () => {
    * @param {number} newPage - Requested one-based page number.
    */
   const changePage = (newPage) => {
-    const params = new URLSearchParams(location.search);
-    params.set('page', newPage.toString());
-
-    router.current?.navigate(`/search?${params.toString()}`);
+    if (
+      !Number.isSafeInteger(newPage) ||
+      newPage < 1 ||
+      (newPage > totalPages && newPage !== retryTarget)
+    )
+      return;
+    requestedPage.current = newPage;
+    retryGallery();
   };
 
   /**
@@ -1496,13 +1731,11 @@ const App = () => {
    * @param {string} newSd - New sort direction.
    */
   const handleSortChange = (newSf, newSd) => {
-    setSortField(newSf);
-    setSortDirection(newSd);
-    setCurrentPage(1);
-    setIs404(false);
-    hasSynced.current = false;
-    setGalleryRateLimited(false);
-    lastGalleryFetchTime.current = 0;
+    const params = new URLSearchParams(location.search);
+    params.set('sf', newSf);
+    params.set('sd', newSd);
+    params.set('page', '1');
+    router.current?.navigate('/search?' + params);
   };
 
   /**
@@ -1539,6 +1772,7 @@ const App = () => {
    * @param {ImageResult} img - Result to display in the viewer.
    */
   const handleOpenImage = (img) => {
+    if (invalidateViewer()) return;
     if (!viewingImage) {
       galleryPath.current = viewingProfile ? null : location.pathname + location.search;
     }
@@ -1599,14 +1833,16 @@ const App = () => {
    * Range start.
    * @type {number} - First result number displayed.
    */
-  const startItem = totalItems === 0 ? 0 : (currentPage - 1) * pageLimit + 1;
-  /**
-   * Range end.
-   * @type {number} - Last result number displayed.
-   */
-  const endItem = infinityScrollMode
-    ? startItem - 1 + currentImages.length
-    : Math.min(currentPage * pageLimit, totalItems);
+  const startItem = currentImages.length ? rangeOffset + 1 : 0;
+  const endItem = currentImages.length ? rangeOffset + currentImages.length : 0;
+  const previousPage = previousDestination(firstLoaded, totalPages);
+  const earlierPage =
+    !currentImages.length && totalItems > 0 && currentPage > totalPages ? totalPages : 0;
+  const retryAction = retryTarget
+    ? () => changePage(retryTarget)
+    : moreFailed
+      ? loadNextPage
+      : retryGallery;
 
   // Wait page load
   useEffect(() => {
@@ -1628,6 +1864,69 @@ const App = () => {
     return () => cancelAnimationFrame(frame);
   }, [viewingImage]);
 
+  /** Leave an invalidated gallery snapshot without navigating to another stale card.
+   * @returns {boolean} - Whether navigation must stop until the gallery is refreshed.
+   */
+  const invalidateViewer = () => {
+    if (searchMode !== 'api') return false;
+    const { changed } = checkFilters(visibleBoorus);
+    if (!changed.size) return false;
+    setNeedsRefresh(true);
+    if (viewingImage && changed.has(viewingImage.booruUrl)) closeViewer(true);
+    return true;
+  };
+
+  useEffect(() => {
+    /** Handle preferences changed by another tab.
+     * @param {StorageEvent} event - Local preference update or storage clear.
+     */
+    const onStorage = (event) => {
+      if (
+        event.storageArea === localStorage &&
+        (event.key === 'app_booruFilters' || event.key === null)
+      )
+        invalidateViewer();
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  });
+
+  /** Restore only a card that survived the most recent filter check.
+   * @param {boolean} [invalidated] - True if the caller already removed incompatible rows.
+   */
+  const closeViewer = (invalidated = false) => {
+    if (!viewingImage) return;
+    if (invalidated || (searchMode === 'api' && checkFilters(visibleBoorus).changed.size)) {
+      setNeedsRefresh(true);
+      const first = loaded.current.pages.keys().next();
+      if (!first.done) returnToCard.current = first.value;
+      else if (galleryPath.current) returnToEmptyGallery.current = true;
+    }
+    const origin = galleryPath.current;
+    if (!origin && !currentImages.length) {
+      goToHome();
+      return;
+    }
+
+    const active = loaded.current.pages.get(imageKey(viewingImage)) ?? currentPage;
+    const home = origin === '/' && active === 1;
+    const params = new URLSearchParams(origin?.split('?')[1]);
+    if (searchQuery) params.set('q', searchQuery);
+    if (sortField !== 'created_at') params.set('sf', sortField);
+    if (sortDirection !== 'desc') params.set('sd', sortDirection);
+    if (searchMode !== 'api') params.set('mode', searchMode);
+    if (active !== 1 || params.has('page')) params.set('page', String(active));
+    setCurrentPage(active);
+
+    if (
+      !returnToEmptyGallery.current &&
+      (loaded.current.pages.has(imageKey(viewingImage)) ||
+        (home && !returnToCard.current && !needsRefresh && !invalidated))
+    )
+      returnToCard.current = imageKey(viewingImage);
+    router.current?.navigate(home ? '/' : `/search?${params}`);
+  };
+
   if (!isReady)
     return (
       <div
@@ -1642,26 +1941,6 @@ const App = () => {
         </div>
       </div>
     );
-
-  const closeViewer = () => {
-    if (!viewingImage) return;
-    const origin = galleryPath.current;
-    if (!origin && !currentImages.length) {
-      goToHome();
-      return;
-    }
-
-    const home = origin === '/' && currentPage === 1;
-    const params = new URLSearchParams(origin?.split('?')[1]);
-    if (searchQuery) params.set('q', searchQuery);
-    if (sortField !== 'created_at') params.set('sf', sortField);
-    if (sortDirection !== 'desc') params.set('sd', sortDirection);
-    if (searchMode !== 'api') params.set('mode', searchMode);
-    if (currentPage !== 1 || params.has('page')) params.set('page', String(currentPage));
-
-    returnToCard.current = `${viewingImage.booruUrl}_${viewingImage.id}`;
-    router.current?.navigate(home ? '/' : `/search?${params}`);
-  };
 
   /** Use only history entries belonging to this app or the current PWA pane. */
   const backPage = () => {
@@ -1680,9 +1959,12 @@ const App = () => {
 
   const galleryFailures =
     searchMode === 'api' && failedBoards.length
-      ? failedBoards.map(({ hostname, message }, index) => (
+      ? failedBoards.map(({ origin, hostname, message }, index) => (
           <div key={`${hostname}-${index}`} className="mb-1">
             <strong>{hostname}</strong>
+            {retainedBoards.has(origin) && (
+              <span className="ms-2 fw-semibold">{t('retainedResults')}</span>
+            )}
             <RequestFailure message={message} />
           </div>
         ))
@@ -1979,7 +2261,7 @@ const App = () => {
       ) : viewingImage ? (
         <ImageViewer
           image={viewingImage}
-          onClose={closeViewer}
+          onClose={() => closeViewer()}
           onSearch={handleSearchSubmit}
           onOpenProfile={handleOpenProfile}
           onOpenImage={handleOpenImage}
@@ -2131,48 +2413,119 @@ const App = () => {
                       sd={sortDirection}
                       onSortChange={handleSortChange}
                       isInfiniteScroll={isInfiniteScroll}
-                      onInfiniteScrollChange={setIsInfiniteScroll}
+                      onInfiniteScrollChange={changeScrollMode}
                     />
                   )}
 
-                  {isSearching ? (
+                  {isSearching && (!retryingPartial || !currentImages.length) ? (
                     <div className="text-center mt-5">
                       <div className="spinner-border text-primary" role="status">
                         <span className="visually-hidden">{t('fetching')}</span>
                       </div>
                       <p className="mt-2 text-muted fw-semibold">{t('fetchingLatest')}</p>
                     </div>
-                  ) : galleryFailures && !currentImages.length ? (
-                    <ErrorPage title={t('apiFetch')} action={t('retry')} onAction={refreshHomepage}>
+                  ) : galleryFailures && !currentImages.length && !earlierPage ? (
+                    <ErrorPage
+                      title={t('apiFetch')}
+                      action={t('retry')}
+                      onAction={retryTarget ? () => changePage(retryTarget) : retryGallery}
+                    >
                       {galleryFailures}
                     </ErrorPage>
                   ) : (
                     <>
-                      {/* Top Pagination and Info */}
-                      {!infinityScrollMode && (currentImages.length > 0 || totalPages > 1) && (
-                        <PaginationBar
-                          currentPage={currentPage}
-                          totalPages={totalPages}
-                          isHomepage={isHomepage}
-                          onPageChange={changePage}
-                          className="mt-4"
-                        />
+                      {earlierPage > 0 && (
+                        <div className="text-center mb-3">
+                          <p role="status">{t('earlierResults')}</p>
+                          <button
+                            type="button"
+                            className="btn btn-outline-primary"
+                            disabled={isSearching}
+                            onClick={() => changePage(earlierPage)}
+                          >
+                            {t('previous')} · {t('page')} {earlierPage}
+                          </button>
+                        </div>
                       )}
+                      {!earlierPage && infinityScrollMode && previousPage > 0 && (
+                        <div className="text-center mb-3">
+                          <button
+                            className="btn btn-outline-secondary"
+                            type="button"
+                            onClick={() => changePage(previousPage)}
+                          >
+                            {t('previous')}
+                          </button>
+                        </div>
+                      )}
+                      {(!infinityScrollMode || !currentImages.length) && needsRefresh && (
+                        <div className="text-center mb-3">
+                          <button
+                            type="button"
+                            className="btn btn-outline-secondary"
+                            onClick={refreshHomepage}
+                          >
+                            {t('refresh')}
+                          </button>
+                        </div>
+                      )}
+                      {/* Top Pagination and Info */}
+                      {!earlierPage &&
+                        !infinityScrollMode &&
+                        (currentImages.length > 0 || totalPages > 1) && (
+                          <PaginationBar
+                            currentPage={currentPage}
+                            totalPages={totalPages}
+                            onPageChange={changePage}
+                            className="mt-4"
+                          />
+                        )}
                       <center className="text-muted small fw-bold  mb-4">
-                        {totalItems > 0 &&
+                        {currentImages.length > 0 &&
+                          totalItems > 0 &&
                           t('resultRange', { start: startItem, end: endItem, total: totalItems })}
                       </center>
 
+                      {missingPage > 0 && missingPage !== retryTarget && (
+                        <div className="alert alert-warning" role="alert">
+                          <button
+                            type="button"
+                            className="btn btn-sm btn-outline-secondary"
+                            disabled={isSearching}
+                            onClick={() => {
+                              checkFilters(visibleBoorus);
+                              const pendingPage = nextIncomplete(incomplete.current, currentPage);
+                              if (!pendingPage || pendingPage !== missingPage) {
+                                setMissingPage(pendingPage);
+                                setNeedsRefresh(true);
+                                return;
+                              }
+                              requestedPage.current = pendingPage;
+                              retryGallery();
+                            }}
+                          >
+                            {t('retry')} · {t('page')} {missingPage}
+                          </button>
+                        </div>
+                      )}
                       {galleryFailures && (
                         <div className="alert alert-warning" role="alert">
                           {galleryFailures}
-                          <button
-                            type="button"
-                            className="btn btn-sm btn-outline-secondary mt-2"
-                            onClick={refreshHomepage}
-                          >
-                            {t('retry')}
-                          </button>
+                          {!(
+                            infinityScrollMode &&
+                            currentImages.length &&
+                            lastLoaded < totalPages &&
+                            !needsRefresh
+                          ) && (
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-outline-secondary mt-2"
+                              disabled={isSearching || isFetchingMore}
+                              onClick={retryAction}
+                            >
+                              {t('retry')}
+                            </button>
+                          )}
                         </div>
                       )}
                       <ImageGallery
@@ -2186,28 +2539,25 @@ const App = () => {
                         <div ref={galleryObserverTarget} className="text-center py-4 w-100 mt-2">
                           {isFetchingMore ? (
                             <div className="spinner-border text-primary" role="status"></div>
-                          ) : galleryRateLimited ? (
-                            <div
-                              className="alert p-3 mb-0 rounded shadow-sm border-0 mx-auto"
-                              style={{
-                                maxWidth: '500px',
-                                backgroundColor: 'var(--app-surface)',
-                                color: 'var(--app-text)',
-                                borderLeft: '4px solid #dc3545 !important',
-                              }}
+                          ) : needsRefresh ? (
+                            <button
+                              type="button"
+                              className="btn btn-outline-secondary"
+                              onClick={refreshHomepage}
                             >
-                              <div className="d-flex flex-column text-center">
-                                <h6 className="fw-bold text-danger mb-2">
-                                  <i className="fa-solid fa-shield-halved me-2"></i>
-                                  {t('securityLock')}
-                                </h6>
-                                <span className="small fw-semibold text-muted">
-                                  {t('autoLoadDisabled')}
-                                </span>
-                              </div>
-                            </div>
-                          ) : currentPage < totalPages ? (
-                            <span className="text-muted small fw-semibold">{t('scrollMore')}</span>
+                              {t('refresh')}
+                            </button>
+                          ) : lastLoaded < totalPages ? (
+                            <button
+                              type="button"
+                              className="btn btn-outline-secondary"
+                              disabled={isSearching}
+                              onClick={
+                                moreFailed || failedBoards.length ? retryAction : loadNextPage
+                              }
+                            >
+                              {t(moreFailed || failedBoards.length ? 'retry' : 'next')}
+                            </button>
                           ) : (
                             <span className="text-muted small fw-semibold">{t('resultsEnd')}</span>
                           )}
@@ -2216,13 +2566,13 @@ const App = () => {
 
                       {/* Top Pagination and Info */}
                       <center className="text-muted small fw-bold  mt-4">
-                        {totalItems > 0 &&
+                        {currentImages.length > 0 &&
+                          totalItems > 0 &&
                           t('resultRange', { start: startItem, end: endItem, total: totalItems })}
                       </center>
                       {!infinityScrollMode && currentImages.length > 0 && (
                         <PaginationBar
                           currentPage={currentPage}
-                          isHomepage={isHomepage}
                           totalPages={totalPages}
                           onPageChange={changePage}
                           className="mb-4"
@@ -2235,7 +2585,7 @@ const App = () => {
                           sd={sortDirection}
                           onSortChange={handleSortChange}
                           isInfiniteScroll={isInfiniteScroll}
-                          onInfiniteScrollChange={setIsInfiniteScroll}
+                          onInfiniteScrollChange={changeScrollMode}
                         />
                       )}
                     </>

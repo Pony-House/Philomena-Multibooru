@@ -1,3 +1,4 @@
+import { readBooruFilters } from '../../services/api/Filters.js';
 import { t } from '../../i18n.js';
 import { useEffect, useState } from 'react';
 import { confirm } from '../../dialogs.js';
@@ -192,7 +193,7 @@ export const Accounts = ({
      * Filter preferences.
      * @type {Record<string, number>} - Stored choices indexed by board.
      */
-    const storedFilters = JSON.parse(localStorage.getItem('app_booruFilters') || '{}');
+    const storedFilters = readBooruFilters();
     if (storedFilters[booruUrl]) {
       delete storedFilters[booruUrl];
       localStorage.setItem('app_booruFilters', JSON.stringify(storedFilters));

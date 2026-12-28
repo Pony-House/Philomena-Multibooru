@@ -1,4 +1,6 @@
 export default {
+  earlierResults: '之前的页面中有可用结果。',
+  retainedResults: '正在显示此服务器之前的结果。',
   offlineTitle: '离线图库',
   offlineSave: '离线保存',
   offlineAuto: '打开时自动保存原图（需要持久存储）',

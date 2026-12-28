@@ -1,4 +1,6 @@
 export default {
+  earlierResults: 'Hasil tersedia di halaman sebelumnya.',
+  retainedResults: 'Menampilkan hasil sebelumnya dari server ini.',
   offlineTitle: 'Koleksi luring',
   offlineSave: 'Simpan luring',
   offlineAuto: 'Simpan saat dibuka (perlu penyimpanan persisten)',

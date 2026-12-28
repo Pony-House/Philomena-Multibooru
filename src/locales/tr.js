@@ -1,4 +1,6 @@
 export default {
+  earlierResults: 'Önceki sayfalardan birinde sonuçlar var.',
+  retainedResults: 'Bu sunucunun önceki sonuçları gösteriliyor.',
   offlineTitle: 'Çevrimdışı arşiv',
   offlineSave: 'Çevrimdışı kaydet',
   offlineAuto: 'Açıldığında kaydet (kalıcı depolama gerekir)',

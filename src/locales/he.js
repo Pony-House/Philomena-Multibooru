@@ -1,4 +1,6 @@
 export default {
+  earlierResults: 'יש תוצאות זמינות בדף קודם.',
+  retainedResults: 'מוצגות תוצאות קודמות משרת זה.',
   offlineTitle: 'ספרייה לא מקוונת',
   offlineSave: 'שמירה לא מקוונת',
   offlineAuto: 'שמירה בפתיחה (נדרש אחסון מתמיד)',

@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { t } from '../../i18n.js';
 /**
  * Renders result controls.
@@ -10,6 +11,7 @@ export const SearchControls = ({
   isInfiniteScroll,
   onInfiniteScrollChange,
 }) => {
+  const toggleId = useId();
   return (
     <div
       className={`d-flex flex-wrap gap-2 align-items-center px-2 py-2${isInfiniteScroll ? ' mb-5' : ''} rounded shadow-sm border`}
@@ -20,6 +22,7 @@ export const SearchControls = ({
       </span>
       <select
         className="form-select form-select-sm w-auto fw-semibold"
+        aria-label={t('sortBy')}
         value={sf}
         onChange={(e) => onSortChange(e.target.value, sd)}
         style={{
@@ -47,6 +50,7 @@ export const SearchControls = ({
       </span>
       <select
         className="form-select form-select-sm w-auto fw-semibold"
+        aria-label={t('order')}
         value={sd}
         onChange={(e) => onSortChange(sf, e.target.value)}
         style={{
@@ -65,14 +69,14 @@ export const SearchControls = ({
           <input
             className="form-check-input mt-0 me-2"
             type="checkbox"
-            id="infiniteScrollToggle"
+            id={toggleId}
             checked={isInfiniteScroll}
             onChange={(e) => onInfiniteScrollChange(e.target.checked)}
             style={{ cursor: 'pointer' }}
           />
           <label
             className="form-check-label small fw-bold"
-            htmlFor="infiniteScrollToggle"
+            htmlFor={toggleId}
             style={{ color: 'var(--app-text-muted)', cursor: 'pointer' }}
           >
             {t('infinite')}

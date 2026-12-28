@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 
 import { logger } from '../../Console.mjs';
 import { fetchProfile } from '../../services/api/Profile.js';
-import { fetchComments, searchImages, syncUserGalleryPages } from '../../services/api/Images.js';
+import { fetchComments, syncUserGalleryPages } from '../../services/api/Images.js';
 import { getAccountBooru } from '../../services/api/System.js';
 
 import { Image } from '../image/ImageGallery.jsx';
@@ -100,39 +100,25 @@ export const UserProfile = ({
           const favedQuery = `faved_by_id:${userProfile.id}`;
           const allowedBoorus = [booruUrl];
 
-          // await clearImageCache();
-          await Promise.all([
-            syncUserGalleryPages({
-              query: parseQueryResults(uploaderQuery),
-              allowedBoorus,
-              perPage: 4,
-              account: account ?? undefined,
-            }),
-            syncUserGalleryPages({
-              query: parseQueryResults(favedQuery),
-              allowedBoorus,
-              perPage: 4,
-              account: account ?? undefined,
-            }),
-          ]);
-
           const [uploadsRes, favesRes, commentsRes] = await Promise.all([
-            searchImages({
+            syncUserGalleryPages({
               query: parseQueryResults(uploaderQuery),
-              limit: 4,
-              allowedBoorus: allowedBoorus,
+              allowedBoorus,
+              perPage: 4,
+              account: account ?? undefined,
             }),
-            searchImages({
+            syncUserGalleryPages({
               query: parseQueryResults(favedQuery),
-              limit: 4,
-              allowedBoorus: allowedBoorus,
+              allowedBoorus,
+              perPage: 4,
+              account: account ?? undefined,
             }),
             fetchComments(booruUrl, account ? account.apiKey : '', `user_id:${userId}`, 1),
           ]);
 
           if (loadCache.isMounted) {
-            setRecentUploads(uploadsRes);
-            setRecentFaves(favesRes);
+            setRecentUploads(uploadsRes.images);
+            setRecentFaves(favesRes.images);
             setRecentComments(commentsRes.comments.slice(0, 3));
           }
         }

@@ -1,3 +1,4 @@
+import { imageKey, sortValue } from './pagination.js';
 import { dbConnection } from '../../db/connection.js';
 import { fixImageObj } from './Images.js';
 
@@ -9,6 +10,23 @@ import { fixImageObj } from './Images.js';
  * Gallery result.
  * @typedef {import('./Images.js').ImageResult} ImageResult - Image with board interaction data.
  */
+
+/** Retain only ordered keys for the most recent search in this tab.
+ * @type {{query:string,keys:string[]}|null} - Invalidated after any favorite write.
+ */
+let lastSearch = null;
+let revision = 0;
+const changes =
+  typeof BroadcastChannel === 'function' ? new BroadcastChannel('philomena-favorite-pages') : null;
+const invalidate = () => {
+  lastSearch = null;
+  revision++;
+};
+if (changes) changes.onmessage = invalidate;
+const changed = () => {
+  invalidate();
+  changes?.postMessage(null);
+};
 
 /**
  * Formats the local fave data object.
@@ -41,10 +59,11 @@ const formatLocalFaveData = (img) => {
  */
 export const updateLocalFave = async (img) => {
   await dbConnection.update({
-    in: 'LocalFaves',
+    in: 'BoardFavorites',
     set: formatLocalFaveData(img),
     where: { id: img.id, booruUrl: img.booruUrl },
   });
+  changed();
 };
 
 /**
@@ -59,7 +78,7 @@ export const checkLocalFave = async (imageId, booruUrl) => {
    * @type {ImageObj[]} - Records matching both board and image ID.
    */
   const results = await dbConnection.select({
-    from: 'LocalFaves',
+    from: 'BoardFavorites',
     where: { id: imageId, booruUrl: booruUrl },
   });
   return results.length > 0;
@@ -79,61 +98,19 @@ export const toggleLocalFave = async (img) => {
 
   if (isFaved) {
     await dbConnection.remove({
-      from: 'LocalFaves',
+      from: 'BoardFavorites',
       where: { id: img.id, booruUrl: img.booruUrl },
     });
+    changed();
     return false;
   }
 
   await dbConnection.insert({
-    into: 'LocalFaves',
-    values: [formatLocalFaveData(img)],
+    into: 'BoardFavorites',
+    values: [{ ...formatLocalFaveData(img), imageKey: imageKey(img) }],
   });
+  changed();
   return true;
-};
-
-/**
- * Returns the total count of favorited images in the database for a specific query.
- * @param {string} [query='*'] Search query to count.
- * @param {string[]|null} [allowedBoorus=null] Optional booru whitelist.
- * @returns {Promise<number>} Total items count.
- */
-export const countLocalFaves = async (query = '*', allowedBoorus = null) => {
-  const whereClause =
-    Array.isArray(allowedBoorus) && allowedBoorus.length > 0
-      ? { booruUrl: { in: allowedBoorus } }
-      : undefined;
-
-  if (query === '*' || query.trim() === '') {
-    return await dbConnection.count({
-      where: whereClause,
-      from: 'LocalFaves',
-    });
-  }
-
-  // If there are specific tags, we have to fetch to filter accurately,
-  // but we only process exactly what matches.
-  const queryTags = query
-    .toLowerCase()
-    .split(',')
-    .map((t) => t.trim())
-    .filter((t) => t !== '');
-
-  /**
-   * Tag matching inputs.
-   * @type {ImageObj[]} - Favorite records to inspect for matching tags.
-   */
-  const allFaves = await dbConnection.select({
-    from: 'LocalFaves',
-    where: whereClause,
-  });
-
-  const matched = allFaves.filter((img) => {
-    const imgTags = img.tags.map((t) => t.toLowerCase());
-    return queryTags.every((qt) => imgTags.includes(qt));
-  });
-
-  return matched.length;
 };
 
 /**
@@ -142,7 +119,7 @@ export const countLocalFaves = async (query = '*', allowedBoorus = null) => {
  * @param {string} [config.query='*'] - Comma-separated tags or a wildcard.
  * @param {number} [config.limit=50] - Maximum results per page.
  * @param {number} [config.page=1] - One-based page number.
- * @param {string[]} [config.boorusToUse] - Optional list of board URLs.
+ * @param {string[]} [config.boorusToUse] - Selected origins. An empty list matches nothing and omission includes every board.
  * @param {string} [config.sd='desc'] - Sort direction.
  * @param {string} [config.sf='createdAt'] - Image field used for ordering.
  * @returns {Promise<{images: ImageResult[], total: number}>} - Requested images and total matching count.
@@ -155,140 +132,66 @@ export const searchLocalFaves = async ({
   sd = 'desc',
   sf = 'createdAt',
 }) => {
-  /**
-   * Pagination offset.
-   * @type {number} - Matching records to skip before this page.
-   */
-  const skipCount = (page - 1) * limit;
-
-  /**
-   * Database ordering.
-   * @type {string} - Column corresponding to the requested sort field.
-   */
-  let sortField = 'createdAt';
-  switch (sf) {
-    case 'updated_at':
-      sortField = 'updatedAt';
-      break;
-    case 'first_seen_at':
-      sortField = 'firstSeenAt';
-      break;
-    case 'score':
-    case 'wilson_score':
-      sortField = 'wilsonScore';
-      break;
-    case 'upvotes':
-      sortField = 'upvotes';
-      break;
-    case 'downvotes':
-      sortField = 'downvotes';
-      break;
-    case 'faves':
-      sortField = 'faves';
-      break;
-    case 'comments':
-    case 'comment_count':
-      sortField = 'commentCount';
-      break;
-    case 'size':
-      sortField = 'size';
-      break;
-    case 'width':
-      sortField = 'width';
-      break;
-    case 'height':
-      sortField = 'height';
-      break;
-    default:
-      sortField = 'createdAt';
-      break;
-  }
-
-  /**
-   * Sort direction.
-   * @type {string} - Ascending when requested and descending otherwise.
-   */
-  const sortType = sd && sd.toLowerCase() === 'asc' ? 'asc' : 'desc';
-
-  const whereClause =
-    Array.isArray(boorusToUse) && boorusToUse.length > 0
-      ? { booruUrl: { in: boorusToUse } }
-      : undefined;
-
-  /**
-   * Favorite count.
-   * @type {number} - Matches before pagination.
-   */
-  const total = await countLocalFaves(query, boorusToUse);
-
-  /**
-   * Search output.
-   * @type {ImageResult[]} - Images collected for the requested page.
-   */
-  let results = [];
-
-  if (query === '*' || query.trim() === '') {
-    /**
-     * Unfiltered page.
-     * @type {ImageObj[]} - Favorite rows read directly from storage.
-     */
-    const dbResults = await dbConnection.select({
-      from: 'LocalFaves',
-      where: whereClause,
-      limit: limit,
-      skip: skipCount,
-      order: { by: sortField, type: sortType },
-    });
-
-    results = dbResults.map((item) => fixImageObj({ ...item, interaction: null }));
-  } else {
-    // Memory-safe batching loop when dealing with JS array intersection
-    const queryTags = query
-      .toLowerCase()
-      .split(',')
-      .map((t) => t.trim())
-      .filter((t) => t !== '');
-
-    const gatheredResults = [];
-    let currentDbSkip = 0;
-    const batchSize = Math.max(limit * 2, 100); // Fetch a safe buffer
-    let itemsToSkip = skipCount;
-
-    while (gatheredResults.length < limit) {
-      /**
-       * Tag search batch.
-       * @type {ImageObj[]} - Favorite records awaiting tag checks.
+  if (boorusToUse?.length === 0) return { images: [], total: 0 };
+  const tags =
+    query.trim() === '*'
+      ? []
+      : query
+          .toLowerCase()
+          .split(',')
+          .map((tag) => tag.trim())
+          .filter(Boolean);
+  const identity = JSON.stringify([tags, boorusToUse, sf, sd]);
+  const version = revision;
+  const start = (page - 1) * limit;
+  let keys = lastSearch?.query === identity ? lastSearch.keys : null;
+  if (!keys) {
+    const boards = boorusToUse ? new Set(boorusToUse) : null;
+    const ranked = [];
+    let after = '';
+    for (;;) {
+      /** Retain only the current batch of full records while ranking favorites.
+       * @type {ImageObj[]} - Consecutive primary keys.
        */
-      const batch = await dbConnection.select({
-        from: 'LocalFaves',
-        where: whereClause,
-        order: { by: sortField, type: sortType },
-        limit: batchSize,
-        skip: currentDbSkip,
+      const rows = await dbConnection.select({
+        from: 'BoardFavorites',
+        where: { imageKey: { '>': after } },
+        order: { by: 'imageKey', type: 'asc' },
+        limit: 256,
       });
-
-      if (batch.length === 0) break; // Reached the end of the DB
-
-      currentDbSkip += batch.length;
-
-      const filteredBatch = batch.filter((img) => {
-        const imgTags = img.tags.map((t) => t.toLowerCase());
-        return queryTags.every((qt) => imgTags.includes(qt));
-      });
-
-      for (const item of filteredBatch) {
-        if (itemsToSkip > 0) {
-          itemsToSkip--;
-        } else if (gatheredResults.length < limit) {
-          gatheredResults.push(fixImageObj({ ...item, interaction: null }));
+      for (const row of rows) {
+        if (boards && !boards.has(row.booruUrl)) continue;
+        if (tags.length) {
+          const names = new Set(row.tags.map((tag) => tag.toLowerCase()));
+          if (!tags.every((tag) => names.has(tag))) continue;
         }
+        ranked.push({ key: imageKey(row), value: sortValue(row, sf) });
       }
+      if (rows.length < 256) break;
+      after = imageKey(rows[rows.length - 1]);
     }
-
-    results = gatheredResults;
+    ranked.sort(
+      (a, b) => (a.value - b.value) * (sd === 'asc' ? 1 : -1) || a.key.localeCompare(b.key),
+    );
+    keys = ranked.map((row) => row.key);
+    if (version === revision) lastSearch = { query: identity, keys };
   }
-
-  return { images: results, total };
+  const selected = keys.slice(start, start + limit);
+  if (!selected.length) return { images: [], total: keys.length };
+  /** Restore cached order after indexed lookup.
+   * @type {ImageObj[]} - Only records on the requested page.
+   */
+  const rows = await dbConnection.select({
+    from: 'BoardFavorites',
+    where: { imageKey: { in: selected } },
+  });
+  const positions = new Map(selected.map((key, index) => [key, index]));
+  if (rows.length !== selected.length) lastSearch = null;
+  rows.sort((a, b) => (positions.get(imageKey(a)) ?? 0) - (positions.get(imageKey(b)) ?? 0));
+  return {
+    images: rows.map((row) => fixImageObj({ ...row, interaction: null })),
+    total: keys.length,
+  };
 };
 
 /**
@@ -296,7 +199,8 @@ export const searchLocalFaves = async ({
  * @returns {Promise<void>} - Resolves after clearing the favorites table.
  */
 export const clearLocalFaves = async () => {
-  await dbConnection.clear('LocalFaves');
+  await dbConnection.clear('BoardFavorites');
+  changed();
 };
 
 /**
@@ -304,9 +208,8 @@ export const clearLocalFaves = async () => {
  * @returns {Promise<ImageObj[]>} - All locally saved image records.
  */
 export const exportLocalFaves = async () => {
-  return await dbConnection.select({
-    from: 'LocalFaves',
-  });
+  const rows = await dbConnection.select({ from: 'BoardFavorites' });
+  return rows.map(({ imageKey, score, ...image }) => image);
 };
 
 /**
@@ -318,10 +221,11 @@ export const importLocalFaves = async (favesList) => {
   if (!Array.isArray(favesList) || favesList.length === 0) return 0;
 
   const result = await dbConnection.insert({
-    into: 'LocalFaves',
-    values: favesList,
+    into: 'BoardFavorites',
+    values: favesList.map((img) => ({ ...formatLocalFaveData(img), imageKey: imageKey(img) })),
     upsert: true,
   });
 
+  changed();
   return typeof result === 'number' ? result : NaN;
 };

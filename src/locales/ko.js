@@ -1,4 +1,6 @@
 export default {
+  earlierResults: '이전 페이지에 결과가 있습니다.',
+  retainedResults: '이 서버의 이전 결과를 표시하고 있습니다.',
   offlineTitle: '오프라인 보관함',
   offlineSave: '오프라인 저장',
   offlineAuto: '열 때 원본 자동 저장 (영구 저장소 필요)',

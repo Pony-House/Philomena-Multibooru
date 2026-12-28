@@ -1,3 +1,4 @@
+import { pageSession } from '../../services/api/pagination.js';
 import { useVote, publish } from '../../services/imageUpdates.js';
 import { OfflineButton } from '../settings/Offline.jsx';
 import { t, timeSince, playerTranslations } from '../../i18n.js';
@@ -15,7 +16,7 @@ import {
 import { alert } from '../../dialogs.js';
 
 import { logger } from '../../Console.mjs';
-import { fetchComments, searchImages, syncUserGalleryPages } from '../../services/api/Images.js';
+import { fetchComments, syncUserGalleryPages } from '../../services/api/Images.js';
 import { getAccountBooruApi } from '../../services/api/System.js';
 import { checkLocalFave, toggleLocalFave, updateLocalFave } from '../../services/api/LocalFaves.js';
 
@@ -153,6 +154,8 @@ export const ImageViewer = ({
    * @type {UseStateTemplate<number>} - Page requested for related images.
    */
   const [recPage, setRecPage] = useState(1);
+  const recSession = useRef(pageSession());
+  const [recFailed, setRecFailed] = useState(false);
   /**
    * Feed continuation.
    * @type {UseStateTemplate<boolean>} - Whether more recommendations may exist.
@@ -387,7 +390,7 @@ export const ImageViewer = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [image?.id, isNavigating, onClose]);
+  }, [image?.booruUrl, image?.id, isNavigating, onClose]);
 
   // Reset before cached media can fire load or canplay for the new route.
   useLayoutEffect(() => {
@@ -402,7 +405,9 @@ export const ImageViewer = ({
 
   useEffect(() => {
     setRecommendations([]);
+    recSession.current.clear();
     setRecPage(1);
+    setRecFailed(false);
     setHasMoreRecs(true);
     setIsAllowedToFetch(false);
     setIsRateLimited(false);
@@ -529,12 +534,14 @@ export const ImageViewer = ({
       window.removeEventListener('focus', checkFocus);
       document.removeEventListener('visibilitychange', checkFocus);
     };
-  }, [image?.id, enableRecs]);
+  }, [image?.booruUrl, image?.id, enableRecs]);
 
   // Retry Mechanism for Recommendations
   const handleRetryRecs = () => {
     setHasMoreRecs(true);
+    recSession.current.clear();
     setRecPage(1);
+    setRecFailed(false);
     currentRecQuery.current = ''; // Clear query forces useEffect to draw new tags!
     setRecommendations([]);
     setIsRateLimited(false);
@@ -631,31 +638,27 @@ export const ImageViewer = ({
         }
 
         // Fetching from all active boorus selected by the user
-        const activeBoorus = JSON.parse(localStorage.getItem('app_visibleBoorus') || '[]');
-        if (activeBoorus.length === 0) activeBoorus.push(image.booruUrl);
+        const activeBoorus = JSON.parse(
+          localStorage.getItem('app_visibleBoorus') ?? JSON.stringify([image.booruUrl]),
+        );
 
-        await syncUserGalleryPages({
+        const {
+          images: data,
+          totalPages,
+          failedBoards,
+        } = await syncUserGalleryPages({
           query: parseQueryResults(currentRecQuery.current ?? ''),
-          limit: 20,
+          session: recSession.current,
+          perPage: 20,
           page: recPage,
           allowedBoorus: activeBoorus,
           sd: 'desc',
           sf: 'wilson_score',
+          signal: controller.signal,
         });
-
-        const data = await searchImages({
-          query: parseQueryResults(currentRecQuery.current ?? ''),
-          limit: 20,
-          page: recPage,
-          allowedBoorus: activeBoorus,
-          sd: 'desc',
-          sf: 'wilson_score',
-        });
-
-        if (isMounted && data) {
-          // If the API returns less than requested, we reached the end
-          if (data.length < 20) setHasMoreRecs(false);
-
+        if (isMounted) {
+          setRecFailed(failedBoards.length > 0);
+          setHasMoreRecs(recPage < totalPages);
           // Filter out the exact image being viewed to avoid self-recommendation
           let formatted = data.filter(
             (img) => !(img.id === image.id && img.booruUrl === image.booruUrl),
@@ -682,7 +685,10 @@ export const ImageViewer = ({
       } catch (err) {
         if (!(err instanceof Error) || err.name !== 'AbortError') {
           logger.error('Failed to fetch recommendations:', err);
-          if (isMounted) setHasMoreRecs(false); // Stop trying if the API fails
+          if (isMounted) {
+            setHasMoreRecs(false);
+            setRecFailed(true);
+          }
         }
       } finally {
         if (isMounted) setIsLoadingRecs(false);
@@ -697,6 +703,15 @@ export const ImageViewer = ({
     };
   }, [image, enableRecs, isAllowedToFetch, recPage, isInteractionReady, retryRecsCount]);
 
+  useEffect(() => {
+    if (!isRateLimited) return;
+    const timer = setTimeout(
+      () => setIsRateLimited(false),
+      Math.max(0, (lastFetchTime.current ?? 0) + 2000 - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [isRateLimited]);
+
   // Infinite Scroll Observer for Recommendations with Anti-Spam protection
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -704,17 +719,17 @@ export const ImageViewer = ({
         if (
           entries[0].isIntersecting &&
           hasMoreRecs &&
+          !recFailed &&
           !isLoadingRecs &&
           isAllowedToFetch &&
-          !isRateLimited
+          !isRateLimited &&
+          isInteractionReady
         ) {
           const now = Date.now();
 
           // Anti-Spam Protection: If this trigger happens less than 2000ms after the last fetch started, lock it.
           if ((lastFetchTime.current ?? 0) > 0 && now - (lastFetchTime.current ?? 0) < 2000) {
-            logger.warn(t('recommendationLock'));
             setIsRateLimited(true);
-            setHasMoreRecs(false);
             return;
           }
 
@@ -725,7 +740,7 @@ export const ImageViewer = ({
     );
     if (observerTarget.current) observer.observe(observerTarget.current);
     return () => observer.disconnect();
-  }, [hasMoreRecs, isLoadingRecs, isAllowedToFetch, isRateLimited]);
+  }, [hasMoreRecs, recFailed, isLoadingRecs, isAllowedToFetch, isRateLimited, isInteractionReady]);
 
   if (!image) {
     return (
@@ -1037,7 +1052,7 @@ export const ImageViewer = ({
 
       {/* Image Area */}
       <div
-        key={image.id}
+        key={image.booruUrl + image.id}
         className="position-relative d-flex justify-content-center align-items-center bg-black mb-4 mx-auto shadow-sm"
         style={{
           filter: revealed ? 'none' : 'blur(100px)',
@@ -1521,11 +1536,11 @@ export const ImageViewer = ({
                 >
                   {t('waitingAction')}
                 </div>
-              ) : isLoadingRecs && recommendations.length === 0 ? (
+              ) : isLoadingRecs && recommendations.length === 0 && !recFailed ? (
                 <div className="text-center py-5">
                   <div className="spinner-border text-primary" role="status"></div>
                 </div>
-              ) : recommendations.length === 0 ? (
+              ) : recommendations.length === 0 && !recFailed ? (
                 <div className="d-flex flex-column gap-2">
                   <div
                     className="text-muted text-center p-3 border rounded border-dashed"
@@ -1551,42 +1566,33 @@ export const ImageViewer = ({
                 </div>
               )}
 
-              {/* Security Alert if Rate Limited */}
-              {isRateLimited && isInteractionReady && (
-                <div
-                  className="alert p-3 mb-0 rounded shadow-sm border-0 mt-3"
-                  style={{
-                    backgroundColor: 'var(--app-surface)',
-                    color: 'var(--app-text)',
-                    borderLeft: '4px solid #dc3545 !important',
+              {recFailed && (
+                <button
+                  type="button"
+                  className="btn btn-outline-secondary"
+                  onClick={() => {
+                    setRecFailed(false);
+                    setHasMoreRecs(true);
+                    setRetryRecsCount((n) => n + 1);
                   }}
                 >
-                  <div className="d-flex flex-column text-center">
-                    <h6 className="fw-bold text-danger mb-2">
-                      <i className="fa-solid fa-shield-halved me-2"></i>
-                      {t('securityLock')}
-                    </h6>
-                    <span className="small fw-semibold text-muted">{t('autoLoadDisabled')}</span>
-                  </div>
-                </div>
+                  {t('retry')}
+                </button>
               )}
 
               {/* Infinite Scroll Trigger Element */}
-              {hasMoreRecs &&
-                !isRateLimited &&
-                recommendations.length > 0 &&
-                isInteractionReady && (
-                  <div ref={observerTarget} className="text-center py-3 w-100 mt-2">
-                    {isLoadingRecs ? (
-                      <div
-                        className="spinner-border text-primary spinner-border-sm"
-                        role="status"
-                      ></div>
-                    ) : (
-                      <span className="text-muted small fw-semibold">{t('scrollMore')}</span>
-                    )}
-                  </div>
-                )}
+              {hasMoreRecs && !isRateLimited && !recFailed && isInteractionReady && (
+                <div ref={observerTarget} className="text-center py-3 w-100 mt-2">
+                  {isLoadingRecs ? (
+                    <div
+                      className="spinner-border text-primary spinner-border-sm"
+                      role="status"
+                    ></div>
+                  ) : (
+                    <span className="text-muted small fw-semibold">{t('scrollMore')}</span>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </div>

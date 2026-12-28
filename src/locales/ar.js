@@ -1,4 +1,6 @@
 export default {
+  earlierResults: 'توجد نتائج متاحة في صفحة سابقة.',
+  retainedResults: 'تُعرض النتائج السابقة من هذا الخادم.',
   offlineTitle: 'مكتبة دون اتصال',
   offlineSave: 'حفظ دون اتصال',
   offlineAuto: 'حفظ تلقائي عند الفتح (يتطلب تخزينًا دائمًا)',

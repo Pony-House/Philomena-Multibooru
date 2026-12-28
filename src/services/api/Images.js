@@ -1,11 +1,38 @@
+import {
+  boardProgress,
+  boardRanges,
+  visibleBoundary,
+  confirmNeighbors,
+  confirmedNeighbors,
+  expectedCount,
+  pageLifetime,
+  imageKey,
+  orderImages,
+  pageBounds,
+  confirmedSize,
+  validImageIds,
+  conflictingPages,
+  invalidateCacheEntries,
+  matchesPage,
+  rememberPage,
+  pageHistory,
+  needsSizeCheck,
+  pageSession,
+} from './pagination.js';
 import { publish } from '../imageUpdates.js';
 import { refreshOffline } from '../offline.js';
 import { t } from '../../i18n.js';
 import TinySimpleDice from 'tiny-essentials/libs/math/TinySimpleDice';
 import { logger } from '../../Console.mjs';
 import { dbConnection } from '../../db/connection.js';
-import { getBooruFilterId } from './Filters.js';
-import { BoardHttpError, boardErrorMessage, fetchPhilomena, throwApiError } from './Philomena.js';
+import { getBooruFilterId, validFilterId, readBooruFilters } from './Filters.js';
+import {
+  BoardHttpError,
+  boardErrorMessage,
+  fetchPhilomena,
+  throwApiError,
+  isTransientBoardError,
+} from './Philomena.js';
 import { enforceStorageLimit, getActiveAccounts } from './System.js';
 import { checkArray, checkItem } from './utils.js';
 
@@ -61,7 +88,7 @@ export const fetchComments = async (
   );
   const ctx = t('apiComments');
 
-  if (typeof result.total !== 'number') throwApiError(ctx, 'result.total');
+  if (!Number.isSafeInteger(result.total) || result.total < 0) throwApiError(ctx, 'result.total');
   if (!Array.isArray(result.comments)) throwApiError(ctx, 'result.comments');
 
   return {
@@ -175,6 +202,7 @@ export const fetchComments = async (
  * @property {number} height - Pixel height.
  * @property {number} width - Pixel width.
  * @property {string} sourceUrl - Primary source URL.
+ * @property {number} [score] - Raw vote score when available.
  * @property {number} wilsonScore - Calculated popularity score.
  * @property {ImageIntensities|null} intensities - Brightness data for the image.
  */
@@ -195,7 +223,8 @@ export const fetchComments = async (
  * @param {string} [sf] - Sort field (e.g., 'created_at').
  * @param {number|null} [limit=null] - Content limit.
  * @param {AbortSignal} [signal] - Optional cancellation signal for the search request.
- * @returns {Promise<{ total: number; interactions: any[]; images: any[] }>} Raw API response data.
+ * @param {number|null} [selectedFilter] - Already resolved filter for a batch of requests.
+ * @returns {Promise<{ total: number; interactions: any[]; images: any[]; per_page?:number; filterId:number|null }>} Response with the filter used for this request.
  */
 export const searchImagesApi = async (
   booruUrl,
@@ -207,6 +236,7 @@ export const searchImagesApi = async (
   sf,
   limit,
   signal = undefined,
+  selectedFilter = undefined,
 ) => {
   /**
    * Request parameters.
@@ -220,19 +250,21 @@ export const searchImagesApi = async (
   if (typeof sf === 'string') data.sf = sf;
   if (typeof limit === 'number') data.limit = limit;
 
-  const filterId = await getBooruFilterId(booruUrl);
-  if (filterId) {
+  const filterId = selectedFilter === undefined ? await getBooruFilterId(booruUrl) : selectedFilter;
+  if (filterId !== null) {
+    if (!validFilterId(filterId)) throwApiError(t('apiFilters'), 'filter.id');
     data.filter_id = filterId;
   }
 
   const result = await fetchPhilomena(booruUrl, 'search/images', apiKey, data, signal);
   const ctx = t('apiImages');
 
-  if (typeof result.total !== 'number') throwApiError(ctx, 'result.total');
+  if (!Number.isSafeInteger(result.total) || result.total < 0) throwApiError(ctx, 'result.total');
   if (!Array.isArray(result.interactions)) throwApiError(ctx, 'result.interactions');
-  if (!Array.isArray(result.images)) throwApiError(ctx, 'result.images');
+  if (!Array.isArray(result.images) || !validImageIds(result.images))
+    throwApiError(ctx, 'result.images');
 
-  return result;
+  return { ...result, filterId };
 };
 
 /**
@@ -258,15 +290,6 @@ const normalizeQueryString = (rawQuery) => {
  * @property {string} query The normalized search query.
  * @property {number} total The total count reported by the API.
  * @property {number} updatedAt Timestamp of the last update.
- */
-
-/**
- * Represents a cached search query linked to specific images in the database.
- * @typedef {Object} QueryItem - Association between a query and a board image.
- * @property {string} id Unique key for the query-image relationship.
- * @property {number} imageId The ID of the associated image.
- * @property {number} createdAt The timestamp when the image was created (for sorting).
- * @property {string} query The normalized query string.
  */
 
 /**
@@ -318,6 +341,7 @@ export const parseImageData = (booruUrl, img) => ({
   sha512Hash: img.sha512_hash,
   hiddenFromUsers: img.hidden_from_users ? 1 : 0,
   origSha512Hash: img.orig_sha512_hash,
+  score: img.score ?? img.upvotes - img.downvotes,
   wilsonScore: img.wilson_score,
   thumbnailsGenerated: img.thumbnails_generated ? 1 : 0,
   aspectRatio: img.aspect_ratio,
@@ -406,7 +430,42 @@ const getInteractions = (booruUrl, data) => {
 
 /**
  * Board error.
- * @typedef {{ hostname: string, message: string }} GalleryFailure - Hostname and display message for a failed search.
+ * @typedef {{ origin:string, hostname: string, message: string, overlap?:boolean, sourcePage?:number }} GalleryFailure - Exact board origin, hostname and display message, with the visible source page when its check fails and overlap when the range needs refreshing.
+ */
+
+/** Rehydrate only complete, recent pages that belong to this pane's search.
+ * @param {string} id - Account, filter, query, sort, batch size and page identity.
+ * @param {number} count - Expected records on this page.
+ * @returns {Promise<ImageResult[]|null>} - Ordered images with current stored interactions, or a cache miss.
+ */
+async function cachedPage(id, count) {
+  const [page] = await dbConnection.select({ from: 'GalleryPages', where: { id } });
+  if (!page || Date.now() - page.updatedAt >= pageLifetime || page.keys.length !== count || !count)
+    return null;
+  /** Use board-specific primary keys for both lookups.
+   * @type {string[]} - Membership in remote order.
+   */
+  const keys = page.keys;
+  /** Load matching media and account activity.
+   * @type {[ImageObj[],InteractionObj[]]} - Cached images and interactions.
+   */
+  const [rows, activity] = await Promise.all([
+    dbConnection.select({ from: 'BoardImages', where: { imageKey: { in: keys } } }),
+    dbConnection.select({ from: 'Interactions', where: { id: { in: keys } } }),
+  ]);
+  const byKey = new Map(rows.map((row) => [imageKey(row), row]));
+  const values = new Map(activity.map((item) => [item.id, item.value]));
+  const images = [];
+  for (const key of keys) {
+    const row = byKey.get(key);
+    if (!row) return null;
+    images.push(fixImageObj({ ...row, interaction: values.get(key) ?? null }));
+  }
+  return images;
+}
+
+/** Keep validated auxiliary IDs only while redirecting an empty destination.
+ * @typedef {Map<string,{total:number,size:number,expires:number,signal:AbortSignal,rows:Map<number,{id:number}[]>}>} RedirectChecks - Search identity to total, effective limit, expiry in epoch milliseconds, cancellation scope and numbered probes.
  */
 
 /**
@@ -418,70 +477,285 @@ const getInteractions = (booruUrl, data) => {
  * @param {number} [perPage] - Results per page.
  * @param {string} [sd] - Sort direction.
  * @param {string} [sf] - Sort field.
- * @param {number|null} [limit=null] - Content limit.
- * @returns {Promise<{total: number, failure?: GalleryFailure}>} Gallery sync result.
+ * @param {number} [accountId] - Local account identity.
+ * @param {AbortSignal} [signal] - Cancels superseded page requests.
+ * @param {ReturnType<typeof pageSession>} [session] - Per-pane board state.
+ * @param {ReturnType<typeof visibleBoundary>|ReturnType<typeof visibleBoundary>[]} [boundary] - Visible edge or both neighbors of a missing batch.
+ * @param {boolean} [restore] - Restore an existing history entry independently of the previous view.
+ * @param {RedirectChecks} [checks] - Size probes from this operation only.
+ * @param {Map<string,number|null>} [usedFilters] - Actual filter resolved for each origin, including defaults.
+ * @returns {Promise<{total: number, size:number, images:ImageResult[], failure?: GalleryFailure}>} Gallery sync result.
  */
 const syncGalleryPage = async (
   booruUrl,
   apiKey,
   query = '*',
   page = 1,
-  perPage = undefined,
+  perPage = 50,
   sd = undefined,
   sf = undefined,
-  limit = null,
+  accountId = 0,
+  signal = undefined,
+  session = pageSession(),
+  boundary,
+  restore = false,
+  checks,
+  usedFilters,
 ) => {
   if (typeof syncTimes[booruUrl] !== 'number') syncTimes[booruUrl] = 0;
   syncTimes[booruUrl]++;
   const time = syncTimes[booruUrl];
+  let conflictingPage = false;
+  let sourcePage;
 
   try {
-    const data = await searchImagesApi(booruUrl, apiKey, query, page, perPage, sd, sf, limit);
-    /**
-     * Query identity.
-     * @type {string} - Normalized search expression used for cache lookups.
-     */
-    const normalizedQuery = normalizeQueryString(query);
-
-    // Grab the local images that currently map to this page range BEFORE upserting
-    const localPageImages = await searchImages({
-      query,
-      limit: perPage || 50,
-      page,
-      allowedBoorus: [booruUrl],
-      sd,
-      sf,
+    const filter = await getBooruFilterId(booruUrl);
+    signal?.throwIfAborted();
+    usedFilters?.set(booruUrl, filter);
+    const identity = JSON.stringify([booruUrl, accountId, filter, query, sf, sd, perPage]);
+    const id = JSON.stringify([identity, page]);
+    if (session.get(booruUrl)?.identity !== identity) session.delete(booruUrl);
+    const prior = session.get(booruUrl);
+    const edges = (Array.isArray(boundary) ? boundary : [boundary]).flatMap((map) => {
+      const edge = map?.get(booruUrl);
+      return prior && edge?.identity === identity && Math.abs(edge.page - page) === 1 ? [edge] : [];
     });
-
-    /**
-     * Existing records.
-     * @type {number[]} - Image IDs found in local storage.
+    const pending = prior?.pending ?? new Map();
+    const sources = new Set(pending.get(page) ?? []);
+    const { known, fallback } = boardProgress(session, booruUrl, identity, page);
+    let size = known?.size ?? perPage;
+    if (known && !known.recheck && !sources.size) {
+      const count = expectedCount(known.total, page, size);
+      if (count <= 0) return { total: known.total, images: [], size };
+      const entry = known.visited.get(page);
+      if (
+        entry?.stored &&
+        edges.every(
+          (edge) =>
+            edge.size === size && confirmedNeighbors(known.visited, edge.page, edge.ids, page),
+        )
+      ) {
+        const cached = await cachedPage(id, count).catch(() => null);
+        signal?.throwIfAborted();
+        if (
+          cached &&
+          validImageIds(cached) &&
+          matchesPage(entry.ids, cached) &&
+          cached.every((row) => row.booruUrl === booruUrl)
+        )
+          return { total: known.total, images: cached, size };
+      }
+    }
+    /** Keep probes on the same query, filter and requested page size.
+     * @param {number} n - Remote page to read.
      */
-    const localImageIds = localPageImages.map((img) => img.id);
-    /**
-     * Incoming records.
-     * @type {number[]} - Image IDs returned by the board.
+    const read = (n) =>
+      searchImagesApi(booruUrl, apiKey, query, n, perPage, sd, sf, undefined, signal, filter);
+    let data;
+    let compatible = !!fallback && !sources.size;
+    /** Stage distinct probes until the entire response has passed validation.
+     * @type {Map<number,{id:number}[]>} - Probe rows used only inside this request.
      */
-    const fetchedImageIds = data.images.map((img) => img.id);
-
-    // Identify images that were previously on this page but vanished (hidden, deleted or shifted)
-    const staleImageIds = localImageIds.filter((id) => !fetchedImageIds.includes(id));
-
-    if (staleImageIds.length > 0) {
-      await dbConnection.remove({
-        from: 'Images',
-        where: { booruUrl: booruUrl, id: { in: staleImageIds } },
-      });
-      await dbConnection.remove({
-        from: 'Interactions',
-        where: { booruUrl: booruUrl, imageId: { in: staleImageIds } },
-      });
-      await dbConnection.remove({
-        from: 'Queries',
-        where: { booruUrl: booruUrl, imageId: { in: staleImageIds } },
+    const probes = new Map();
+    try {
+      data = await read(page);
+      signal?.throwIfAborted();
+      // Skip probes and cache writes for a destination superseded during its network read.
+      if ((readBooruFilters()[booruUrl] ?? null) !== filter)
+        throwApiError(t('apiImages'), 'filter_id');
+      const conflicts = known ? conflictingPages(known.visited, page, data.images) : [];
+      for (const number of conflicts) sources.add(number);
+      const overlap = sources.size > 0;
+      conflictingPage = overlap;
+      const ambiguous = needsSizeCheck(data.total, page, data.images.length, size, perPage);
+      const reported = data.per_page;
+      if (
+        reported !== undefined &&
+        Number.isSafeInteger(reported) &&
+        reported > 0 &&
+        reported <= perPage
+      ) {
+        size = reported;
+      } else if (data.total > 0 && (ambiguous || overlap)) {
+        // A failed probe cannot establish an offset, even if the batch fits the old remainder.
+        conflictingPage = overlap;
+        compatible = compatible && data.total === fallback?.total && data.images.length === 0;
+        const saved = checks?.get(identity);
+        const reusable =
+          saved &&
+          saved.signal === signal &&
+          saved.expires > Date.now() &&
+          saved.total === data.total &&
+          saved.size === size &&
+          data.images.length === expectedCount(data.total, page, size) &&
+          !overlap;
+        /** Reuse validated size probes only after checking a fresh destination response.
+         * @param {number} number - First or second page of this same board.
+         */
+        const sizeProbe = async (number) => {
+          const rows = reusable && saved.rows.get(number);
+          if (rows) return { total: saved.total, images: rows, per_page: saved.size };
+          return read(number);
+        };
+        const first = page === 1 ? data : await sizeProbe(1);
+        signal?.throwIfAborted();
+        if (first.total !== data.total || !first.images.length)
+          throwApiError(t('apiImages'), 'result.images.length');
+        if (page !== 1) probes.set(1, first.images);
+        const requestedIds = new Set(data.images.map((row) => row.id));
+        if (page !== 1 && first.images.some((row) => requestedIds.has(row.id))) {
+          conflictingPage = true;
+          throwApiError(t('apiImages'), 'result.images.id');
+        }
+        if (first.images.length < Math.min(perPage, first.total)) {
+          compatible =
+            compatible &&
+            first.images.length === fallback?.size &&
+            (first.per_page === undefined || first.per_page === fallback?.size);
+          const second = page === 2 ? data : await sizeProbe(2);
+          if (page !== 2) probes.set(2, second.images);
+          if (page > 2 && second.images.some((row) => requestedIds.has(row.id))) {
+            conflictingPage = true;
+            throwApiError(t('apiImages'), 'result.images.id');
+          }
+          size = confirmedSize(perPage, first, second);
+          if (size !== first.images.length) throwApiError(t('apiImages'), 'result.images.length');
+        } else {
+          if (first.images.length !== Math.min(perPage, first.total))
+            throwApiError(t('apiImages'), 'result.images.length');
+          size = perPage;
+        }
+        conflictingPage = false;
+      }
+      signal?.throwIfAborted();
+      // Recheck conflicting pages outside the size probes, including on repeated retries.
+      // A live board can move IDs. Compare fresh responses before replacing old evidence.
+      if (overlap || (known?.size === size && probes.size)) {
+        conflictingPage = true;
+        const fresh = pageHistory();
+        rememberPage(fresh, page, data.images);
+        for (const number of probes.keys()) sources.add(number);
+        for (const source of sources) {
+          let rows = probes.get(source);
+          if (!rows) {
+            const checked = await read(source);
+            signal?.throwIfAborted();
+            if (
+              checked.total !== data.total ||
+              (checked.per_page !== undefined && checked.per_page !== size) ||
+              checked.images.length !== expectedCount(data.total, source, size)
+            )
+              throwApiError(t('apiImages'), 'result.images.length');
+            rows = checked.images;
+            probes.set(source, rows);
+          }
+          if (
+            conflictingPages(fresh, source, rows).length ||
+            (known?.size === size &&
+              conflictingPages(known.visited, source, rows).some(
+                (n) => n !== page && !sources.has(n),
+              ))
+          )
+            throwApiError(t('apiImages'), 'result.images.id');
+          rememberPage(fresh, source, rows);
+        }
+        conflictingPage = false;
+      }
+      if (data.images.length !== expectedCount(data.total, page, size)) {
+        throwApiError(t('apiImages'), 'result.images.length');
+      }
+    } catch (error) {
+      signal?.throwIfAborted();
+      if (conflictingPage) {
+        if (known) invalidateCacheEntries(known.visited);
+        for (const number of probes.keys()) sources.add(number);
+        // Retain page numbers only. Even the first request can conflict with a size probe.
+        if (sources.size) {
+          pending.delete(page);
+          pending.set(page, [...sources].slice(-130));
+          if (pending.size > 128) pending.delete(pending.keys().next().value);
+          const progress = prior ?? {
+            identity,
+            total: 0,
+            size: 0,
+            expires: 0,
+            visited: pageHistory(),
+          };
+          session.set(booruUrl, { ...progress, pending });
+        }
+      }
+      // Never renew the expired entry. The next request must try the board again.
+      if (fallback && compatible && isTransientBoardError(error))
+        return { total: fallback.total, images: [], size: fallback.size };
+      throw error;
+    }
+    if (checks && signal && !data.images.length && probes.has(1)) {
+      const rows = new Map();
+      for (const number of [1, 2]) {
+        const probe = probes.get(number);
+        if (probe)
+          rows.set(
+            number,
+            probe.map(({ id }) => ({ id })),
+          );
+      }
+      checks.set(identity, {
+        signal,
+        total: data.total,
+        size,
+        expires: Date.now() + pageLifetime,
+        rows,
       });
     }
-
+    for (const edge of edges) {
+      if (restore || !prior || !data.images.length) continue;
+      if (edge.size !== size) {
+        if (!Array.isArray(boundary)) continue;
+        sourcePage = edge.page;
+        conflictingPage = true;
+        prior.recheck = true;
+        throwApiError(t('apiImages'), 'result.images.length');
+      }
+      // Reuse an unchanged pair when only the opposite neighbor needs validation.
+      if (
+        Array.isArray(boundary) &&
+        known &&
+        !known.recheck &&
+        known.total === data.total &&
+        known.size === size &&
+        !probes.has(edge.page) &&
+        confirmedNeighbors(known.visited, edge.page, edge.ids, page) &&
+        matchesPage(known.visited.get(page)?.ids, data.images)
+      )
+        continue;
+      // Totals alone cannot distinguish an append from a shift across the visible edge.
+      sourcePage = edge.page;
+      let rows = probes.get(sourcePage);
+      if (!rows) {
+        const source = await read(sourcePage);
+        signal?.throwIfAborted();
+        if (
+          source.total !== data.total ||
+          (source.per_page !== undefined && source.per_page !== size) ||
+          source.images.length !== expectedCount(data.total, sourcePage, size)
+        )
+          throwApiError(t('apiImages'), 'result.images.length');
+        rows = source.images;
+        probes.set(sourcePage, rows);
+      }
+      // While moving backwards, an append to the far end of the last page is harmless.
+      const visibleRows =
+        page < sourcePage && data.total > edge.total ? rows.slice(0, edge.ids.size) : rows;
+      if (!matchesPage(edge.ids, visibleRows) || !validImageIds([...rows, ...data.images])) {
+        invalidateCacheEntries(prior.visited);
+        prior.recheck = true;
+        conflictingPage = true;
+        throwApiError(t('apiImages'), 'result.images.id');
+      }
+      sourcePage = undefined;
+    }
+    const normalizedQuery = normalizeQueryString(query);
+    const fetchedImageIds = data.images.map((img) => img.id);
     /**
      * Cache writes.
      * @type {ImageObj[]} - Image rows prepared from the API response.
@@ -490,79 +764,116 @@ const syncGalleryPage = async (
     void refreshOffline(formattedImages).catch(() => {});
     const formattedInteractions = getInteractions(booruUrl, data);
 
-    await dbConnection.insert({ into: 'Images', values: formattedImages, upsert: true });
+    const images = formattedImages.map((img) =>
+      fixImageObj({
+        ...img,
+        interaction: formattedInteractions.find((item) => item.imageId === img.id)?.value ?? null,
+      }),
+    );
+    let stored = false;
+    try {
+      if (formattedImages.length)
+        await dbConnection.insert({
+          into: 'BoardImages',
+          values: formattedImages.map((img) => ({ ...img, imageKey: imageKey(img) })),
+          upsert: true,
+        });
 
-    if (formattedInteractions.length > 0) {
+      if (formattedInteractions.length > 0) {
+        await dbConnection.insert({
+          into: 'Interactions',
+          values: formattedInteractions,
+          upsert: true,
+        });
+      }
+
+      /**
+       * Active interactions.
+       * @type {number[]} - IDs of images with account activity.
+       */
+      const interactedImageIds = data.interactions.map((int) => int.image_id);
+      /**
+       * Missing interactions.
+       * @type {number[]} - Fetched image IDs without current activity.
+       */
+      const nonInteractedImageIds = fetchedImageIds.filter(
+        (id) => !interactedImageIds.includes(id),
+      );
+
+      if (nonInteractedImageIds.length > 0) {
+        /**
+         * Stale activity.
+         * @type {string[]} - Interaction keys to delete from storage.
+         */
+        const interactionIdsToRemove = nonInteractedImageIds.map((id) => `${booruUrl}_${id}`);
+        await dbConnection.remove({
+          from: 'Interactions',
+          where: { id: { in: interactionIdsToRemove } },
+        });
+      }
+
+      signal?.throwIfAborted();
+
       await dbConnection.insert({
-        into: 'Interactions',
-        values: formattedInteractions,
+        into: 'GalleryPages',
+        values: [{ id, booruUrl, keys: formattedImages.map(imageKey), updatedAt: Date.now() }],
         upsert: true,
       });
-    }
 
-    /**
-     * Active interactions.
-     * @type {number[]} - IDs of images with account activity.
-     */
-    const interactedImageIds = data.interactions.map((int) => int.image_id);
-    /**
-     * Missing interactions.
-     * @type {number[]} - Fetched image IDs without current activity.
-     */
-    const nonInteractedImageIds = fetchedImageIds.filter((id) => !interactedImageIds.includes(id));
-
-    if (nonInteractedImageIds.length > 0) {
-      /**
-       * Stale activity.
-       * @type {string[]} - Interaction keys to delete from storage.
-       */
-      const interactionIdsToRemove = nonInteractedImageIds.map((id) => `${booruUrl}_${id}`);
-      await dbConnection.remove({
-        from: 'Interactions',
-        where: { id: { in: interactionIdsToRemove } },
+      stored = true;
+      await dbConnection.insert({
+        into: 'TotalImagesCounter',
+        values: [
+          {
+            id: `${booruUrl}_${normalizedQuery}`,
+            booruUrl: booruUrl,
+            query: normalizedQuery,
+            total: data.total,
+            updatedAt: Date.now(),
+          },
+        ],
+        upsert: true,
       });
+    } catch {
+      signal?.throwIfAborted();
+      logger.warn('Gallery cache write failed');
     }
-
-    if (normalizedQuery !== '*') {
-      /**
-       * Query membership.
-       * @type {QueryItem[]} - Rows linking fetched images to the search.
-       */
-      const queryEntries = formattedImages.map((img) => ({
-        id: `${booruUrl}_${img.id}_${normalizedQuery}`,
-        imageId: img.id,
-        booruUrl,
-        createdAt: img.createdAt,
-        query: normalizedQuery,
-      }));
-      await dbConnection.insert({ into: 'Queries', values: queryEntries, upsert: true });
-    }
-
-    await dbConnection.insert({
-      into: 'TotalImagesCounter',
-      values: [
-        {
-          id: `${booruUrl}_${normalizedQuery}`,
-          booruUrl: booruUrl,
-          query: normalizedQuery,
-          total: data.total,
-          updatedAt: Date.now(),
-        },
-      ],
-      upsert: true,
-    });
-
-    await enforceStorageLimit();
 
     logger.log(`Synced page ${page} from ${booruUrl} (${time})`);
-    return { total: data.total };
+    signal?.throwIfAborted();
+    const state =
+      known && known.size === size
+        ? known
+        : {
+            identity,
+            size,
+            total: data.total,
+            expires: Date.now() + pageLifetime,
+            visited: pageHistory(),
+          };
+    // A new total invalidates cached offsets, but earlier IDs still reveal repeated pages.
+    if (state.total !== data.total) {
+      invalidateCacheEntries(state.visited);
+      state.total = data.total;
+    }
+    for (const [number, rows] of probes) rememberPage(state.visited, number, rows);
+    rememberPage(state.visited, page, data.images, stored);
+    confirmNeighbors(state.visited, page, probes);
+    state.recheck = false;
+    pending.delete(page);
+    session.set(booruUrl, { ...state, pending });
+    return { total: data.total, images, size };
   } catch (error) {
+    signal?.throwIfAborted();
     const failure = {
+      sourcePage,
+      overlap: conflictingPage,
+      origin: booruUrl,
       hostname: new URL(booruUrl).hostname,
       message: boardErrorMessage(error, apiKey),
     };
     logger.error('Failed to sync gallery page:', failure.hostname);
-    return { total: 0, failure };
+    return { total: 0, images: [], failure, size: perPage };
   }
 };
 
@@ -571,18 +882,26 @@ const syncGalleryPage = async (
  * @param {Object} [config] - Configuration object.
  * @param {string} [config.query='*'] - Search query.
  * @param {number} [config.page=1] - Page number.
- * @param {number|null} [config.limit=null] - Content limit.
+ * @param {ReturnType<typeof pageSession>} [config.session] - Board progress shared by adjacent requests.
+ * @param {RedirectChecks} [config.checks] - Size probes shared with the last-page redirect.
+ * @param {boolean} [config.restore] - Load a stand-alone route without merging or rejecting it on source drift.
+ * @param {ReturnType<typeof visibleBoundary>|ReturnType<typeof visibleBoundary>[]} [config.boundary] - Visible source or adjacent recovery snapshots.
+ * @param {AbortSignal} [config.signal] - Cancels obsolete requests.
  * @param {string[]|null} [config.allowedBoorus=null] - Boorus to sync.
  * @param {number} [config.perPage=50] - Limit per booru.
  * @param {Account} [config.account] - Specific account to sync.
  * @param {string} [config.sd='desc'] - Sort direction.
  * @param {string} [config.sf='created_at'] - Sort field.
- * @returns {Promise<{ accounts: Account[]; syncLimit: number; totalCount: number; failedBoards: GalleryFailure[]; }>} Sync operation summary.
+ * @returns {Promise<{ usedFilters:Map<string,number|null>; images:ImageResult[]; ranges:ReturnType<typeof boardRanges>; offset:number; totalPages:number; totalCount: number; failedBoards: GalleryFailure[]; }>} Batch and resolved filters for a final check after waiting for other panels.
  */
 export const syncUserGalleryPages = async ({
   query = '*',
   page = 1,
-  limit = null,
+  signal,
+  session,
+  boundary,
+  restore,
+  checks,
   allowedBoorus = null,
   perPage = 50,
   account,
@@ -596,261 +915,74 @@ export const syncUserGalleryPages = async ({
     ? allAccounts.filter((acc) => allowedBoorus.includes(acc.booruUrl))
     : allAccounts;
 
-  const syncs = accounts.map((account) =>
-    syncGalleryPage(account.booruUrl, account.apiKey, query, page, perPage, sd, sf, limit),
-  );
-
-  const results = await Promise.all(syncs);
-
-  const failedBoards = results.flatMap(({ failure }) => (failure ? [failure] : []));
-  return {
-    accounts,
-    syncLimit: perPage * Math.max(1, accounts.length - failedBoards.length),
-    totalCount: results.reduce((sum, result) => sum + result.total, 0),
-    failedBoards,
-  };
-};
-
-/**
- * Queries the local IndexedDB for images that match a given search string.
- * @param {Object} config - Configuration object.
- * @param {string} [config.query='*'] - Filter query.
- * @param {number} [config.limit=50] - Result limit.
- * @param {number} [config.page=1] - Page number.
- * @param {string[]|null} [config.allowedBoorus=null] - List of boorus to include.
- * @param {string} [config.sd='desc'] - Sort direction.
- * @param {string} [config.sf='created_at'] - Sort field.
- * @returns {Promise<ImageResult[]>} The list of matching images from local DB.
- */
-export const searchImages = async ({
-  query = '*',
-  limit = 50,
-  page = 1,
-  allowedBoorus = null,
-  sd = 'desc',
-  sf = 'created_at',
-}) => {
-  if (allowedBoorus && allowedBoorus.length === 0) return [];
-
-  /**
-   * Effective page size.
-   * @type {number} - Requested limit capped at 1000 images.
+  const usedFilters = new Map();
+  /** Load one board and capture the resolved filter before issuing its requests.
+   * @param {Account} account - Selected board account.
    */
-  const fixedLimit = limit > 1000 ? 1000 : limit;
-  /**
-   * Query identity.
-   * @type {string} - Normalized search expression used for cache lookups.
-   */
-  const normalizedQuery = normalizeQueryString(query);
-
-  // Calculate total cached items to adjust pagination gracefully when deep-linking
-  const totalCached = await countImages(query, allowedBoorus);
-
-  /**
-   * Pagination offset.
-   * @type {number} - Matching records to skip before this page.
-   */
-  let skipCount = (page - 1) * fixedLimit;
-
-  // Clamps the skip count to the maximum available items if user jumped to a far page
-  if (totalCached > 0 && skipCount >= totalCached) {
-    skipCount = Math.max(0, Math.floor((totalCached - 1) / fixedLimit) * fixedLimit);
-  }
-
-  /**
-   * Database ordering.
-   * @type {string} - Column corresponding to the requested sort field.
-   */
-  let sortField = 'createdAt';
-  switch (sf) {
-    case 'updated_at':
-      sortField = 'updatedAt';
-      break;
-    case 'first_seen_at':
-      sortField = 'firstSeenAt';
-      break;
-    case 'score':
-    case 'wilson_score':
-      sortField = 'wilsonScore';
-      break;
-    case 'upvotes':
-      sortField = 'upvotes';
-      break;
-    case 'downvotes':
-      sortField = 'downvotes';
-      break;
-    case 'faves':
-      sortField = 'faves';
-      break;
-    case 'comments':
-    case 'comment_count':
-      sortField = 'commentCount';
-      break;
-    case 'size':
-      sortField = 'size';
-      break;
-    case 'width':
-      sortField = 'width';
-      break;
-    case 'height':
-      sortField = 'height';
-      break;
-    default:
-      sortField = 'createdAt';
-      break;
-  }
-
-  /**
-   * Sort direction.
-   * @type {string} - Ascending when requested and descending otherwise.
-   */
-  const sortType = sd && sd.toLowerCase() === 'asc' ? 'asc' : 'desc';
-
-  /**
-   * Search output.
-   * @type {ImageResult[]} - Images collected for the requested page.
-   */
-  let results = [];
-
-  if (normalizedQuery === '*') {
-    /**
-     * Board restriction.
-     * @type {object|undefined} - Optional criteria narrowing the query.
-     */
-    const whereClause = allowedBoorus ? { booruUrl: { in: allowedBoorus } } : undefined;
-
-    results = await dbConnection.select({
-      from: 'Images',
-      where: whereClause,
-      limit: fixedLimit,
-      skip: skipCount,
-      order: { by: sortField, type: sortType },
-    });
-  } else {
-    /**
-     * Search join.
-     * @typedef {Omit<ImageObj, 'id' | 'booruUrl'> & {imageId:number, imgBooruUrl:string, imgCreatedAt:number, query:string}} JoinedImage - Image and query fields with aliases for overlapping column names.
-     */
-    /**
-     * Candidate rows.
-     * @type {JoinedImage[]} - Joined records accumulated for pagination.
-     */
-    const gatheredResults = [];
-    /**
-     * Batch offset.
-     * @type {number} - Number of source rows already scanned.
-     */
-    let currentSkip = skipCount;
-    /**
-     * Read size.
-     * @type {number} - Maximum rows requested per batch.
-     */
-    const batchSize = fixedLimit;
-
-    // Loop to keep fetching until we fill the requested limit or run out of data
-    while (gatheredResults.length < fixedLimit) {
-      /**
-       * Database batch.
-       * @type {JoinedImage[]} - Joined rows before filtering.
-       */
-      const batch = await dbConnection.select({
-        from: 'Queries',
-        where: { query: normalizedQuery },
-        join: {
-          with: 'Images',
-          on: 'Queries.imageId = Images.id',
-          as: { id: 'imageId', createdAt: 'imgCreatedAt', booruUrl: 'imgBooruUrl' },
-          type: 'inner',
-        },
-        limit: batchSize,
-        skip: currentSkip,
-        order: { by: `Images.${sortField}`, type: sortType },
-      });
-
-      // Stop if the database has no more records for this query
-      if (batch.length === 0) break;
-
-      /**
-       * Accepted rows.
-       * @type {JoinedImage[]} - Batch entries passing the search criteria.
-       */
-      let filteredBatch = batch;
-      if (allowedBoorus) {
-        filteredBatch = batch.filter((item) => allowedBoorus.includes(item.imgBooruUrl));
-      }
-
-      gatheredResults.push(...filteredBatch);
-      /**
-       * Offset increment.
-       * @type {number} - Number of rows read before filtering.
-       */
-      currentSkip += batch.length;
-
-      // If the DB returned less than the batch size, we reached the end of the records
-      if (batch.length < batchSize) break;
-    }
-
-    // Process and clean the results to match the expected format
-    results = gatheredResults
-      .slice(0, fixedLimit)
-      .map(({ imageId, imgBooruUrl, imgCreatedAt, query, ...image }) =>
-        fixImageObj({ ...image, id: imageId, booruUrl: imgBooruUrl, interaction: null }),
+  const load = (account) =>
+    syncGalleryPage(
+      account.booruUrl,
+      account.apiKey,
+      query,
+      page,
+      perPage,
+      sd,
+      sf,
+      account.id,
+      signal,
+      session,
+      boundary,
+      restore,
+      checks,
+      usedFilters,
+    );
+  const results = await Promise.all(accounts.map(load));
+  signal?.throwIfAborted();
+  if (results.length)
+    await enforceStorageLimit().catch(() => logger.warn('Gallery cache cleanup failed'));
+  signal?.throwIfAborted();
+  // One selective retry prevents a changing preference from causing an unbounded loop.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const filters = readBooruFilters();
+    const changed = accounts.flatMap(({ booruUrl }, i) =>
+      usedFilters.has(booruUrl) && usedFilters.get(booruUrl) !== (filters[booruUrl] ?? null)
+        ? [i]
+        : [],
+    );
+    if (!changed.length) break;
+    if (attempt === 0) {
+      await Promise.all(
+        changed.map(async (i) => {
+          results[i] = await load(accounts[i]);
+        }),
       );
+      signal?.throwIfAborted();
+    } else
+      for (const i of changed) {
+        const origin = accounts[i].booruUrl;
+        session?.delete(origin);
+        results[i] = {
+          images: [],
+          total: 0,
+          size: perPage,
+          failure: { origin, hostname: new URL(origin).hostname, message: t('apiFetch') },
+        };
+      }
   }
-
-  if (results.length > 0) {
-    /**
-     * Activity lookup.
-     * @type {number[]} - Image IDs represented in the result page.
-     */
-    const imageIds = results.map((img) => img.id);
-
-    /**
-     * Account activity.
-     * @type {InteractionObj[]} - Interaction records to match by board and image.
-     */
-    const interactions = await dbConnection.select({
-      from: 'Interactions',
-      where: { imageId: { in: imageIds } },
-    });
-
-    results = results.map((item) => {
-      item.interaction =
-        {
-          ...interactions.find((int) => int.imageId === item.id && int.booruUrl === item.booruUrl),
-        }.value ?? null;
-      return item;
-    });
-  }
-
-  return results;
-};
-
-/**
- * Returns the total count of images in the database for a specific query.
- * @param {string} query - Search query to count.
- * @param {string[]|null} [allowedBoorus=null] - Optional booru whitelist.
- * @returns {Promise<number>} Total items count.
- */
-export const countImages = async (query = '*', allowedBoorus = null) => {
-  /**
-   * Query identity.
-   * @type {string} - Normalized search expression used for cache lookups.
-   */
-  const normalizedQuery = normalizeQueryString(query);
-  const whereClause = allowedBoorus ? { booruUrl: { in: allowedBoorus } } : undefined;
-
-  if (normalizedQuery === '*') {
-    return await dbConnection.count({
-      where: whereClause,
-      from: 'Images',
-    });
-  }
-
-  return await dbConnection.count({
-    from: 'Queries',
-    where: { query: normalizedQuery, ...whereClause },
-  });
+  const failedBoards = results.flatMap(({ failure }) => (failure ? [failure] : []));
+  const images = results.flatMap((result) => result.images);
+  orderImages(images, sf, sd);
+  return {
+    usedFilters,
+    images,
+    failedBoards,
+    ranges: boardRanges(accounts, results, page),
+    ...pageBounds(
+      results.map((result) => result.total),
+      page,
+      results.map((result) => result.size),
+    ),
+  };
 };
 
 /**
@@ -1090,13 +1222,10 @@ export const randomImage = async (accounts, query = '*') => {
  */
 export const clearImageCache = async () => {
   try {
-    await dbConnection.clear('Queries');
+    await dbConnection.clear('GalleryPages');
     await dbConnection.clear('Interactions');
-    await dbConnection.clear('Images');
+    await dbConnection.clear('BoardImages');
     await dbConnection.clear('TotalImagesCounter');
-
-    // Note: You might want to clear 'Interactions' as well
-    // if they are strictly tied to the cached images.
 
     logger.log('Image and Query cache cleared successfully.');
   } catch (error) {

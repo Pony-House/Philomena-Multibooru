@@ -1,4 +1,6 @@
 export default {
+  earlierResults: 'Há resultados disponíveis numa página anterior.',
+  retainedResults: 'A mostrar resultados anteriores deste servidor.',
   offlineTitle: 'Biblioteca offline',
   offlineSave: 'Guardar offline',
   offlineAuto: 'Guardar originais ao abrir (requer armazenamento persistente)',

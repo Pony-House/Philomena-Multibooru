@@ -62,7 +62,7 @@ export const enforceStorageLimit = async () => {
    * Image count.
    * @type {number} - Records currently in the image cache.
    */
-  const totalImages = await dbConnection.count({ from: 'Images' });
+  const totalImages = await dbConnection.count({ from: 'BoardImages' });
 
   if (totalImages > settings.maxItems) {
     /**
@@ -76,30 +76,36 @@ export const enforceStorageLimit = async () => {
      * @type {any[]} - Oldest cached images selected for removal.
      */
     const oldestImages = await dbConnection.select({
-      from: 'Images',
+      from: 'BoardImages',
       order: { by: 'createdAt', type: 'asc' },
       limit: excess,
     });
 
-    /**
-     * Image cleanup.
-     * @type {number[]} - Keys of the selected cache records.
-     */
-    const idsToDelete = oldestImages.map((img) => img.id);
-
-    await dbConnection.remove({
-      from: 'Queries',
-      where: { imageId: { in: idsToDelete } },
+    const keys = oldestImages.map((img) => img.imageKey);
+    await dbConnection.remove({ from: 'Interactions', where: { id: { in: keys } } });
+    await dbConnection.remove({ from: 'BoardImages', where: { imageKey: { in: keys } } });
+    const removed = new Set(keys);
+    const pages = await dbConnection.select({ from: 'GalleryPages' });
+    const invalid = pages
+      .filter((page) =>
+        page.keys.some((/** Check an evicted image. @type {string} - Board image key. */ key) =>
+          removed.has(key),
+        ),
+      )
+      .map((page) => page.id);
+    if (invalid.length)
+      await dbConnection.remove({ from: 'GalleryPages', where: { id: { in: invalid } } });
+  }
+  const pageCount = await dbConnection.count({ from: 'GalleryPages' });
+  if (pageCount > settings.maxItems) {
+    const oldest = await dbConnection.select({
+      from: 'GalleryPages',
+      order: { by: 'updatedAt', type: 'asc' },
+      limit: pageCount - settings.maxItems,
     });
-
     await dbConnection.remove({
-      from: 'Interactions',
-      where: { imageId: { in: idsToDelete } },
-    });
-
-    await dbConnection.remove({
-      from: 'Images',
-      where: { id: { in: idsToDelete } },
+      from: 'GalleryPages',
+      where: { id: { in: oldest.map((row) => row.id) } },
     });
   }
 
@@ -177,9 +183,9 @@ export const clearSpecificBooruCache = async (booruUrls) => {
     };
 
     // Deleting from all related tables to maintain data integrity
-    await dbConnection.remove({ from: 'Queries', where: whereClause });
+    await dbConnection.remove({ from: 'GalleryPages', where: whereClause });
     await dbConnection.remove({ from: 'Interactions', where: whereClause });
-    await dbConnection.remove({ from: 'Images', where: whereClause });
+    await dbConnection.remove({ from: 'BoardImages', where: whereClause });
     await dbConnection.remove({ from: 'TotalImagesCounter', where: whereClause });
 
     logger.log(`Cache cleared for: ${normalizedUrls.join(', ')}`);

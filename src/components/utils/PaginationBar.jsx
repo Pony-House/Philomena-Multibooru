@@ -3,9 +3,9 @@ import { useEffect, useState } from 'react';
 
 /**
  * Displays page navigation.
- * @param {{ currentPage: number, isHomepage: boolean, totalPages: number, onPageChange: (page: number) => void, className?: string }} props - Page bounds, route state and navigation callbacks.
+ * @param {{ currentPage: number, totalPages: number, onPageChange: (page: number) => void, className?: string }} props - Page bounds, navigation callback and optional styling.
  */
-export const PaginationBar = ({ currentPage, isHomepage, totalPages, onPageChange, className }) => {
+export const PaginationBar = ({ currentPage, totalPages, onPageChange, className }) => {
   /**
    * Page draft.
    * @type {UseStateTemplate<string>} - Destination entered in the jump control.
@@ -35,8 +35,9 @@ export const PaginationBar = ({ currentPage, isHomepage, totalPages, onPageChang
      * Jump destination.
      * @type {number} - Page number parsed from the input.
      */
-    const val = parseInt(jumpValue, 10);
-    if (!isNaN(val) && val >= 1 && val <= totalPages) {
+    const val = Number(jumpValue);
+    if (Number.isSafeInteger(val) && /^\d+$/.test(jumpValue) && val >= 1 && val <= totalPages) {
+      setJumpValue(String(val));
       onPageChange(val);
     } else {
       setJumpValue(currentPage.toString());
@@ -50,13 +51,15 @@ export const PaginationBar = ({ currentPage, isHomepage, totalPages, onPageChang
   const pages = getPageNumbers(totalPages, currentPage);
 
   return (
-    <div
-      className={`d-flex flex-column flex-md-row justify-content-center align-items-center${className ? ` ${className}` : ''}`}
+    <nav
+      aria-label={t('page')}
+      className={`d-flex flex-column flex-lg-row flex-wrap justify-content-center align-items-center${className ? ` ${className}` : ''}`}
     >
-      <ul className="pagination mb-0 me-md-3">
-        <li className={`page-item ${isHomepage ? 'disabled' : ''}`}>
+      <ul className="pagination flex-wrap justify-content-center mb-0 me-md-3">
+        <li className={`page-item ${currentPage <= 1 ? 'disabled' : ''}`}>
           <button
             className="page-link"
+            disabled={currentPage <= 1}
             onClick={() => onPageChange(currentPage - 1)}
             aria-label={t('previous')}
           >
@@ -67,11 +70,12 @@ export const PaginationBar = ({ currentPage, isHomepage, totalPages, onPageChang
         {pages.map((num, idx) => (
           <li
             key={idx}
-            className={`page-item ${num === currentPage ? 'active' : ''} ${num === '...'} ? 'disabled' : ''}`}
+            className={`page-item ${num === currentPage ? 'active' : ''} ${num === '...' ? 'disabled' : ''}`}
           >
             <button
               className="page-link"
               onClick={() => typeof num === 'number' && onPageChange(num)}
+              aria-current={num === currentPage ? 'page' : undefined}
               disabled={num === '...'}
             >
               {num}
@@ -82,6 +86,7 @@ export const PaginationBar = ({ currentPage, isHomepage, totalPages, onPageChang
         <li className={`page-item ${currentPage >= totalPages ? 'disabled' : ''}`}>
           <button
             className="page-link"
+            disabled={currentPage >= totalPages}
             onClick={() => onPageChange(currentPage + 1)}
             aria-label={t('next')}
           >
@@ -97,6 +102,8 @@ export const PaginationBar = ({ currentPage, isHomepage, totalPages, onPageChang
         <span className="text-muted mx-2 small fw-semibold">{t('page')}</span>
         <input
           type="number"
+          aria-label={t('page')}
+          step={1}
           className="form-control form-control-sm text-center page-jump-input"
           style={{ width: '70px', padding: '0.25rem' }}
           min={1}
@@ -110,6 +117,6 @@ export const PaginationBar = ({ currentPage, isHomepage, totalPages, onPageChang
           {t('go')}
         </button>
       </div>
-    </div>
+    </nav>
   );
 };
