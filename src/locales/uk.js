@@ -3,6 +3,7 @@ export default {
   retainedResults: 'Показано попередні результати з цього сервера.',
   offlineTitle: 'Офлайн-бібліотека',
   offlineSave: 'Зберегти офлайн',
+  offlineFavorites: 'Зберігати оригінали під час додавання до локального обраного',
   offlineAuto: 'Зберігати під час відкриття (потрібне постійне сховище)',
   offlineUnlimited: 'Без ліміту застосунку',
   offlineHelp:

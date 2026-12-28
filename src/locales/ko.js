@@ -3,6 +3,7 @@ export default {
   retainedResults: '이 서버의 이전 결과를 표시하고 있습니다.',
   offlineTitle: '오프라인 보관함',
   offlineSave: '오프라인 저장',
+  offlineFavorites: '로컬 즐겨찾기에 추가할 때 원본 저장',
   offlineAuto: '열 때 원본 자동 저장 (영구 저장소 필요)',
   offlineUnlimited: '앱 제한 없음',
   offlineHelp:

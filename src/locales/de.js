@@ -3,6 +3,7 @@ export default {
   retainedResults: 'Frühere Ergebnisse dieses Servers werden angezeigt.',
   offlineTitle: 'Offline-Bibliothek',
   offlineSave: 'Offline speichern',
+  offlineFavorites: 'Originale beim Hinzufügen zu lokalen Favoriten speichern',
   offlineAuto: 'Originale beim Öffnen speichern (dauerhafter Speicher erforderlich)',
   offlineUnlimited: 'Kein App-Limit',
   offlineHelp:

@@ -3,6 +3,7 @@ export default {
   retainedResults: 'Bu sunucunun önceki sonuçları gösteriliyor.',
   offlineTitle: 'Çevrimdışı arşiv',
   offlineSave: 'Çevrimdışı kaydet',
+  offlineFavorites: 'Yerel favorilere eklerken özgün dosyaları kaydet',
   offlineAuto: 'Açıldığında kaydet (kalıcı depolama gerekir)',
   offlineUnlimited: 'Uygulama sınırı yok',
   offlineHelp:

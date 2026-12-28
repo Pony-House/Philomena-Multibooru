@@ -1,5 +1,6 @@
 export default {
   'player.Color': 'Colour',
+  offlineFavorites: 'Save originals when adding to local favourites',
   localFavoritesManagement: 'Local Favourites Management',
   enableLocalFavorites: 'Enable Local Favourites',
   initializing: 'Initialising session...',

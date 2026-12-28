@@ -3,6 +3,7 @@ export default {
   retainedResults: 'このサーバーの以前の結果を表示しています。',
   offlineTitle: 'オフラインライブラリ',
   offlineSave: 'オフライン保存',
+  offlineFavorites: 'ローカルのお気に入りに追加するときに元ファイルを保存',
   offlineAuto: '開いた原本を自動保存（永続ストレージが必要）',
   offlineUnlimited: 'アプリの上限なし',
   offlineHelp:

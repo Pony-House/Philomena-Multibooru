@@ -9,7 +9,7 @@ const fs = new TinyOPFSFileSystem();
  * @typedef {ReturnType<typeof metadata> & {file:string, bytes:number, saved:number}} Entry - File name, media bytes and first save time in milliseconds.
  */
 /** Library settings and files in insertion order.
- * @typedef {{automatic:boolean, mb:number, unlimited:boolean, items:Entry[]}} Library - Positive decimal MB limit, ignored when unlimited or manual.
+ * @typedef {{automatic:boolean, favorites:boolean, mb:number, unlimited:boolean, items:Entry[]}} Library - Save on view with automatic and on local favorite with favorites. The decimal MB limit applies when automatic is enabled and unlimited is off.
  */
 const directory = '/philomena-offline';
 export const supported = typeof navigator.storage?.getDirectory === 'function' && !!navigator.locks;
@@ -44,15 +44,15 @@ function metadata(image) {
 }
 
 /** Reads the last committed index.
- * @returns {Promise<Library>} - Empty manual library on first use.
+ * @returns {Promise<Library>} - Favorites enabled for new libraries and indexes predating this setting.
  */
 export async function library() {
   await fs.mkdir(directory, { recursive: true });
   const path = directory + '/index.json';
   const data = (await fs.exists(path)) ? await fs.readFile(path, { encoding: 'utf8' }) : '';
   return data
-    ? JSON.parse(String(data))
-    : { automatic: false, mb: 100, unlimited: false, items: [] };
+    ? { favorites: true, ...JSON.parse(String(data)) }
+    : { automatic: false, favorites: true, mb: 100, unlimited: false, items: [] };
 }
 
 /** Replaces one file on successful close.
@@ -171,14 +171,15 @@ export async function exportOffline(item) {
   }
 }
 
-/** Saves a viewed original or refreshes an existing record from fresh board data.
+/** Saves an original or refreshes an existing record from fresh board data.
  * @param {ImageData} image - Current board image.
- * @param {'manual'|'view'|'refresh'} mode - Only manual requests can add files without persistence.
+ * @param {'manual'|'favorite'|'view'|'refresh'} mode - Trigger for the save. Favorites follow the library’s active storage limits.
  */
 export async function saveOffline(image, mode) {
   if (!supported) return false;
   return navigator.locks.request(directory, async () => {
     const state = await library();
+    if (mode === 'favorite' && !state.favorites) return false;
     const next = metadata(image);
     const old = state.items.find((item) => item.key === next.key);
     if (!old && (mode === 'refresh' || (mode === 'view' && !state.automatic))) return false;

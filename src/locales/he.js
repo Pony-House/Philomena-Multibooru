@@ -3,6 +3,7 @@ export default {
   retainedResults: 'מוצגות תוצאות קודמות משרת זה.',
   offlineTitle: 'ספרייה לא מקוונת',
   offlineSave: 'שמירה לא מקוונת',
+  offlineFavorites: 'שמירת קובצי המקור בעת הוספה למועדפים המקומיים',
   offlineAuto: 'שמירה בפתיחה (נדרש אחסון מתמיד)',
   offlineUnlimited: 'ללא מגבלה ביישום',
   offlineHelp: 'שמירה ידנית דרך המציג. המגבלה האוטומטית מוחקת קודם עותקים ישנים, כולל ידניים.',

@@ -3,6 +3,7 @@ export default {
   retainedResults: '正在顯示此伺服器先前的結果。',
   offlineTitle: '離線圖庫',
   offlineSave: '離線儲存',
+  offlineFavorites: '加入本機收藏時儲存原始檔案',
   offlineAuto: '開啟時自動儲存原圖（需要永久儲存空間）',
   offlineUnlimited: '不限制應用程式容量',
   offlineHelp: '在檢視器中手動儲存。達到自動上限時會先刪除最早的副本，包括手動儲存的檔案。',

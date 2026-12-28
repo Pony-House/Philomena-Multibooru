@@ -3,6 +3,7 @@ export default {
   retainedResults: 'Menampilkan hasil sebelumnya dari server ini.',
   offlineTitle: 'Koleksi luring',
   offlineSave: 'Simpan luring',
+  offlineFavorites: 'Simpan berkas asli saat ditambahkan ke favorit lokal',
   offlineAuto: 'Simpan saat dibuka (perlu penyimpanan persisten)',
   offlineUnlimited: 'Tanpa batas aplikasi',
   offlineHelp:

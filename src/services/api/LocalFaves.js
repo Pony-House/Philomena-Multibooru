@@ -1,3 +1,4 @@
+import { events as offlineEvents, saveOffline } from '../offline.js';
 import { imageKey, sortValue } from './pagination.js';
 import { dbConnection } from '../../db/connection.js';
 import { fixImageObj } from './Images.js';
@@ -85,7 +86,7 @@ export const checkLocalFave = async (imageId, booruUrl) => {
 };
 
 /**
- * Adds or removes a local favorite.
+ * Adds or removes a local favorite. Offline saving runs independently after insertion.
  * @param {ImageObj|ImageResult} img - Image whose saved state should change.
  * @returns {Promise<boolean>} - True after insertion or false after removal.
  */
@@ -110,6 +111,7 @@ export const toggleLocalFave = async (img) => {
     values: [{ ...formatLocalFaveData(img), imageKey: imageKey(img) }],
   });
   changed();
+  void saveOffline(img, 'favorite').catch(() => offlineEvents.dispatchEvent(new Event('error')));
   return true;
 };
 

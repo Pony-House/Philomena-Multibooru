@@ -3,6 +3,7 @@ export default {
   retainedResults: '正在显示此服务器之前的结果。',
   offlineTitle: '离线图库',
   offlineSave: '离线保存',
+  offlineFavorites: '添加到本地收藏时保存原文件',
   offlineAuto: '打开时自动保存原图（需要持久存储）',
   offlineUnlimited: '不限应用容量',
   offlineHelp: '在查看器中手动保存。达到自动上限时会先删除最早的副本，包括手动保存的文件。',

@@ -3,6 +3,7 @@ export default {
   retainedResults: 'Showing previous results for this board.',
   offlineTitle: 'Offline library',
   offlineSave: 'Save offline',
+  offlineFavorites: 'Save originals when adding to local favorites',
   offlineAuto: 'Save originals automatically when opened (requires persistent storage)',
   offlineUnlimited: 'No app limit',
   offlineHelp:

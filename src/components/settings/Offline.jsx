@@ -116,6 +116,7 @@ export function Offline({ initialQuery }) {
       null
     ),
   );
+  const [favorites, setFavorites] = useState(true);
   const [auto, setAuto] = useState(false);
   const [persistent, setPersistent] = useState(false);
   const [limit, setLimit] = useState('100');
@@ -140,8 +141,9 @@ export function Offline({ initialQuery }) {
         if (!active || request !== revision) return;
         setState(data);
         setPersistent(!!allowed);
-        const settings = JSON.stringify([data.automatic, data.mb, data.unlimited]);
+        const settings = JSON.stringify([data.favorites, data.automatic, data.mb, data.unlimited]);
         if (previous !== settings) {
+          setFavorites(data.favorites);
           setAuto(data.automatic);
           setLimit(String(data.mb));
           setUnlimited(data.unlimited);
@@ -262,6 +264,7 @@ export function Offline({ initialQuery }) {
             )
               return;
             await configure({
+              favorites,
               automatic: auto,
               mb: unlimited || !auto ? state.mb : Number(limit),
               unlimited,
@@ -283,6 +286,16 @@ export function Offline({ initialQuery }) {
           <i className="fa-solid fa-shield-halved me-2" aria-hidden="true" />
           {t(persistent ? 'storageEnabled' : 'storageDisabled')}
         </button>
+        <label className="form-check form-switch mb-0 flex-grow-1">
+          <input
+            className="form-check-input"
+            role="switch"
+            type="checkbox"
+            checked={favorites}
+            onChange={(e) => setFavorites(e.target.checked)}
+          />{' '}
+          {t('offlineFavorites')}
+        </label>
         <label className="form-check form-switch mb-0 flex-grow-1">
           <input
             className="form-check-input"
