@@ -2,7 +2,11 @@ import { VideoStill } from './VideoStill.jsx';
 import { useAppOnlyMenu } from '../../pwaPreferences.js';
 import { ContextMenuGroup } from './ContextMenuGroup.jsx';
 import { useSyncExternalStore } from 'react';
-import { staticVideo, subscribeImageMemory } from '../../services/imageMemory.js';
+import {
+  isImageMemoryEnabled,
+  staticVideo,
+  subscribeImageMemory,
+} from '../../services/imageMemory.js';
 import { useVote, publish } from '../../services/imageUpdates.js';
 import { openTab } from '../../PwaTabs.jsx';
 import { t } from '../../i18n.js';
@@ -475,6 +479,9 @@ export const Image = ({ img, className, onOpenImage }) => {
     img.representations.thumb_tiny ||
     (isVideo ? undefined : img.representations.small || img.sourceUrl);
   const png = useSyncExternalStore(subscribeImageMemory, staticVideo);
+  const eager = useSyncExternalStore(subscribeImageMemory, () =>
+    isImageMemoryEnabled(img.booruUrl),
+  );
   const thumbnailUrl = isVideo
     ? thumbnail?.replace(/\.(?:webm|mp4|gif|png)(?=[?#]|$)/i, '.gif')
     : thumbnail;
@@ -638,6 +645,7 @@ export const Image = ({ img, className, onOpenImage }) => {
             >
               {thumbnailUrl && isVideo && png ? (
                 <VideoStill
+                  eager={eager}
                   key={thumbnailUrl}
                   src={thumbnailUrl}
                   board={img.booruUrl}
@@ -649,7 +657,7 @@ export const Image = ({ img, className, onOpenImage }) => {
                     booruUrl={img.booruUrl}
                     key={thumbnailUrl}
                     src={thumbnailUrl}
-                    loading="lazy"
+                    loading={eager ? 'eager' : 'lazy'}
                     onError={(event) => {
                       if (isVideo) event.currentTarget.hidden = true;
                     }}

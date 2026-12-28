@@ -52,26 +52,26 @@ async function sample(context, src, signal) {
 /** Inputs shared by the lazy wrapper and the frame decoder.
  * @typedef {{src:string,board:string,alt:string}} StillProps - Animated thumbnail URL, board origin and accessible label.
  */
-/** Release generated PNGs and decoder resources when scrolling through a long gallery.
- * @param {StillProps} props - Thumbnail requested by the gallery.
+/** Keep the frame mounted offscreen while image memory is enabled.
+ * @param {StillProps & {eager:boolean}} props - Thumbnail and whether to decode it even offscreen.
  */
-export function VideoStill(props) {
+export function VideoStill({ eager, ...props }) {
   const container = useRef(
     /** Visibility target. @type {HTMLSpanElement|null} - Card thumbnail viewport. */ (null),
   );
   const [near, setNear] = useState(!window.IntersectionObserver);
   useEffect(() => {
     const target = container.current;
-    if (!target || !window.IntersectionObserver) return;
+    if (eager || !target || !window.IntersectionObserver) return;
     const observer = new IntersectionObserver(([entry]) => setNear(entry.isIntersecting), {
       rootMargin: '200px',
     });
     observer.observe(target);
     return () => observer.disconnect();
-  }, []);
+  }, [eager]);
   return (
     <span ref={container} className="d-block w-100 h-100">
-      {near && <FrozenFrame {...props} />}
+      {(eager || near) && <FrozenFrame {...props} />}
     </span>
   );
 }
