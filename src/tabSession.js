@@ -1,3 +1,4 @@
+import { storage } from './storage.js';
 import { boardPath } from './boardLinks.js';
 
 const key = 'app_tabSession';
@@ -32,7 +33,7 @@ export function restoreSession(launch, enabled, first = true) {
     const navigation = performance.getEntriesByType('navigation')[0];
     const reload = navigation && 'type' in navigation && navigation.type === 'reload';
     const own = reload ? sessionStorage.getItem(key) : null;
-    const saved = JSON.parse(own ?? (first ? localStorage.getItem(key) : null) ?? 'null');
+    const saved = JSON.parse(own ?? (first ? storage.snapshot(key) : null) ?? 'null');
     if (!Array.isArray(saved?.groups) || !saved.groups.length) return fresh;
     const paths = /** Validated local paths. @type {string[]} - Indexed by new session ID. */ ([]);
     const layout = /** Ordered groups. @type {number[][]} - Nonempty lists of session IDs. */ ([]);
@@ -80,13 +81,14 @@ export function saveSession(enabled, layout, tabs, active, split, collapsed, pub
     const paths = new Map(tabs.map((item) => [item.id, route(item.path)]));
     const order = layout.flat();
     const groups = layout.map((group) => group.map((id) => paths.get(id)));
-    const snapshot = JSON.stringify({
+    const record = {
       groups,
       collapsed,
       active: order.indexOf(active),
       split: order.indexOf(split),
-    });
-    if (publish && localStorage.getItem(key) !== snapshot) localStorage.setItem(key, snapshot);
+    };
+    const snapshot = JSON.stringify(record);
+    if (publish && storage.snapshot(key) !== snapshot) storage.save(key, record);
     sessionStorage.setItem(key, snapshot);
   } catch {
     /* A full storage quota must not interrupt navigation. */
@@ -95,6 +97,6 @@ export function saveSession(enabled, layout, tabs, active, split, collapsed, pub
 
 /** Remove saved routes immediately, including when Settings runs outside standalone mode. */
 export function forgetSession() {
-  localStorage.removeItem(key);
+  storage.removeItem(key);
   sessionStorage.removeItem(key);
 }

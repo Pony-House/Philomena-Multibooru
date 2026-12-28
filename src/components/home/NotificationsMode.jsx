@@ -1,3 +1,4 @@
+import { storage } from '../../storage.js';
 import { notifyScanError } from '../../services/notify.js';
 import { shell } from '../../tabEvents.js';
 import { t } from '../../i18n.js';
@@ -41,9 +42,9 @@ function useNotificationScanner({ accounts, visibleBoorus, onGoHome }, backgroun
   const [intervalMinutes, setIntervalMinutes] = useState(() => {
     /**
      * Stored interval.
-     * @type {string | null} - Previous delay read from browser storage.
+     * @type {number | null} - Previous delay read from browser storage.
      */
-    const saved = localStorage.getItem('app_notifInterval');
+    const saved = storage.getNumber('app_notifInterval');
     return clampMinutes(Number(saved));
   });
 
@@ -56,7 +57,7 @@ function useNotificationScanner({ accounts, visibleBoorus, onGoHome }, backgroun
      * Persisted destination.
      * @type {() => 'booru'|'app'} - Saved click preference.
      */ () => {
-      return localStorage.getItem('app_notifAction') === 'booru' ? 'booru' : 'app';
+      return storage.getString('app_notifAction') === 'booru' ? 'booru' : 'app';
     },
   );
 
@@ -73,7 +74,7 @@ function useNotificationScanner({ accounts, visibleBoorus, onGoHome }, backgroun
        * Saved search preference.
        * @type {string | null} - Value read during scanner initialization.
        */
-      const saved = localStorage.getItem('app_notifSearchType');
+      const saved = storage.getString('app_notifSearchType');
       return saved === 'watched' || saved === 'custom' ? saved : 'default';
     },
   );
@@ -83,7 +84,7 @@ function useNotificationScanner({ accounts, visibleBoorus, onGoHome }, backgroun
    * @type {UseStateTemplate<string>} - User-supplied tag expression.
    */
   const [customQuery, setCustomQuery] = useState(() => {
-    return localStorage.getItem('app_notifCustomQuery') || '';
+    return storage.getString('app_notifCustomQuery') || '';
   });
 
   /**
@@ -91,7 +92,7 @@ function useNotificationScanner({ accounts, visibleBoorus, onGoHome }, backgroun
    * @type {UseStateTemplate<boolean>} - Whether matches trigger a sound.
    */
   const [enableSound, setEnableSound] = useState(() => {
-    return localStorage.getItem('app_notifSound') !== 'false';
+    return storage.getBool('app_notifSound') !== false;
   });
 
   /**
@@ -410,23 +411,23 @@ export const NotificationsMode = ({ accounts, visibleBoorus, onClose, onGoHome }
     toggleScanner,
   } = useNotificationScanner({ accounts, visibleBoorus, onGoHome });
   useEffect(() => {
-    localStorage.setItem('app_notifInterval', intervalMinutes.toString());
+    storage.setNumber('app_notifInterval', intervalMinutes);
   }, [intervalMinutes]);
 
   useEffect(() => {
-    localStorage.setItem('app_notifAction', clickAction);
+    storage.setString('app_notifAction', clickAction);
   }, [clickAction]);
 
   useEffect(() => {
-    localStorage.setItem('app_notifSound', enableSound.toString());
+    storage.setBool('app_notifSound', enableSound);
   }, [enableSound]);
 
   useEffect(() => {
-    localStorage.setItem('app_notifSearchType', searchType);
+    storage.setString('app_notifSearchType', searchType);
   }, [searchType]);
 
   useEffect(() => {
-    localStorage.setItem('app_notifCustomQuery', customQuery);
+    storage.setString('app_notifCustomQuery', customQuery);
   }, [customQuery]);
 
   const available = permission === 'granted' && !isStarting && (isActive || canStart);

@@ -1903,7 +1903,12 @@ test('live board changes preserve a coherent gallery and allow recovery', async 
     await p.goto(search);
     await range(1, 52, 163);
     const expected = { 'https://a.invalid': 1, 'https://b.invalid': raw === '{' ? 1 : 7 };
-    assert.deepEqual(await p.evaluate(() => JSON.parse(localStorage.app_booruFilters)), expected);
+    assert.deepEqual(
+      await p.evaluate(async () =>
+        (await import('/src/storage.js')).storage.record('app_booruFilters'),
+      ),
+      expected,
+    );
     assert.equal(sentFilters.length, 2);
     for (const [host, id] of sentFilters) assert.equal(id, String(expected['https://' + host]));
   }
@@ -2002,7 +2007,7 @@ test('Home shares concurrent loads and relays expiry and thumbnail recovery to a
   async function visit() {
     await p.reload();
     await p.waitForSelector('.featured-images img', { state: 'attached' });
-    return p.evaluate((k) => JSON.parse(localStorage[k]), key);
+    return p.evaluate(async (k) => (await import('/src/storage.js')).storage.record(k), key);
   }
   const start = Date.now();
   const peer = await context.newPage();

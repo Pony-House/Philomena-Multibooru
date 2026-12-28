@@ -1,3 +1,4 @@
+import { storage } from '../storage.js';
 import { logger } from '../Console.mjs';
 
 /**
@@ -16,7 +17,7 @@ export const videoTags = ['video'];
 let globalExpression = ['*'];
 
 // Video mode
-if (localStorage.getItem('app_recVideoMode') === 'true') {
+if (storage.getBool('app_recVideoMode') === true) {
   globalExpression.push(...videoTags);
   globalExpression = globalExpression.filter((v) => v !== '*');
 }

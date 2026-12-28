@@ -1,3 +1,4 @@
+import { storage } from '../../storage.js';
 import { t, timeSince } from '../../i18n.js';
 import { ManagedImage } from '../utils/ManagedImage.jsx';
 import { useState, useEffect, useRef } from 'react';
@@ -166,7 +167,7 @@ export const UserProfile = ({
    * @type {UserProfileData} - Loaded profile used to render the page.
    */
   const profile = pf;
-  const openImagesInApp = localStorage.getItem('app_inAppViewer') === 'true';
+  const openImagesInApp = storage.getBool('app_inAppViewer') === true;
 
   return (
     <div className="fade-in">
@@ -520,8 +521,7 @@ export const UserProfile = ({
                                 username={comment.author}
                                 userId={comment.userId}
                                 onClick={(e) => {
-                                  if (localStorage.getItem('app_inAppProfileViewer') !== 'true')
-                                    return;
+                                  if (storage.getBool('app_inAppProfileViewer') !== true) return;
                                   e.preventDefault();
                                   onOpenProfile(booruUrl, comment.author, comment.userId ?? 0);
                                 }}

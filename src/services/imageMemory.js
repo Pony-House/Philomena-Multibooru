@@ -1,3 +1,4 @@
+import { storage } from '../storage.js';
 import { swManager } from '../sw/browser/sw.mjs';
 import TinyImageLoader from 'tiny-essentials/libs/html/loader/formats/TinyImageLoader';
 import TinyMediaCache from 'tiny-essentials/libs/html/loader/utils/TinyMediaCache';
@@ -39,11 +40,7 @@ function normalize(options) {
 }
 
 export function getImageMemory() {
-  try {
-    return normalize(JSON.parse(localStorage.getItem(key) || '{}'));
-  } catch {
-    return normalize({});
-  }
+  return normalize(storage.record(key) ?? {});
 }
 
 let limits = getImageMemory();
@@ -78,7 +75,7 @@ export function blockOffline(src, origin) {
   if (!host || !navigator.onLine || offlineBoards.has(origin)) return;
   offlineBoards = new Set(offlineBoards).add(origin);
   try {
-    localStorage.setItem(offlinePrefix + origin, '1');
+    storage.setNumber(offlinePrefix + origin, 1);
   } catch {}
   changes.dispatchEvent(new Event('change'));
   notifyCorsError(host, false);
@@ -88,7 +85,7 @@ export function blockOffline(src, origin) {
  */
 export function retryOffline(board) {
   for (const origin of offlineBoards)
-    if (!board || board === origin) localStorage.removeItem(offlinePrefix + origin);
+    if (!board || board === origin) storage.removeItem(offlinePrefix + origin);
   offlineBoards = readBlockedBoards(offlinePrefix);
   changes.dispatchEvent(new Event('change'));
 }
@@ -116,11 +113,10 @@ function readBlockedBoards(prefix = blockPrefix) {
   /** Stored failures. @type {Set<string>} - Valid board origins. */
   const boards = new Set();
   try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const name = localStorage.key(i);
+    for (const name of storage.keys()) {
       if (!name?.startsWith(prefix)) continue;
       const origin = name.slice(prefix.length);
-      if (origin && boardOrigin(origin) === origin && localStorage.getItem(name) === '1')
+      if (origin && boardOrigin(origin) === origin && storage.getNumber(name) === 1)
         boards.add(origin);
     }
   } catch {
@@ -145,7 +141,7 @@ export function retryMedia(origin) {
   const next = new Set(blockedBoards);
   for (const board of blockedBoards) {
     if (origin !== undefined && origin !== board) continue;
-    localStorage.removeItem(blockPrefix + board);
+    storage.removeItem(blockPrefix + board);
     next.delete(board);
   }
   if (next.size === blockedBoards.size) return;
@@ -242,7 +238,7 @@ function evictIdle() {
  */
 export function saveImageMemory(options) {
   const next = normalize(options);
-  localStorage.setItem(key, JSON.stringify(next));
+  storage.save(key, next);
   applyLimits(next);
 }
 
@@ -271,7 +267,7 @@ export function handleCorsError(src, board) {
   if (!host || !origin || blockedBoards.has(origin) || !navigator.onLine) return;
   blockedBoards = new Set(blockedBoards).add(origin);
   try {
-    localStorage.setItem(blockPrefix + origin, '1');
+    storage.setNumber(blockPrefix + origin, 1);
   } catch {
     // Keep the in-memory block and direct image fallback when storage is full.
   }

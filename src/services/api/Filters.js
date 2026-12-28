@@ -1,3 +1,4 @@
+import { storage } from '../../storage.js';
 import { t } from '../../i18n.js';
 import { logger } from '../../Console.mjs';
 import { clearImageCache } from './Images.js';
@@ -15,26 +16,15 @@ export function validFilterId(value) {
  * @returns {Record<string,number>} - Valid saved IDs, empty when the record is absent or malformed.
  */
 export function readBooruFilters() {
-  const raw = localStorage.getItem('app_booruFilters');
-  if (raw === null) return {};
-  let parsed;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    parsed = null;
-  }
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    localStorage.removeItem('app_booruFilters');
-    return {};
-  }
+  const record = storage.record('app_booruFilters') ?? {};
+  /** Keep only positive integer IDs. @type {Record<string,number>} - Choices by board URL. */
+  const parsed = {};
   let changed = false;
-  for (const [board, id] of Object.entries(parsed)) {
-    if (!validFilterId(id)) {
-      delete parsed[board];
-      changed = true;
-    }
+  for (const [board, id] of Object.entries(record)) {
+    if (validFilterId(id)) parsed[board] = id;
+    else changed = true;
   }
-  if (changed) localStorage.setItem('app_booruFilters', JSON.stringify(parsed));
+  if (changed) storage.save('app_booruFilters', parsed);
   return parsed;
 }
 
@@ -186,7 +176,7 @@ export const getBooruFilterId = async (booruUrl) => {
       const latest = readBooruFilters();
       if (latest[booruUrl]) return latest[booruUrl];
       latest[booruUrl] = defaultFilterId;
-      localStorage.setItem('app_booruFilters', JSON.stringify(latest));
+      storage.save('app_booruFilters', latest);
       await clearImageCache();
       return defaultFilterId;
     }
@@ -206,6 +196,7 @@ export const getBooruFilterId = async (booruUrl) => {
 export const saveBooruFilters = async (newFiltersData) => {
   if (!Object.values(newFiltersData).every(validFilterId))
     throwApiError(t('apiFilters'), 'filter.id');
-  localStorage.setItem('app_booruFilters', JSON.stringify(newFiltersData));
+  if (!storage.save('app_booruFilters', newFiltersData))
+    throw new Error('Unable to save board filters');
   await clearImageCache();
 };

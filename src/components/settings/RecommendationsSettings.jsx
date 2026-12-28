@@ -1,3 +1,4 @@
+import { storage } from '../../storage.js';
 import { t } from '../../i18n.js';
 import { useState, useEffect } from 'react';
 
@@ -10,7 +11,7 @@ export const RecommendationsSettings = () => {
    * @type {UseStateTemplate<boolean>} - Whether related images are enabled.
    */
   const [enableRecs, setEnableRecs] = useState(() => {
-    return localStorage.getItem('app_enableRecs') === 'true';
+    return storage.getBool('app_enableRecs') === true;
   });
 
   /**
@@ -18,7 +19,7 @@ export const RecommendationsSettings = () => {
    * @type {UseStateTemplate<number>} - Maximum tags sampled for recommendations.
    */
   const [recTagLimit, setRecTagLimit] = useState(() => {
-    return parseInt(localStorage.getItem('app_recTagLimit') || '5', 10);
+    return storage.getNumber('app_recTagLimit') ?? 5;
   });
 
   /**
@@ -26,20 +27,19 @@ export const RecommendationsSettings = () => {
    * @type {UseStateTemplate<number>} - Recommendation time window in days.
    */
   const [recDaysLimit, setRecDaysLimit] = useState(() => {
-    const saved = localStorage.getItem('app_recDaysLimit');
-    return saved ? parseInt(saved, 10) : 3;
+    return storage.getNumber('app_recDaysLimit') ?? 3;
   });
 
   useEffect(() => {
-    localStorage.setItem('app_enableRecs', enableRecs.toString());
+    storage.setBool('app_enableRecs', enableRecs);
   }, [enableRecs]);
 
   useEffect(() => {
-    localStorage.setItem('app_recTagLimit', recTagLimit.toString());
+    storage.setNumber('app_recTagLimit', recTagLimit);
   }, [recTagLimit]);
 
   useEffect(() => {
-    localStorage.setItem('app_recDaysLimit', recDaysLimit.toString());
+    storage.setNumber('app_recDaysLimit', recDaysLimit);
   }, [recDaysLimit]);
 
   return (

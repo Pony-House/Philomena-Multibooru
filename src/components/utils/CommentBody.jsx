@@ -1,3 +1,4 @@
+import { storage } from '../../storage.js';
 import { ManagedImage } from './ManagedImage.jsx';
 import ReactMarkdown from 'react-markdown';
 import { openImageLink } from '../../tools/utils.js';
@@ -26,8 +27,8 @@ export const CommentBody = ({
   onOpenImageLink,
   /** onOpenProfileLink, */ setIsLoading,
 }) => {
-  const openImagesInApp = localStorage.getItem('app_inAppViewer') === 'true';
-  const openProfileInApp = localStorage.getItem('app_inAppProfileViewer') === 'true';
+  const openImagesInApp = storage.getBool('app_inAppViewer') === true;
+  const openProfileInApp = storage.getBool('app_inAppProfileViewer') === true;
   const hostname = new URL(booruUrl).hostname;
 
   return (

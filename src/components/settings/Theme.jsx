@@ -1,3 +1,4 @@
+import { storage } from '../../storage.js';
 import { t } from '../../i18n.js';
 import { useRef, useState } from 'react';
 import { alert } from '../../dialogs.js';
@@ -19,50 +20,40 @@ export const ThemeSettings = ({ isDark }) => {
    * Appearance mode.
    * @type {UseStateTemplate<string>} - Selected theme preference.
    */
-  const [themeMode, setThemeMode] = useState(localStorage.getItem('app_themeMode') || 'system');
+  const [themeMode, setThemeMode] = useState(storage.getString('app_themeMode') || 'system');
 
   /* Global Colors */
-  const [customPrimary, setCustomPrimary] = useState(localStorage.getItem('app_primary') || '');
-  const [customBg, setCustomBg] = useState(localStorage.getItem('app_bg') || '');
-  const [customNavbar, setCustomNavbar] = useState(localStorage.getItem('app_navbar') || '');
-  const [customDanger, setCustomDanger] = useState(localStorage.getItem('app_danger') || '');
+  const [customPrimary, setCustomPrimary] = useState(storage.getString('app_primary') || '');
+  const [customBg, setCustomBg] = useState(storage.getString('app_bg') || '');
+  const [customNavbar, setCustomNavbar] = useState(storage.getString('app_navbar') || '');
+  const [customDanger, setCustomDanger] = useState(storage.getString('app_danger') || '');
 
   /* Textos, Inputs, Spinners and Badges */
-  const [customText, setCustomText] = useState(localStorage.getItem('app_text') || '');
-  const [customTextMuted, setCustomTextMuted] = useState(
-    localStorage.getItem('app_text_muted') || '',
-  );
-  const [customInputBg, setCustomInputBg] = useState(localStorage.getItem('app_input_bg') || '');
-  const [customInputText, setCustomInputText] = useState(
-    localStorage.getItem('app_input_text') || '',
-  );
-  const [customBadgeBg, setCustomBadgeBg] = useState(localStorage.getItem('app_badge_bg') || '');
-  const [customBadgeText, setCustomBadgeText] = useState(
-    localStorage.getItem('app_badge_text') || '',
-  );
-  const [customSpinner, setCustomSpinner] = useState(localStorage.getItem('app_spinner') || '');
+  const [customText, setCustomText] = useState(storage.getString('app_text') || '');
+  const [customTextMuted, setCustomTextMuted] = useState(storage.getString('app_text_muted') || '');
+  const [customInputBg, setCustomInputBg] = useState(storage.getString('app_input_bg') || '');
+  const [customInputText, setCustomInputText] = useState(storage.getString('app_input_text') || '');
+  const [customBadgeBg, setCustomBadgeBg] = useState(storage.getString('app_badge_bg') || '');
+  const [customBadgeText, setCustomBadgeText] = useState(storage.getString('app_badge_text') || '');
+  const [customSpinner, setCustomSpinner] = useState(storage.getString('app_spinner') || '');
 
   /* Alerts */
-  const [alertWarningBg, setAlertWarningBg] = useState(
-    localStorage.getItem('alert_warning_bg') || '',
-  );
+  const [alertWarningBg, setAlertWarningBg] = useState(storage.getString('alert_warning_bg') || '');
   const [alertWarningText, setAlertWarningText] = useState(
-    localStorage.getItem('alert_warning_text') || '',
+    storage.getString('alert_warning_text') || '',
   );
-  const [alertInfoBg, setAlertInfoBg] = useState(localStorage.getItem('alert_info_bg') || '');
-  const [alertInfoText, setAlertInfoText] = useState(localStorage.getItem('alert_info_text') || '');
-  const [alertDangerBg, setAlertDangerBg] = useState(localStorage.getItem('alert_danger_bg') || '');
+  const [alertInfoBg, setAlertInfoBg] = useState(storage.getString('alert_info_bg') || '');
+  const [alertInfoText, setAlertInfoText] = useState(storage.getString('alert_info_text') || '');
+  const [alertDangerBg, setAlertDangerBg] = useState(storage.getString('alert_danger_bg') || '');
   const [alertDangerText, setAlertDangerText] = useState(
-    localStorage.getItem('alert_danger_text') || '',
+    storage.getString('alert_danger_text') || '',
   );
 
   /* Interactions */
-  const [customFave, setCustomFave] = useState(localStorage.getItem('app_fave') || '');
-  const [customLocalFave, setCustomLocalFave] = useState(
-    localStorage.getItem('app_local_fave') || '',
-  );
-  const [customUpvote, setCustomUpvote] = useState(localStorage.getItem('app_upvote') || '');
-  const [customDownvote, setCustomDownvote] = useState(localStorage.getItem('app_downvote') || '');
+  const [customFave, setCustomFave] = useState(storage.getString('app_fave') || '');
+  const [customLocalFave, setCustomLocalFave] = useState(storage.getString('app_local_fave') || '');
+  const [customUpvote, setCustomUpvote] = useState(storage.getString('app_upvote') || '');
+  const [customDownvote, setCustomDownvote] = useState(storage.getString('app_downvote') || '');
 
   /**
    * Switches theme mode.
@@ -70,7 +61,7 @@ export const ThemeSettings = ({ isDark }) => {
    */
   const handleThemeModeChange = (mode) => {
     setThemeMode(mode);
-    localStorage.setItem('app_themeMode', mode);
+    storage.setString('app_themeMode', mode);
     window.dispatchEvent(new Event('themeChanged'));
   };
 
@@ -81,7 +72,7 @@ export const ThemeSettings = ({ isDark }) => {
    * @param {Dispatch<SetStateAction<string>>} setter - Updates the associated color control.
    */
   const handleColorChange = (key, value, setter) => {
-    localStorage.setItem(key, value);
+    storage.setString(key, value);
     setter(value);
     window.dispatchEvent(new Event('themeChanged'));
   };
@@ -111,7 +102,7 @@ export const ThemeSettings = ({ isDark }) => {
       'app_downvote',
     ];
 
-    keysToReset.forEach((key) => localStorage.removeItem(key));
+    keysToReset.forEach((key) => storage.removeItem(key));
 
     setCustomPrimary('');
     setCustomBg('');
@@ -173,7 +164,7 @@ export const ThemeSettings = ({ isDark }) => {
      */
     const themeData = {};
     keys.forEach((k) => {
-      const val = localStorage.getItem(k);
+      const val = storage.getString(k);
       if (val) themeData[k] = val;
     });
 
@@ -231,7 +222,7 @@ export const ThemeSettings = ({ isDark }) => {
             typeof json[key] === 'string' &&
             hexRegex.test(json[key])
           ) {
-            localStorage.setItem(key, json[key]);
+            storage.setString(key, json[key]);
             importedCount++;
           }
         }

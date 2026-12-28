@@ -1,3 +1,4 @@
+import { storage } from '../../storage.js';
 import { VideoStill } from './VideoStill.jsx';
 import { useAppOnlyMenu } from '../../pwaPreferences.js';
 import { ContextMenuGroup } from './ContextMenuGroup.jsx';
@@ -15,7 +16,6 @@ import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 
 import { getHoverDelay, isHoverEnabled } from '../../services/galleryHover.js';
-import { logger } from '../../Console.mjs';
 import { checkLocalFave, toggleLocalFave } from '../../services/api/LocalFaves.js';
 
 /**
@@ -150,7 +150,7 @@ const ContextMenu = ({ x, y, img, onClose, onOpenImage, hostname }) => {
    * Image navigation preference.
    * @type {boolean} - Whether to open results in the viewer.
    */
-  const openImagesInApp = localStorage.getItem('app_inAppViewer') === 'true';
+  const openImagesInApp = storage.getBool('app_inAppViewer') === true;
 
   /**
    * Preference key.
@@ -164,43 +164,24 @@ const ContextMenu = ({ x, y, img, onClose, onOpenImage, hostname }) => {
    * @param {string} actionType - Command to reuse.
    */
   const handleActionRecord = (groupId, actionType) => {
-    localStorage.setItem(ACTION_KEY, JSON.stringify({ groupId, actionType }));
+    storage.save(ACTION_KEY, { groupId, actionType });
   };
 
-  /**
-   * Saved command.
-   * @type {string | null} - Serialized menu preference.
-   */
-  const lastActionStr = localStorage.getItem(ACTION_KEY);
   /**
    * Previous choice.
    * @type {{ groupId: string, actionType: string, group: { id: string, icon: string, label: string, url: string, tabUrl?:string } } | null} - Last action available for reuse.
    */
   let lastAction = null;
 
-  if (lastActionStr) {
-    try {
-      /**
-       * Decoded preference.
-       * @type {{ groupId: string, actionType: string }} - Group and command read from storage.
-       */
-      const parsed = JSON.parse(lastActionStr);
-      /**
-       * Matching section.
-       * @type {{ id: string, icon: string, label: string, url: string, tabUrl?:string } | undefined} - Menu group containing the saved action.
-       */
-      const targetGroup = groups.find((g) => g.id === parsed.groupId);
-      if (
-        targetGroup &&
-        targetGroup.url &&
-        (!copyOnly(targetGroup.id) || parsed.actionType === 'copy')
-      ) {
-        lastAction = { ...parsed, group: targetGroup };
-      }
-    } catch (e) {
-      logger.error(e);
-      // Storage parsing failed, safely ignore
-    }
+  const { groupId, actionType } = storage.record(ACTION_KEY) ?? {};
+  if (
+    typeof groupId === 'string' &&
+    typeof actionType === 'string' &&
+    ['copy', 'tab', 'window'].includes(actionType)
+  ) {
+    const group = groups.find((g) => g.id === groupId);
+    if (group?.url && (!copyOnly(group.id) || actionType === 'copy'))
+      lastAction = { groupId, actionType, group };
   }
 
   /**
@@ -355,13 +336,13 @@ export const Image = ({ img, className, onOpenImage }) => {
    * Image navigation preference.
    * @type {boolean} - Whether to open results in the viewer.
    */
-  const openImagesInApp = localStorage.getItem('app_inAppViewer') === 'true';
+  const openImagesInApp = storage.getBool('app_inAppViewer') === true;
 
   /**
    * Favorites preference.
    * @type {boolean} - Whether browser favorites are enabled.
    */
-  const localFavesEnabled = localStorage.getItem('app_localFavesEnabled') === 'true';
+  const localFavesEnabled = storage.getBool('app_localFavesEnabled') === true;
 
   /**
    * Saved status.

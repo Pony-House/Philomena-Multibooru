@@ -1,3 +1,4 @@
+import { storage } from '../../storage.js';
 import { readBooruFilters } from '../../services/api/Filters.js';
 import { t } from '../../i18n.js';
 import { useEffect, useState } from 'react';
@@ -196,7 +197,7 @@ export const Accounts = ({
     const storedFilters = readBooruFilters();
     if (storedFilters[booruUrl]) {
       delete storedFilters[booruUrl];
-      localStorage.setItem('app_booruFilters', JSON.stringify(storedFilters));
+      storage.save('app_booruFilters', storedFilters);
     }
     await loadData();
   };

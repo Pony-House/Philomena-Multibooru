@@ -1,3 +1,4 @@
+import { storage } from './storage.js';
 import { forgetSession } from './tabSession.js';
 import { useSyncExternalStore } from 'react';
 
@@ -20,18 +21,21 @@ function subscribe(notify) {
 export function usePwaPreferences() {
   const groupTabs = useSyncExternalStore(
     subscribe,
-    () => localStorage.getItem('app_groupTabs') !== 'false',
+    () => storage.getBool('app_groupTabs') !== false,
   );
   const verticalTabs = useSyncExternalStore(
     subscribe,
-    () => localStorage.getItem('app_verticalTabs') === 'true',
+    () => storage.getBool('app_verticalTabs') === true,
   );
   const rememberTabs = useSyncExternalStore(
     subscribe,
-    () => localStorage.getItem('app_rememberTabs') !== 'false',
+    () => storage.getBool('app_rememberTabs') !== false,
   );
-  const backgroundTabs = useSyncExternalStore(subscribe, () => localStorage.getItem('app_backgroundTabs') !== 'false');
- return { backgroundTabs, groupTabs, verticalTabs, rememberTabs };
+  const backgroundTabs = useSyncExternalStore(
+    subscribe,
+    () => storage.getBool('app_backgroundTabs') !== false,
+  );
+  return { backgroundTabs, groupTabs, verticalTabs, rememberTabs };
 }
 
 /** Save one layout choice and refresh the current document.
@@ -39,20 +43,20 @@ export function usePwaPreferences() {
  * @param {boolean} value - Whether the option is enabled.
  */
 export function setPwaPreference(key, value) {
-  localStorage.setItem('app_' + key, String(value));
+  storage.setBool('app_' + key, value);
   if (key === 'rememberTabs' && !value) forgetSession();
   window.dispatchEvent(new Event('pwaPreferences'));
 }
 
 /** Observe the optional copy-only restriction on external context menu links. */
 export function useAppOnlyMenu() {
-  return useSyncExternalStore(subscribe, () => localStorage.getItem('app_onlyMenu') === 'true');
+  return useSyncExternalStore(subscribe, () => storage.getBool('app_onlyMenu') === true);
 }
 
 /** Keep external link copying available while hiding external navigation.
  * @param {boolean} value - Whether to limit menu navigation to the app.
  */
 export function setAppOnlyMenu(value) {
-  localStorage.setItem('app_onlyMenu', String(value));
+  storage.setBool('app_onlyMenu', value);
   window.dispatchEvent(new Event('pwaPreferences'));
 }

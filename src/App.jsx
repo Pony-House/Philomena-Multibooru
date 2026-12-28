@@ -1,3 +1,4 @@
+import { storage } from './storage.js';
 import {
   adjacentAction,
   boardRanges,
@@ -302,8 +303,7 @@ const App = () => {
    * @type {UseStateTemplate<string[]>} - Board URLs included in searches.
    */
   const [visibleBoorus, setVisibleBoorus] = useState(() => {
-    const saved = localStorage.getItem('app_visibleBoorus');
-    return saved ? JSON.parse(saved) : [];
+    return storage.boards() ?? [];
   });
 
   const [selectedLinkAccount, setSelectedLinkAccount] = useState(
@@ -331,7 +331,7 @@ const App = () => {
    * @type {UseStateTemplate<boolean>} - Whether scrolling loads further results.
    */
   const [isInfiniteScroll, setIsInfiniteScroll] = useState(() => {
-    return localStorage.getItem('app_infiniteScroll') === 'true';
+    return storage.getBool('app_infiniteScroll') === true;
   });
 
   /**
@@ -449,7 +449,7 @@ const App = () => {
 
   // Synchronize Infinite Scroll Setting
   useEffect(() => {
-    localStorage.setItem('app_infiniteScroll', isInfiniteScroll.toString());
+    storage.setBool('app_infiniteScroll', isInfiniteScroll);
   }, [isInfiniteScroll]);
 
   // Synchronizes document <title> with the active view
@@ -772,8 +772,8 @@ const App = () => {
 
   // Leave the preference absent until boards are available or the user clears a selection.
   useEffect(() => {
-    if (visibleBoorus.length || localStorage.getItem('app_visibleBoorus') !== null)
-      localStorage.setItem('app_visibleBoorus', JSON.stringify(visibleBoorus));
+    if (visibleBoorus.length || storage.boards() !== null)
+      storage.save('app_visibleBoorus', visibleBoorus);
   }, [visibleBoorus]);
 
   /** Supersede any pending gallery work in this pane. */
@@ -836,8 +836,7 @@ const App = () => {
     if (mode === 'local_fav') {
       const { images, total } = await searchLocalFaves({
         ...options,
-        boorusToUse:
-          boards.length || localStorage.getItem('app_visibleBoorus') !== null ? boards : undefined,
+        boorusToUse: boards.length || storage.boards() !== null ? boards : undefined,
         limit: pageLimit,
       });
       return {
@@ -1317,7 +1316,7 @@ const App = () => {
           // Only initialize a missing preference or replace a stale, nonempty selection.
           if (
             accounts.length > 0 &&
-            (localStorage.getItem('app_visibleBoorus') === null || activeUrls.length > 0) &&
+            (storage.boards() === null || activeUrls.length > 0) &&
             !accounts.some((a) => activeUrls.includes(a.booruUrl))
           ) {
             activeUrls = accounts.map((a) => a.booruUrl);
@@ -1494,7 +1493,7 @@ const App = () => {
       if (document.hidden) {
         hiddenTimestamp = Date.now();
       } else {
-        const autoRefreshEnabled = localStorage.getItem('app_autoRefreshEnabled') === 'true';
+        const autoRefreshEnabled = storage.getBool('app_autoRefreshEnabled') === true;
 
         if (autoRefreshEnabled && hiddenTimestamp && Date.now() - hiddenTimestamp > 60000) {
           // 60s
@@ -1884,10 +1883,7 @@ const App = () => {
      * @param {StorageEvent} event - Local preference update or storage clear.
      */
     const onStorage = (event) => {
-      if (
-        event.storageArea === localStorage &&
-        (event.key === 'app_booruFilters' || event.key === null)
-      )
+      if (storage.isLocal(event) && (event.key === 'app_booruFilters' || event.key === null))
         invalidateViewer();
     };
     window.addEventListener('storage', onStorage);

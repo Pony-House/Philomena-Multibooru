@@ -1,3 +1,4 @@
+import { storage } from './storage.js';
 import { registerPwaWindow } from './pwaWindows.js';
 import { restoreSession, saveSession } from './tabSession.js';
 import { Modal } from 'bootstrap/dist/js/bootstrap.bundle.min.js';
@@ -523,7 +524,7 @@ function TabStrip({ first }) {
       if (permission !== 'granted') return notifyScanError(t('deniedNotifications'));
       await ready.current;
       const accounts = await getActiveAccounts();
-      const visibleBoorus = JSON.parse(localStorage.getItem('app_visibleBoorus') || '[]');
+      const visibleBoorus = storage.boards() ?? [];
       if (
         !Array.isArray(visibleBoorus) ||
         !accounts.some((a) => visibleBoorus.includes(a.booruUrl))
@@ -1112,7 +1113,7 @@ function TabResizeHandle({ panes = false }) {
     const parent = handle.current?.parentElement;
     if (!parent) return;
     const restore = () => {
-      const saved = Number(localStorage.getItem(key));
+      const saved = storage.getNumber(key) ?? 0;
       if (Number.isFinite(saved) && saved >= min && (!panes || saved <= 85))
         parent.style.setProperty(property, String(saved) + (panes ? '' : 'px'));
       else parent.style.removeProperty(property);
@@ -1156,7 +1157,7 @@ function TabResizeHandle({ panes = false }) {
     );
     parent.style.setProperty(property, String(next) + (panes ? '' : 'px'));
     setValue(next);
-    if (save) localStorage.setItem(key, String(next));
+    if (save) storage.setNumber(key, next);
   }
   const backward = stacked ? 'ArrowUp' : 'ArrowLeft';
   const forward = stacked ? 'ArrowDown' : 'ArrowRight';

@@ -1,10 +1,10 @@
+import { storage } from '../../storage.js';
 import { useAppOnlyMenu } from '../../pwaPreferences.js';
 import { ContextMenuGroup } from './ContextMenuGroup.jsx';
 import { openTab } from '../../PwaTabs.jsx';
 import { t } from '../../i18n.js';
 import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { logger } from '../../Console.mjs';
 
 /**
  * Link activation.
@@ -65,7 +65,7 @@ const ProfileContextMenu = ({ x, y, booruUrl, username, userId, onClose, openPro
    * Profile preference.
    * @type {boolean} - Whether to display users inside the app.
    */
-  const openProfilesInApp = localStorage.getItem('app_inAppProfileViewer') === 'true';
+  const openProfilesInApp = storage.getBool('app_inAppProfileViewer') === true;
   /**
    * Horizontal placement.
    * @type {boolean} - Whether to expand toward the left.
@@ -92,43 +92,24 @@ const ProfileContextMenu = ({ x, y, booruUrl, username, userId, onClose, openPro
    * @param {string} actionType - Command to reuse.
    */
   const handleActionRecord = (groupId, actionType) => {
-    localStorage.setItem(ACTION_KEY, JSON.stringify({ groupId, actionType }));
+    storage.save(ACTION_KEY, { groupId, actionType });
   };
 
-  /**
-   * Saved command.
-   * @type {string | null} - Serialized menu preference.
-   */
-  const lastActionStr = localStorage.getItem(ACTION_KEY);
   /**
    * Previous choice.
    * @type {{ groupId: string, actionType: string, group: { id: string, icon: string, label: string, url: string, tabUrl?:string } } | null} - Last action available for reuse.
    */
   let lastAction = null;
 
-  if (lastActionStr) {
-    try {
-      /**
-       * Decoded preference.
-       * @type {{ groupId: string, actionType: string }} - Group and command read from storage.
-       */
-      const parsed = JSON.parse(lastActionStr);
-      /**
-       * Matching section.
-       * @type {{ id: string, icon: string, label: string, url: string, tabUrl?:string } | undefined} - Menu group containing the saved action.
-       */
-      const targetGroup = groups.find((g) => g.id === parsed.groupId);
-      if (
-        targetGroup &&
-        targetGroup.url &&
-        (!copyOnly(targetGroup.id) || parsed.actionType === 'copy')
-      ) {
-        lastAction = { ...parsed, group: targetGroup };
-      }
-    } catch (e) {
-      logger.error(e);
-      // Safely ignore parsing issues
-    }
+  const { groupId, actionType } = storage.record(ACTION_KEY) ?? {};
+  if (
+    typeof groupId === 'string' &&
+    typeof actionType === 'string' &&
+    ['copy', 'tab', 'window'].includes(actionType)
+  ) {
+    const group = groups.find((g) => g.id === groupId);
+    if (group?.url && (!copyOnly(group.id) || actionType === 'copy'))
+      lastAction = { groupId, actionType, group };
   }
 
   /**
@@ -299,7 +280,7 @@ export const ProfileLink = ({
    * Profile preference.
    * @type {boolean} - Whether to display users inside the app.
    */
-  const openProfilesInApp = localStorage.getItem('app_inAppProfileViewer') === 'true';
+  const openProfilesInApp = storage.getBool('app_inAppProfileViewer') === true;
   /**
    * Board identity.
    * @type {string} - Hostname used in the profile route.

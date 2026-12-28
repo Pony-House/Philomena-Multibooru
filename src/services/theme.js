@@ -1,3 +1,4 @@
+import { storage } from '../storage.js';
 import { useLayoutEffect, useState } from 'react';
 /**
  * Applies stored theme preferences.
@@ -5,7 +6,7 @@ import { useLayoutEffect, useState } from 'react';
  */
 export const applyThemeFromStorage = () => {
   const root = document.documentElement;
-  const mode = localStorage.getItem('app_themeMode') || 'system';
+  const mode = storage.getString('app_themeMode') || 'system';
 
   let isDark = false;
   if (mode === 'dark') isDark = true;
@@ -51,12 +52,12 @@ export const applyThemeFromStorage = () => {
    * @param {string} cssVar - CSS custom property to update.
    */
   const applyColor = (key, cssVar) => {
-    const val = localStorage.getItem(key);
+    const val = storage.getString(key);
     if (val) root.style.setProperty(cssVar, val);
     else root.style.removeProperty(cssVar);
   };
 
-  const customPrimary = localStorage.getItem('app_primary');
+  const customPrimary = storage.getString('app_primary');
   if (customPrimary) {
     root.style.setProperty('--app-primary', customPrimary);
     root.style.setProperty(
@@ -68,7 +69,7 @@ export const applyThemeFromStorage = () => {
     root.style.removeProperty('--app-primary-hover');
   }
 
-  const customBg = localStorage.getItem('app_bg');
+  const customBg = storage.getString('app_bg');
   if (customBg) {
     root.style.setProperty('--app-bg', customBg);
     root.style.setProperty('--app-surface', shadeHexColor(customBg, isDark ? 0.05 : 0.08));
@@ -79,7 +80,7 @@ export const applyThemeFromStorage = () => {
     root.style.removeProperty('--app-border');
   }
 
-  const customDanger = localStorage.getItem('app_danger');
+  const customDanger = storage.getString('app_danger');
   if (customDanger) {
     root.style.setProperty('--app-danger', customDanger);
     root.style.setProperty(

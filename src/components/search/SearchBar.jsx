@@ -1,3 +1,4 @@
+import { storage } from '../../storage.js';
 import { t } from '../../i18n.js';
 import { useState, useEffect } from 'react';
 import { alert } from '../../dialogs.js';
@@ -19,7 +20,7 @@ export const SearchBar = ({ onSearchSubmit, initialQuery, initialMode, isLoading
    */
   const [mode, setMode] = useState(initialMode || 'api');
 
-  const localFavesEnabled = localStorage.getItem('app_localFavesEnabled') === 'true';
+  const localFavesEnabled = storage.getBool('app_localFavesEnabled') === true;
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -40,11 +41,11 @@ export const SearchBar = ({ onSearchSubmit, initialQuery, initialMode, isLoading
     setMode(newMode);
 
     if (newMode === 'local_fav') {
-      const hasSeenAlert = localStorage.getItem('app_localFavAlertSeen');
+      const hasSeenAlert = storage.getBool('app_localFavAlertSeen');
 
       if (!hasSeenAlert) {
         alert(t('localSyntax'));
-        localStorage.setItem('app_localFavAlertSeen', 'true');
+        storage.setBool('app_localFavAlertSeen', true);
       }
     }
 

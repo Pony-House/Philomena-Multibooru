@@ -1,3 +1,4 @@
+import { storage } from './storage.js';
 import { swManager } from './sw/browser/sw.mjs';
 import {
   defaultLanguage,
@@ -46,7 +47,7 @@ const listeners = new Set();
 function readPreference() {
   let saved;
   try {
-    saved = localStorage.getItem(storageKey);
+    saved = storage.getString(storageKey);
   } catch {
     return 'auto';
   }
@@ -152,8 +153,8 @@ async function changeLanguage(value, save = false) {
     }
     if (save) {
       try {
-        if (value === 'auto') localStorage.removeItem(storageKey);
-        else localStorage.setItem(storageKey, value);
+        if (value === 'auto') storage.removeItem(storageKey);
+        else storage.setString(storageKey, value);
       } catch {
         // Keep the selection in this tab if the browser blocks writes.
       }

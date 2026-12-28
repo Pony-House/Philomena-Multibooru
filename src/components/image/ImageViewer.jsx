@@ -1,3 +1,4 @@
+import { storage } from '../../storage.js';
 import { pageSession } from '../../services/api/pagination.js';
 import { useVote, publish } from '../../services/imageUpdates.js';
 import { OfflineButton } from '../settings/Offline.jsx';
@@ -222,7 +223,7 @@ export const ImageViewer = ({
    * Favorites preference.
    * @type {boolean} - Whether browser favorites are enabled.
    */
-  const localFavesEnabled = localStorage.getItem('app_localFavesEnabled') === 'true';
+  const localFavesEnabled = storage.getBool('app_localFavesEnabled') === true;
 
   useEffect(() => {
     if (!image) return;
@@ -300,9 +301,9 @@ export const ImageViewer = ({
    */
   const [revealed, setRevealed] = useState(!isImageSpoiler);
 
-  const enableRecs = localStorage.getItem('app_enableRecs') === 'true';
-  const recVideoMode = localStorage.getItem('app_recVideoMode') === 'true';
-  const recTagLimit = parseInt(localStorage.getItem('app_recTagLimit') || '5', 10);
+  const enableRecs = storage.getBool('app_enableRecs') === true;
+  const recVideoMode = storage.getBool('app_recVideoMode') === true;
+  const recTagLimit = storage.getNumber('app_recTagLimit') ?? 5;
 
   const isVideo = image && image.mimeType && image.mimeType.startsWith('video/');
   const imageSrc = image
@@ -326,11 +327,11 @@ export const ImageViewer = ({
   const uploadDate = image ? image.createdAt : new Date();
   const uploaderName = image ? (image.uploader ?? t('unknownUploader')) : '';
 
-  const plyrAutoplay = localStorage.getItem('app_plyrAutoplay') !== 'false';
-  const plyrMuted = localStorage.getItem('app_plyrMuted') !== 'false';
-  const plyrLoop = localStorage.getItem('app_plyrLoop') !== 'false';
-  const plyrHideControls = localStorage.getItem('app_plyrHideControls') !== 'false';
-  const plyrStorage = localStorage.getItem('app_plyrStorage') === 'true';
+  const plyrAutoplay = storage.getBool('app_plyrAutoplay') !== false;
+  const plyrMuted = storage.getBool('app_plyrMuted') !== false;
+  const plyrLoop = storage.getBool('app_plyrLoop') !== false;
+  const plyrHideControls = storage.getBool('app_plyrHideControls') !== false;
+  const plyrStorage = storage.getBool('app_plyrStorage') === true;
 
   // Smart Auto Refresh Listener
   useEffect(() => {
@@ -629,7 +630,7 @@ export const ImageViewer = ({
 
           // Global filters
           queryParts.push(
-            `first_seen_at.gt:${parseInt(localStorage.getItem('app_recDaysLimit') || '3')} days ago`,
+            `first_seen_at.gt:${storage.getNumber('app_recDaysLimit') ?? 3} days ago`,
           );
           if (recVideoMode) queryParts.push('video');
 
@@ -638,9 +639,7 @@ export const ImageViewer = ({
         }
 
         // Fetching from all active boorus selected by the user
-        const activeBoorus = JSON.parse(
-          localStorage.getItem('app_visibleBoorus') ?? JSON.stringify([image.booruUrl]),
-        );
+        const activeBoorus = storage.boards() ?? [image.booruUrl];
 
         const {
           images: data,
@@ -899,7 +898,7 @@ export const ImageViewer = ({
    * @param {number} id - Board-specific author ID.
    */
   const handleProfileClick = (e, booruUrl, username, id) => {
-    if (localStorage.getItem('app_inAppProfileViewer') === 'true') {
+    if (storage.getBool('app_inAppProfileViewer') === true) {
       e.preventDefault();
       onOpenProfile(booruUrl, username, id);
     }

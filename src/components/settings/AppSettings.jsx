@@ -1,3 +1,4 @@
+import { storage } from '../../storage.js';
 import { useAppOnlyMenu, setAppOnlyMenu } from '../../pwaPreferences.js';
 import { useLanguage, languages, languageOptions, resolveLanguage } from '../../i18n.js';
 import {
@@ -46,16 +47,14 @@ export const AppSettings = ({
    * @type {UseStateTemplate<boolean>} - Whether automatic updates are enabled.
    */
   const [autoRefreshEnabled, setAutoRefreshEnabled] = useState(
-    localStorage.getItem('app_autoRefreshEnabled') === 'true',
+    storage.getBool('app_autoRefreshEnabled') === true,
   );
 
   const [inAppProfileViewer, setInAppProfileViewer] = useState(
-    localStorage.getItem('app_inAppProfileViewer') === 'true',
+    storage.getBool('app_inAppProfileViewer') === true,
   );
 
-  const [inAppViewer, setInAppViewer] = useState(
-    localStorage.getItem('app_inAppViewer') === 'true',
-  );
+  const [inAppViewer, setInAppViewer] = useState(storage.getBool('app_inAppViewer') === true);
 
   const offline = useSyncExternalStore(subscribeImageMemory, offlineBlocks);
   const blockedBoards = useSyncExternalStore(subscribeImageMemory, getBlockedBoards);
@@ -81,26 +80,22 @@ export const AppSettings = ({
   const [hoverDelay, setHoverDelay] = useState(getHoverDelay);
 
   /* Player Settings */
-  const [plyrAutoplay, setPlyrAutoplay] = useState(
-    localStorage.getItem('app_plyrAutoplay') !== 'false',
-  );
+  const [plyrAutoplay, setPlyrAutoplay] = useState(storage.getBool('app_plyrAutoplay') !== false);
 
   /**
    * Video preference.
    * @type {UseStateTemplate<boolean>} - Whether to use video mode for recommendations.
    */
   const [recVideoMode, setRecVideoMode] = useState(() => {
-    return localStorage.getItem('app_recVideoMode') === 'true';
+    return storage.getBool('app_recVideoMode') === true;
   });
 
-  const [plyrMuted, setPlyrMuted] = useState(localStorage.getItem('app_plyrMuted') !== 'false');
-  const [plyrLoop, setPlyrLoop] = useState(localStorage.getItem('app_plyrLoop') !== 'false');
+  const [plyrMuted, setPlyrMuted] = useState(storage.getBool('app_plyrMuted') !== false);
+  const [plyrLoop, setPlyrLoop] = useState(storage.getBool('app_plyrLoop') !== false);
   const [plyrHideControls, setPlyrHideControls] = useState(
-    localStorage.getItem('app_plyrHideControls') !== 'false',
+    storage.getBool('app_plyrHideControls') !== false,
   );
-  const [plyrStorage, setPlyrStorage] = useState(
-    localStorage.getItem('app_plyrStorage') === 'true',
-  );
+  const [plyrStorage, setPlyrStorage] = useState(storage.getBool('app_plyrStorage') === true);
 
   /**
    * Favorites preference.
@@ -137,12 +132,12 @@ export const AppSettings = ({
     const initLocalFavesSetting = async () => {
       /**
        * Saved preference.
-       * @type {string | null} - Previously stored local favorites flag.
+       * @type {boolean | null} - Previously stored local favorites flag.
        */
-      const storedVal = localStorage.getItem('app_localFavesEnabled');
+      const storedVal = storage.getBool('app_localFavesEnabled');
 
       if (storedVal !== null) {
-        setLocalFavesEnabled(storedVal === 'true');
+        setLocalFavesEnabled(storedVal);
       } else {
         /**
          * Account lookup.
@@ -157,7 +152,7 @@ export const AppSettings = ({
           accounts.length > 0 && accounts.every((acc) => !acc.apiKey || acc.apiKey.trim() === '');
 
         setLocalFavesEnabled(onlyAnonymous);
-        localStorage.setItem('app_localFavesEnabled', onlyAnonymous.toString());
+        storage.setBool('app_localFavesEnabled', onlyAnonymous);
       }
     };
 
@@ -175,7 +170,7 @@ export const AppSettings = ({
      */
     const isChecked = e.target.checked;
     setLocalFavesEnabled(isChecked);
-    localStorage.setItem('app_localFavesEnabled', isChecked.toString());
+    storage.setBool('app_localFavesEnabled', isChecked);
   };
 
   /**
@@ -185,7 +180,7 @@ export const AppSettings = ({
   const handleToggleAutoRefresh = (e) => {
     const isChecked = e.target.checked;
     setAutoRefreshEnabled(isChecked);
-    localStorage.setItem('app_autoRefreshEnabled', isChecked ? 'true' : 'false');
+    storage.setBool('app_autoRefreshEnabled', isChecked);
   };
 
   /**
@@ -196,7 +191,7 @@ export const AppSettings = ({
    */
   const handlePlyrSettingChange = (key, setter, value) => {
     setter(value);
-    localStorage.setItem(key, value ? 'true' : 'false');
+    storage.setBool(key, value);
   };
 
   /**
@@ -327,7 +322,7 @@ export const AppSettings = ({
   };
 
   useEffect(() => {
-    localStorage.setItem('app_recVideoMode', recVideoMode.toString());
+    storage.setBool('app_recVideoMode', recVideoMode);
   }, [recVideoMode]);
 
   return (
@@ -511,7 +506,7 @@ export const AppSettings = ({
               disabled={isLoading}
               onChange={(e) => {
                 setHoverEnabled(e.target.checked);
-                localStorage.setItem('app_galleryHover', String(e.target.checked));
+                storage.setBool('app_galleryHover', e.target.checked);
               }}
             />
             <label className="form-check-label fw-semibold" htmlFor="galleryHoverSwitch">
@@ -542,7 +537,7 @@ export const AppSettings = ({
               disabled={isLoading || !hoverEnabled}
               onChange={(e) => {
                 setHoverDelay(e.target.valueAsNumber);
-                localStorage.setItem('app_galleryHoverDelay', e.target.value);
+                storage.setNumber('app_galleryHoverDelay', Number(e.target.value));
               }}
             />
           </div>
@@ -558,7 +553,7 @@ export const AppSettings = ({
               checked={inAppViewer}
               onChange={(e) => {
                 setInAppViewer(e.target.checked);
-                localStorage.setItem('app_inAppViewer', String(e.target.checked));
+                storage.setBool('app_inAppViewer', e.target.checked);
               }}
               disabled={isLoading}
             />
@@ -578,7 +573,7 @@ export const AppSettings = ({
               checked={inAppProfileViewer}
               onChange={(e) => {
                 setInAppProfileViewer(e.target.checked);
-                localStorage.setItem('app_inAppProfileViewer', String(e.target.checked));
+                storage.setBool('app_inAppProfileViewer', e.target.checked);
               }}
               disabled={isLoading}
             />

@@ -1,3 +1,4 @@
+import { storage } from '../../storage.js';
 import { shuffleArray } from 'tiny-essentials/basics/array';
 import { parseQueryResults } from '../../queries/globalTags.js';
 import { readBooruFilters } from '../../services/api/Filters.js';
@@ -60,10 +61,10 @@ export async function loadHighlights(account, boards, signal, display, report) {
       if (!active()) return;
       let raw = '';
       try {
-        raw = localStorage.getItem(key) ?? '';
+        raw = storage.snapshot(key) ?? '';
         if (raw && raw !== broken && apply(raw)) return;
         if (raw && (broken === undefined || raw === broken)) {
-          localStorage.removeItem(key);
+          storage.removeItem(key);
           notify();
         }
       } catch {
@@ -86,16 +87,17 @@ export async function loadHighlights(account, boards, signal, display, report) {
       if (featured && !batch.failedBoards.length) {
         try {
           const expires = Date.now() + 60000 + Math.floor(Math.random() * 240001);
-          const value = JSON.stringify({
+          const value = {
             scope,
             expires,
             featured,
             trending,
             replacement: broken !== undefined,
-          });
-          localStorage.setItem(key, value);
-          saved = value;
-          notify();
+          };
+          if (storage.save(key, value)) {
+            saved = JSON.stringify(value);
+            notify();
+          }
         } catch {
           // Keep displaying fresh results when storage is full.
         }
@@ -138,7 +140,7 @@ export async function loadHighlights(account, boards, signal, display, report) {
   const sync = () => {
     if (!active()) return;
     try {
-      const raw = localStorage.getItem(key);
+      const raw = storage.snapshot(key);
       if (raw) apply(raw);
       else if (current) {
         current = '';
