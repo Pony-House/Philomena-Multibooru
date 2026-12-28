@@ -70,13 +70,21 @@ initializeLanguage().then(
   },
 );
 
-if (shell) {
+const frame = window.frameElement;
+if (shell && frame) {
   shell.on('win:reload', () => location.reload());
-  let cachedBytes = 0;
-  const report = () => shell?.winEmit('memory', cachedBytes);
-  shell.on('win:request-memory', report);
-  subscribeMemoryBytes((bytes) => {
-    cachedBytes = bytes;
-    report();
+  // The message port may still be waiting for iframe load while images are already cached.
+  /** Publish the live cache size directly on this same-origin frame.
+   * @param {number} bytes - Cached file bytes, or zero when leaving the page.
+   */
+  const report = (bytes) =>
+    frame.dispatchEvent(new CustomEvent('philomena-memory', { detail: bytes }));
+  let unsubscribe = subscribeMemoryBytes(report);
+  window.addEventListener('pagehide', () => {
+    unsubscribe();
+    report(0);
+  });
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) unsubscribe = subscribeMemoryBytes(report);
   });
 }

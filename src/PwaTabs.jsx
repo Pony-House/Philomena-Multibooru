@@ -452,12 +452,6 @@ function TabStrip({ first }) {
             };
           }),
         );
-      /** Report current memory usage.
-       * @param {number} bytes - Cached file bytes in this tab.
-       */
-      const memory = (bytes) => {
-        update({ bytes });
-      };
       /** Track scans started from an open Notifications page.
        * @param {{available:boolean,active:boolean}} status - Scanner control and session state.
        */
@@ -469,9 +463,8 @@ function TabStrip({ first }) {
         'tab-back': back,
         'offline-save-start': () => setDownloadPulse((value) => value + 1),
         routing: loading,
-        unloading: () => update({ ready: false, bytes: 0, scan: false, scannerReady: false }),
+        unloading: () => update({ ready: false, scan: false, scannerReady: false }),
         page,
-        memory,
         scanner,
       };
       for (const [name, handle] of Object.entries(handlers)) channel.on('win:' + name, handle);
@@ -629,15 +622,6 @@ function TabStrip({ first }) {
     duplicate,
   };
   const tasks = panel === 'tasks';
-  useEffect(() => {
-    if (!tasks) return;
-    const refresh = () => {
-      for (const channel of frames.current.values()) channel.winEmit('request-memory', null);
-    };
-    refresh();
-    window.addEventListener('focus', refresh);
-    return () => window.removeEventListener('focus', refresh);
-  }, [tasks]);
   const panes = displayTabs.filter(
     (item) => !item.dormant && (!reload || item.id === active || item.id === split),
   );
@@ -1044,7 +1028,7 @@ function TabStrip({ first }) {
                       </button>
                     )
                   ) : (
-                    <TabFrame item={item} frames={frames} />
+                    <TabFrame item={item} frames={frames} setTabs={setTabs} />
                   )}
                 </section>
               );
@@ -1060,9 +1044,9 @@ function TabStrip({ first }) {
  * @typedef {Map<number,ReturnType<typeof connectTab>>} TabChannels - Channels by tab ID.
  */
 /** Keep the iframe and its port stable when the tab title or route changes.
- * @param {{item:ReturnType<typeof tab>,frames:import('react').RefObject<TabChannels>}} props - Tab metadata and the shell's channel registry.
+ * @param {{item:ReturnType<typeof tab>,frames:import('react').RefObject<TabChannels>,setTabs:import('react').Dispatch<import('react').SetStateAction<ReturnType<typeof tab>[]>>}} props - Tab metadata, channel registry and state updater for cache reports.
  */
-function TabFrame({ item, frames }) {
+function TabFrame({ item, frames, setTabs }) {
   const { id } = item;
   const [initialPath] = useState(item.path);
   const ref = useRef(
@@ -1074,15 +1058,26 @@ function TabFrame({ item, frames }) {
     // Strict Mode replays the child effect without rebinding the parent listeners.
     const channel = frames.current.get(id) ?? connectTab(element);
     frames.current.set(id, channel);
+    /** Apply reports from this frame even before its message port connects.
+     * @param {Event} event - Custom event carrying cached file bytes.
+     */
+    const memory = (event) => {
+      if (!('detail' in event)) return;
+      const bytes = event.detail;
+      if (typeof bytes !== 'number' || !Number.isSafeInteger(bytes) || bytes < 0) return;
+      setTabs((list) => list.map((tab) => (tab.id === id ? { ...tab, bytes } : tab)));
+    };
+    element.addEventListener('philomena-memory', memory);
     if (!element.hasAttribute('src')) element.src = initialPath;
     return () => {
+      element.removeEventListener('philomena-memory', memory);
       queueMicrotask(() => {
         if (element.isConnected) return;
         frames.current.delete(id);
         channel.destroy();
       });
     };
-  }, [id, initialPath, frames]);
+  }, [id, initialPath, frames, setTabs]);
   return (
     <iframe
       ref={ref}
