@@ -36,6 +36,29 @@ function image(id) {
     thumbnails_generated: true,
   };
 }
+async function setupBoards(p, boards) {
+  await p.goto(base);
+  await p.waitForFunction(async () => {
+    const name = performance
+      .getEntriesByType('resource')
+      .find((e) => e.name.includes('/src/db/connection.js'))?.name;
+    return name && (await import(name)).getDbConnStatus() === 2;
+  });
+  await p.evaluate(async (boards) => {
+    const { addAccount } = await import(
+      performance
+        .getEntriesByType('resource')
+        .find((e) => e.name.includes('/src/services/api/System.js')).name
+    );
+    for (const board of boards) await addAccount(board, board === boards[0] ? 'synthetic' : '');
+    localStorage.app_visibleBoorus = JSON.stringify(boards);
+    localStorage.app_booruFilters = JSON.stringify(
+      Object.fromEntries(boards.map((url) => [url, 1])),
+    );
+    localStorage.app_inAppViewer = 'true';
+  }, boards);
+}
+
 test('live board changes preserve a coherent gallery and allow recovery', async (t) => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
   t.after(() => browser.close());
@@ -159,27 +182,7 @@ test('live board changes preserve a coherent gallery and allow recovery', async 
       },
     });
   });
-  await p.goto(base);
-  await p.waitForFunction(async () => {
-    const name = performance
-      .getEntriesByType('resource')
-      .find((e) => e.name.includes('/src/db/connection.js'))?.name;
-    return name && (await import(name)).getDbConnStatus() === 2;
-  });
-  await p.evaluate(async () => {
-    const { addAccount } = await import(
-      performance
-        .getEntriesByType('resource')
-        .find((e) => e.name.includes('/src/services/api/System.js')).name
-    );
-    const boards = ['https://a.invalid', 'https://b.invalid'];
-    for (const board of boards) await addAccount(board, board === boards[0] ? 'synthetic' : '');
-    localStorage.app_visibleBoorus = JSON.stringify(boards);
-    localStorage.app_booruFilters = JSON.stringify(
-      Object.fromEntries(boards.map((url) => [url, 1])),
-    );
-    localStorage.app_inAppViewer = 'true';
-  });
+  await setupBoards(p, ['https://a.invalid', 'https://b.invalid']);
   const search = base + '/search?q=tag&page=1';
   const cards = p.locator('.gallery-grid [data-gallery-image]');
   const more = p.locator('.text-center.py-4.w-100.mt-2 button');
@@ -1974,4 +1977,73 @@ test('live board changes preserve a coherent gallery and allow recovery', async 
   assert.deepEqual(seen, []);
   await recoverFourth.waitFor();
   await thirdTab.close();
+});
+
+test('Home shares concurrent loads and relays expiry and thumbnail recovery to another tab', async (t) => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+  t.after(() => browser.close());
+  const context = await browser.newContext({ locale: 'en-US' });
+  const p = await context.newPage();
+  p.setDefaultTimeout(12000);
+  let featuredRequests = 0,
+    trendingRequests = 0;
+
+  await context.route('https://*.invalid/**', (r) => {
+    const u = new URL(r.request().url());
+    if (u.pathname.includes('featured')) {
+      featuredRequests++;
+      return r.fulfill({ json: { image: image(77 + featuredRequests), interactions: [] } });
+    }
+    if (u.searchParams.get('sf') === 'wilson_score') trendingRequests++;
+    return r.fulfill({ json: { total: 1, images: [image(1)], interactions: [] } });
+  });
+  await setupBoards(p, ['https://a.invalid']);
+  const key = 'app_homeHighlights:https://a.invalid';
+  async function visit() {
+    await p.reload();
+    await p.waitForSelector('.featured-images img', { state: 'attached' });
+    return p.evaluate((k) => JSON.parse(localStorage[k]), key);
+  }
+  const start = Date.now();
+  const peer = await context.newPage();
+  peer.setDefaultTimeout(12000);
+  // Exercise worker delivery independently of the storage event fallback.
+  await peer.addInitScript(() =>
+    window.addEventListener(
+      'storage',
+      (event) => {
+        if (event.key?.startsWith('app_homeHighlights:')) event.stopImmediatePropagation();
+      },
+      true,
+    ),
+  );
+  const featured = (id) => '.featured-images [data-gallery-image="https://a.invalid_' + id + '"]';
+  const [data] = await Promise.all([visit(), peer.goto(base)]);
+  await peer.waitForSelector(featured(78), { state: 'attached' });
+  await peer.waitForFunction(() => navigator.serviceWorker.controller);
+  assert(data.expires >= start + 60000 && data.expires <= Date.now() + 300000);
+  assert(!JSON.stringify(data).includes('synthetic'));
+  assert.deepEqual(await visit(), data);
+  assert.deepEqual([featuredRequests, trendingRequests], [1, 1]);
+  await p.evaluate(
+    (k) => (localStorage[k] = JSON.stringify({ ...JSON.parse(localStorage[k]), expires: 1 })),
+    key,
+  );
+  await visit();
+  await peer.waitForSelector(featured(79), { state: 'attached' });
+  assert.deepEqual([featuredRequests, trendingRequests], [2, 2]);
+  await p.evaluate((k) => {
+    const data = JSON.parse(localStorage[k]);
+    data.trending[0].representations.thumb = 'data:image/png;base64,AAAA';
+    localStorage[k] = JSON.stringify(data);
+  }, key);
+  await p.reload();
+  await p.waitForFunction(
+    (k) =>
+      localStorage[k] &&
+      JSON.parse(localStorage[k]).trending[0].representations.thumb.startsWith('data:image/gif'),
+    key,
+  );
+  await peer.waitForSelector(featured(80), { state: 'attached' });
+  assert.deepEqual([featuredRequests, trendingRequests], [3, 3]);
 });

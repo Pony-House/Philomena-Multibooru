@@ -70,3 +70,11 @@ tinySw.addMessageListener('image-update', async ({ clientId, data, replyTo }) =>
   const clients = await sw.clients.matchAll({ type: 'window', includeUncontrolled: true });
   for (const client of clients) if (client.id !== clientId) replyTo(client, 'image-update', data);
 });
+
+tinySw.addMessageListener('home-highlights', async ({ clientId, data, replyTo }) => {
+  const key = data?.key;
+  if (typeof key !== 'string' || !key.startsWith('app_homeHighlights:')) return;
+  const clients = await sw.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  for (const client of clients)
+    if (client.id !== clientId) replyTo(client, 'home-highlights', { key });
+});

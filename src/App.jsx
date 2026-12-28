@@ -29,7 +29,7 @@ import { boardPath, address, offlineKey } from './boardLinks.js';
 import { useLanguage } from './i18n.js';
 import { ManagedImage } from './components/utils/ManagedImage.jsx';
 import { useEffect, useState, useRef } from 'react';
-import { shuffleArray } from 'tiny-essentials/basics/array';
+import { loadHighlights } from './components/home/highlights.js';
 import TinySimpleDice from 'tiny-essentials/libs/math/TinySimpleDice';
 import { alert } from 'tiny-essentials/webTemplates/bootstrap/5.3/html/BootstrapDialogs';
 import TinyRouter from 'tiny-essentials/libs/router/TinyRouter';
@@ -43,7 +43,6 @@ import { useTheme } from './services/theme.js';
 import {
   fetchSingleImage,
   fixImageObj,
-  getFeaturedImage,
   randomImage,
   syncUserGalleryPages,
 } from './services/api/Images.js';
@@ -130,6 +129,9 @@ const App = () => {
     /** Gallery contents. @type {ImageResult[]} - Results available for navigation. */ ([]),
   );
 
+  const [highlightErrors, setHighlightErrors] = useState(
+    /** Current panel error handler. @type {{onErrorCapture?: () => void}} - Empty until panels load. */ ({}),
+  );
   const [trendingImages, setTrendingImages] = useState(
     /** Trending feed. @type {ImageResult[]} - Popular images on the home page. */ ([]),
   );
@@ -962,7 +964,7 @@ const App = () => {
     return true;
   };
 
-  /** Load the gallery and any homepage panels for this route.
+  /** Load the gallery and the optional watched feed.
    * @param {string[]} boards - Selected origins.
    * @param {AbortSignal} signal - Canceled when the route changes.
    * @param {number} [page] - Requested page.
@@ -970,7 +972,7 @@ const App = () => {
    * @param {string} [sf] - Sort field.
    * @param {string} [sd] - Sort direction.
    * @param {string} [mode] - Search source.
-   * @param {boolean} [home] - Include homepage sections.
+   * @param {boolean} [home] - Include the watched feed for the default Home query.
    * @param {boolean} [push] - Commit the destination only after verifying the move.
    * @param {import('./services/api/Images.js').RedirectChecks} [checks] - Shared only while clamping this request to the last page.
    */
@@ -1012,17 +1014,8 @@ const App = () => {
       ? availableOrigins(range.ranges).filter((origin) => boards.includes(origin))
       : boards;
     const special = home && mode === 'api' && (!query.trim() || query === geString);
-    const [main, trending, watched] = await Promise.all([
+    const [main, watched] = await Promise.all([
       requestPage(page, signal, selected, query, sf, sd, mode, !push && !saved, checks, boundaries),
-      special
-        ? syncUserGalleryPages({
-            query: parseQueryResults('first_seen_at.gt:3 days ago'),
-            allowedBoorus: boards,
-            perPage: 20,
-            sf: 'wilson_score',
-            signal,
-          })
-        : null,
       special
         ? syncUserGalleryPages({
             query: parseQueryResults('my:watched'),
@@ -1034,7 +1027,7 @@ const App = () => {
     if (signal.aborted) return;
     const { filters: latestFilters } = checkFilters(mode === 'api' ? boards : []);
     // A parallel homepage panel may finish after another panel has checked its filters.
-    for (const batch of [main, trending, watched]) {
+    for (const batch of [main, watched]) {
       if (!batch || !('usedFilters' in batch)) continue;
       for (const [origin, id] of batch.usedFilters) {
         if (id === (latestFilters[origin] ?? null) || !batch.ranges.delete(origin)) continue;
@@ -1151,7 +1144,7 @@ const App = () => {
       }
     }
     displayPage(main, page, false, push, move);
-    setTrendingImages(shuffleArray(trending?.images.slice(0, 20) ?? []).slice(0, 4));
+
     setWatchedImages(watched?.images ?? []);
   };
 
@@ -1435,29 +1428,39 @@ const App = () => {
             searchIdentity.current = identity;
             if (initialMode === 'api') checkFilters(activeUrls);
             const home = !target && isHomepage && !isDeepLinkSpecial;
-            await loadGallery(
-              activeUrls,
-              signal,
-              initialPage,
-              initialQuery,
-              initialSf,
-              initialSd,
-              initialMode,
-              home,
-              !!target,
-            );
+            const available = accounts.filter((a) => activeUrls.includes(a.booruUrl));
+            setFeaturedImage(null);
+            setTrendingImages([]);
+            setHighlightErrors({});
+            const acc =
+              home && available.length ? available[TinySimpleDice.rollArrayIndex(available)] : null;
+            if (acc && !selectedLinkAccount) setSelectedLinkAccount(acc);
+            await Promise.all([
+              loadGallery(
+                activeUrls,
+                signal,
+                initialPage,
+                initialQuery,
+                initialSf,
+                initialSd,
+                initialMode,
+                home,
+                !!target,
+              ),
+              acc &&
+                loadHighlights(
+                  acc,
+                  available,
+                  signal,
+                  (featured, trending, onErrorCapture) => {
+                    setFeaturedImage(featured ? { account: acc, image: featured } : null);
+                    setTrendingImages(trending);
+                    setHighlightErrors({ onErrorCapture });
+                  },
+                  (error) => logger.error(error),
+                ),
+            ]);
             if (signal.aborted) return;
-
-            if (home) {
-              const available = accounts.filter((a) => activeUrls.includes(a.booruUrl));
-              if (available.length) {
-                const acc = available[TinySimpleDice.rollArrayIndex(available)];
-                const feat = await getFeaturedImage(acc.booruUrl, acc.apiKey);
-                if (signal.aborted) return;
-                setFeaturedImage(feat ? { account: acc, image: feat } : null);
-                if (!selectedLinkAccount) setSelectedLinkAccount(acc);
-              }
-            }
           }
           lastSyncedBoorus.current = activeUrls;
         } catch (error) {
@@ -2285,7 +2288,10 @@ const App = () => {
                   <div className="col-12 col-lg-auto sidebar-container">
                     {/* Featured Images */}
                     {featuredImage && visibleBoorus.includes(featuredImage.account.booruUrl) && (
-                      <div className="card shadow-sm border-0 mb-4 featured-images">
+                      <div
+                        {...highlightErrors}
+                        className="card shadow-sm border-0 mb-4 featured-images"
+                      >
                         <div
                           className="card-header fw-bold d-flex justify-content-between"
                           style={{ borderColor: 'var(--app-border)' }}
@@ -2301,7 +2307,7 @@ const App = () => {
                     )}
 
                     {/* Trending Images */}
-                    <div className="card shadow-sm border-0 mb-4">
+                    <div {...highlightErrors} className="card shadow-sm border-0 mb-4">
                       <div className="card-header fw-bold d-flex justify-content-between align-items-center">
                         <span>{t('trending')}</span>
                         <a
