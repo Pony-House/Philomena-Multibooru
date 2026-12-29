@@ -2083,7 +2083,16 @@ test('anonymous tag lists persist and only expand on their own board', async (t)
   }
   await open();
   const hidden = p.getByLabel('Excluded tags');
-  await hidden.fill('rain, fog');
+  const toggle = p.getByRole('switch', { name: 'Modern tag editor' });
+  assert.ok(await toggle.isChecked());
+  await hidden.fill('rain, fog\nrain, snow');
+  await hidden.press('Enter');
+  assert.equal(await p.getByRole('button', { name: 'Remove rain' }).count(), 1);
+  await p.getByRole('button', { name: 'Remove snow' }).click();
+  await p.getByLabel('Watched List').fill('blue sky');
+  await toggle.click();
+  assert.equal(await hidden.inputValue(), 'rain, fog');
+  assert.equal(await p.getByLabel('Watched List').inputValue(), 'blue sky');
   await p.getByLabel('Watched List').fill('blue sky, sun');
   const download = p.waitForEvent('download');
   await p.getByRole('button', { name: 'Export JSON' }).click();
@@ -2105,6 +2114,7 @@ test('anonymous tag lists persist and only expand on their own board', async (t)
   await p.getByText('Save Changes', { exact: true }).click();
   await p.waitForFunction(() => !!localStorage.app_anonymousTags);
   await open();
+  assert.equal(await toggle.isChecked(), false);
   assert.equal(await hidden.inputValue(), 'rain, fog');
   requests.length = 0;
   await p.goto(base + '/search?q=my%3Awatched');

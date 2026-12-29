@@ -421,6 +421,8 @@ export default {
   userFilters: '使用者篩選器',
   anonymousSession: '匿名會話',
   hiddenTags: '排除的標籤',
+  modernTagEditor: '現代標籤編輯器',
+  tagEntryHint: '按 Enter 或輸入半形逗號新增標籤',
   anonymousTagsHelp: '請用半形逗號分隔標籤。清單儲存在本機，搜尋時會傳送至此網站。',
   customFiltersHelp: '新增 API 金鑰以查看並選擇自訂篩選器。',
   noFilters: '未找到自訂篩選器。',

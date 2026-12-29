@@ -435,6 +435,8 @@ export default {
   userFilters: 'Filtri utente',
   anonymousSession: 'Sessione anonima',
   hiddenTags: 'Tag esclusi',
+  modernTagEditor: 'Editor moderno di tag',
+  tagEntryHint: 'Aggiungi tag con Invio o una virgola',
   anonymousTagsHelp:
     'Separa i tag con virgole. Le liste vengono salvate localmente e inviate a questo sito nelle ricerche.',
   customFiltersHelp: 'Aggiungi una chiave API per vedere e scegliere i tuoi filtri.',

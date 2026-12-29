@@ -433,6 +433,8 @@ export default {
   userFilters: 'Фільтри користувача',
   anonymousSession: 'Анонімний сеанс',
   hiddenTags: 'Виключені теги',
+  modernTagEditor: 'Сучасний редактор тегів',
+  tagEntryHint: 'Додавайте теги клавішею Enter або комою',
   anonymousTagsHelp:
     'Розділяйте теги комами. Списки зберігаються локально й надсилаються цьому сайту під час пошуку.',
   customFiltersHelp: 'Додайте ключ API для перегляду й вибору власних фільтрів.',

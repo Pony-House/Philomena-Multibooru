@@ -440,6 +440,8 @@ export default {
   userFilters: 'Benutzerfilter',
   anonymousSession: 'Anonyme Sitzung',
   hiddenTags: 'Ausgeschlossene Tags',
+  modernTagEditor: 'Moderner Tag-Editor',
+  tagEntryHint: 'Tags mit Eingabetaste oder Komma hinzufügen',
   anonymousTagsHelp:
     'Tags mit Kommas trennen. Die Listen werden lokal gespeichert und bei Suchanfragen an dieses Board gesendet.',
   customFiltersHelp: 'Füge einen API-Schlüssel hinzu, um eigene Filter anzuzeigen und auszuwählen.',

@@ -429,6 +429,8 @@ export default {
   userFilters: 'ユーザーフィルター',
   anonymousSession: '匿名セッション',
   hiddenTags: '除外タグ',
+  modernTagEditor: 'モダンタグエディター',
+  tagEntryHint: 'Enter またはカンマでタグを追加',
   anonymousTagsHelp:
     'タグは半角カンマで区切ります。リストは端末に保存され、検索時にこのサイトに送信されます。',
   customFiltersHelp: 'API キーを追加して独自のフィルターを表示・選択できます。',

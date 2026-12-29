@@ -438,6 +438,8 @@ export default {
   userFilters: 'Filtry użytkownika',
   anonymousSession: 'Sesja anonimowa',
   hiddenTags: 'Wykluczone tagi',
+  modernTagEditor: 'Nowoczesny edytor tagów',
+  tagEntryHint: 'Dodawaj tagi klawiszem Enter lub przecinkiem',
   anonymousTagsHelp:
     'Oddziel tagi przecinkami. Listy są zapisywane lokalnie i wysyłane do tego serwisu podczas wyszukiwania.',
   customFiltersHelp: 'Dodaj klucz API, aby przeglądać i wybierać własne filtry.',

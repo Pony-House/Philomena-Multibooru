@@ -444,6 +444,8 @@ export default {
   userFilters: 'Filtros do utilizador',
   anonymousSession: 'Sessão anónima',
   hiddenTags: 'Etiquetas excluídas',
+  modernTagEditor: 'Editor moderno de etiquetas',
+  tagEntryHint: 'Adicione etiquetas com Enter ou vírgula',
   anonymousTagsHelp:
     'Separe as etiquetas por vírgulas. As listas são guardadas localmente e enviadas a esta instância nas pesquisas.',
   customFiltersHelp:

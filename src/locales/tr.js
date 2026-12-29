@@ -433,6 +433,8 @@ export default {
   userFilters: 'Kullanıcı filtreleri',
   anonymousSession: 'Anonim oturum',
   hiddenTags: 'Hariç tutulan etiketler',
+  modernTagEditor: 'Modern etiket düzenleyici',
+  tagEntryHint: 'Enter veya virgülle etiket ekleyin',
   anonymousTagsHelp:
     'Etiketleri virgülle ayırın. Listeler yerel olarak kaydedilir ve aramalarda bu siteye gönderilir.',
   customFiltersHelp: 'Özel filtrelerinizi görmek ve seçmek için API anahtarı ekleyin.',

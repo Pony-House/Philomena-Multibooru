@@ -426,6 +426,8 @@ export default {
   userFilters: 'مرشحات المستخدم',
   anonymousSession: 'جلسة مجهولة',
   hiddenTags: 'الوسوم المستبعدة',
+  modernTagEditor: 'محرر الوسوم الحديث',
+  tagEntryHint: 'أضف الوسوم بمفتاح Enter أو الفاصلة (,)',
   anonymousTagsHelp:
     'افصل الوسوم بفاصلة إنجليزية. تُحفظ القوائم محليًا وتُرسل إلى هذا الموقع عند البحث.',
   customFiltersHelp: 'أضف مفتاح API لعرض مرشحاتك المخصصة واختيارها.',

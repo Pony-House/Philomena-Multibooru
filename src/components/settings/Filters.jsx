@@ -1,3 +1,5 @@
+import TagListEditor from './TagListEditor.jsx';
+import { storage } from '../../storage.js';
 import { readAnonymousTags, saveAnonymousTags } from '../../services/api/anonymousTags.js';
 import { t } from '../../i18n.js';
 import { useEffect, useRef, useState } from 'react';
@@ -240,6 +242,7 @@ export const Filters = ({ loadAccounts, accounts, activeTab }) => {
 
   const url = selectedFilterAccount?.booruUrl ?? '';
   const lists = drafts[url] ?? savedTags[url] ?? { hidden: '', watched: '' };
+  const [modern, setModern] = useState(() => storage.getBool('app_modernTagEditor') ?? true);
   const tagFile = useRef(
     /** Local file picker. @type {HTMLInputElement|null} - Mounted for anonymous boards only. */ (
       null
@@ -529,23 +532,34 @@ export const Filters = ({ loadAccounts, accounts, activeTab }) => {
                       <div className="list-group-item">
                         <strong>{t('anonymousSession')}</strong>
                         <p className="small text-muted">{t('anonymousTagsHelp')}</p>
+                        <div className="form-check form-switch mb-3">
+                          <input
+                            type="checkbox"
+                            role="switch"
+                            className="form-check-input"
+                            id="modern-tag-editor"
+                            checked={modern}
+                            onChange={(event) => {
+                              setModern(event.target.checked);
+                              storage.setBool('app_modernTagEditor', event.target.checked);
+                            }}
+                          />
+                          <label className="form-check-label" htmlFor="modern-tag-editor">
+                            {t('modernTagEditor')}
+                          </label>
+                        </div>
                         {
                           /** Editable lists. @type {const} - Keys for the two tag fields. */ ([
                             'hidden',
                             'watched',
                           ]).map((field) => (
-                            <label key={field} className="form-label w-100">
-                              {t(field === 'hidden' ? 'hiddenTags' : 'watchList')}
-                              <textarea
-                                rows={3}
-                                className="form-control"
-                                dir="auto"
-                                value={lists[field]}
-                                onChange={(event) =>
-                                  editTags({ ...lists, [field]: event.target.value })
-                                }
-                              />
-                            </label>
+                            <TagListEditor
+                              key={url + field}
+                              modern={modern}
+                              label={t(field === 'hidden' ? 'hiddenTags' : 'watchList')}
+                              value={lists[field]}
+                              onChange={(value) => editTags({ ...lists, [field]: value })}
+                            />
                           ))
                         }
                         <div className="d-flex flex-wrap gap-2">

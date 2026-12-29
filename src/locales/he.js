@@ -424,6 +424,8 @@ export default {
   userFilters: 'מסנני משתמש',
   anonymousSession: 'חיבור אנונימי',
   hiddenTags: 'תגיות מוחרגות',
+  modernTagEditor: 'עורך תגיות מודרני',
+  tagEntryHint: 'הוספת תגיות באמצעות Enter או פסיק',
   anonymousTagsHelp: 'יש להפריד תגיות בפסיקים. הרשימות נשמרות מקומית ונשלחות לאתר זה בחיפוש.',
   customFiltersHelp: 'יש להוסיף מפתח API כדי לצפות במסננים האישיים ולבחור בהם.',
   noFilters: 'לא נמצאו מסננים אישיים.',

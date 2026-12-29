@@ -441,6 +441,8 @@ export default {
   userFilters: 'User Filters',
   anonymousSession: 'Anonymous Session',
   hiddenTags: 'Excluded tags',
+  modernTagEditor: 'Modern tag editor',
+  tagEntryHint: 'Add tags with Enter or a comma',
   anonymousTagsHelp:
     'Separate tags with commas. Lists are saved locally and sent to this board in searches.',
   customFiltersHelp: 'Add an API Key to view and select your custom filters.',

@@ -40,29 +40,32 @@ export function anonymousTags(url, key) {
   return key?.trim() ? undefined : readAnonymousTags()[url];
 }
 
+/** Split tag names without breaking spaces inside a tag.
+ * @param {string} input - Comma or newline separated names. Defaults to empty.
+ * @returns {string[]} - Unique trimmed names in input order.
+ */
+export function splitTags(input = '') {
+  return Array.from(
+    new Set(
+      input
+        .split(/[,\n]/)
+        .map((tag) => tag.trim())
+        .filter(Boolean),
+    ),
+  );
+}
+
 /** Expand the watched feed and apply exclusions before the board counts results.
  * @param {string} query - Search with global constraints already applied.
  * @param {ReturnType<typeof anonymousTags>} lists - Preferences for this anonymous board.
  * @returns {string|null} - Remote expression or null for an empty watch list.
  */
 export function anonymousQuery(query, lists) {
-  /** Split tag names without breaking spaces inside a tag.
-   * @param {string} input - Comma or newline separated names.
-   */
-  const tags = (input = '') =>
-    Array.from(
-      new Set(
-        input
-          .split(/[,\n]/)
-          .map((tag) => tag.trim())
-          .filter(Boolean),
-      ),
-    );
-  const watched = tags(lists?.watched);
+  const watched = splitTags(lists?.watched);
   const token = /(?<![^\s,(])my:watched(?=$|[\s,)])/gi;
   if (!watched.length && token.test(query)) return null;
   const expanded = query.replace(token, () => '(' + watched.join(' OR ') + ')');
-  const hidden = tags(lists?.hidden);
+  const hidden = splitTags(lists?.hidden);
   return hidden.length
     ? [
         query.trim().toLowerCase() === 'my:watched' ? expanded : '(' + expanded + ')',

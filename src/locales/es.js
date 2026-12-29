@@ -434,6 +434,8 @@ export default {
   userFilters: 'Filtros de usuario',
   anonymousSession: 'Sesión anónima',
   hiddenTags: 'Etiquetas excluidas',
+  modernTagEditor: 'Editor moderno de etiquetas',
+  tagEntryHint: 'Añade etiquetas con Intro o una coma',
   anonymousTagsHelp:
     'Separa las etiquetas con comas. Las listas se guardan localmente y se envían a este sitio en las búsquedas.',
   customFiltersHelp: 'Añade una clave de API para ver y elegir tus filtros.',

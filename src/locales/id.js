@@ -436,6 +436,8 @@ export default {
   userFilters: 'Filter pengguna',
   anonymousSession: 'Sesi anonim',
   hiddenTags: 'Tag yang dikecualikan',
+  modernTagEditor: 'Editor tag modern',
+  tagEntryHint: 'Tambahkan tag dengan Enter atau koma',
   anonymousTagsHelp:
     'Pisahkan tag dengan koma. Daftar disimpan secara lokal dan dikirim ke situs ini saat pencarian.',
   customFiltersHelp: 'Tambahkan kunci API untuk melihat dan memilih filter khusus.',

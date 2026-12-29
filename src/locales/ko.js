@@ -428,6 +428,8 @@ export default {
   userFilters: '사용자 필터',
   anonymousSession: '익명 세션',
   hiddenTags: '제외할 태그',
+  modernTagEditor: '모던 태그 편집기',
+  tagEntryHint: 'Enter 또는 쉼표로 태그 추가',
   anonymousTagsHelp:
     '태그를 쉼표로 구분하세요. 목록은 기기에 저장되며 검색 시 이 사이트로 전송됩니다.',
   customFiltersHelp: '사용자 지정 필터를 보고 선택하려면 API 키를 추가하세요.',
