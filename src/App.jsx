@@ -27,6 +27,7 @@ import { readBooruFilters } from './services/api/Filters.js';
 import { LinkContextMenu } from './components/utils/LinkContextMenu.jsx';
 import { routeTitle, siteTitle } from './pageTitle.js';
 import { shell } from './tabEvents.js';
+import { addressHistory } from './addressHistory.js';
 import { boardPath, address, offlineKey } from './boardLinks.js';
 import { useLanguage } from './i18n.js';
 import { ManagedImage } from './components/utils/ManagedImage.jsx';
@@ -359,6 +360,7 @@ const App = () => {
    * @type {Ref<null|TinyRouter>} - Router instance once mounted.
    */
   const router = useRef(null);
+  const lastVisit = useRef('');
   const [resolvedPath, setResolvedPath] = useState('');
 
   /**
@@ -500,16 +502,22 @@ const App = () => {
 
     const urlQuery = new URLSearchParams(location.search);
     const currentRoute = location.pathname + (urlQuery.size ? '?' + urlQuery : '');
-    if (resolvedPath === currentRoute && shell)
-      shell?.winEmit('page', {
-        path: resolvedPath,
-        title: document.title,
-        address: address(
-          resolvedPath,
-          (connectedAccounts || []).map((a) => a.booruUrl),
-          is404 ? undefined : viewingProfile?.slug,
-        ),
-      });
+    if (resolvedPath === currentRoute && shell) {
+      const boards = (connectedAccounts || []).map((a) => a.booruUrl);
+      const url = address(resolvedPath, boards, is404 ? undefined : viewingProfile?.slug);
+      shell.winEmit('page', { path: resolvedPath, title: document.title, address: url });
+      if (is404) lastVisit.current = '';
+      else if (lastVisit.current !== resolvedPath) {
+        const path = boardPath(url, boards, true);
+        if (path) {
+          lastVisit.current = resolvedPath;
+          // Rebuild app links to discard unsupported query parameters.
+          const safeUrl =
+            new URL(url).origin === location.origin ? new URL(path, location.origin).href : url;
+          void addressHistory({ url: safeUrl, title: document.title });
+        }
+      }
+    }
     updateEmbedMetadata({
       url: location.href,
       title: document.title,

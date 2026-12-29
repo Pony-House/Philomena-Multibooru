@@ -650,3 +650,21 @@ $tab-strip-height: 2.75rem;
     }
   }
 }
+
+.pwa-tabs .address-popup {
+  inset-inline: 0.5rem;
+  z-index: 1000;
+  max-height: 55dvh;
+  overscroll-behavior: contain;
+  background: var(--app-navbar-bg);
+  color: var(--app-navbar-text);
+  border: 1px solid var(--app-border);
+
+  [role='option'] {
+    cursor: pointer;
+    &:hover,
+    &[aria-selected='true'] {
+      background: color-mix(in srgb, currentColor 16%, transparent);
+    }
+  }
+}

@@ -1,3 +1,4 @@
+import { forgetAddress } from '../../addressHistory.js';
 import { retryMedia, retryOffline } from '../imageMemory.js';
 import { resetOffline } from '../offline.js';
 import { logger } from '../../Console.mjs';
@@ -329,6 +330,7 @@ export const factoryResetDatabase = async () => {
   await resetOffline();
   retryOffline();
   await window.caches?.delete('philomena-media');
+  await forgetAddress();
   await dbConnection.dropDb();
   retryMedia();
 };

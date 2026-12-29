@@ -1,3 +1,4 @@
+import { PwaAddress } from './PwaAddress.jsx';
 import { storage } from './storage.js';
 import { registerPwaWindow } from './pwaWindows.js';
 import { restoreSession, saveSession } from './tabSession.js';
@@ -222,10 +223,6 @@ function TabStrip({ first }) {
     saveSession(rememberTabs, layout, tabs, active, split, collapsed, publish);
   }, [rememberTabs, layout, collapsed, tabs, active, split, first]);
   const [panel, show] = useState('');
-  const [draft, setDraft] = useState(
-    /** Address being edited. @type {string|null} - Null follows the active page. */ (null),
-  );
-  useLayoutEffect(() => setDraft(null), [active]);
   const [reload, setReload] = useState(() => getImageMemory().reloadTabs);
   const [downloadPulse, setDownloadPulse] = useState(0);
   const ready = useRef(
@@ -694,54 +691,7 @@ function TabStrip({ first }) {
           {verticalTabs && <TabResizeHandle />}
         </nav>
         <div className="pwa-browser d-flex flex-column flex-grow-1">
-          <form
-            className="pwa-tabs search-bar navbar flex-nowrap gap-2 px-2 py-1"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              const input = (draft ?? displayedAddress).trim();
-              setDraft(null);
-              const id = current.id;
-              await ready.current;
-              const boards = (await getActiveAccounts()).map((a) => a.booruUrl);
-              const destination = boardPath(input, boards, true);
-              const path =
-                destination &&
-                input === current.address &&
-                !current.forbidden &&
-                (address(current.path, boards) === input ||
-                  /^\/[^/]+\/profiles\//.test(current.path))
-                  ? current.path
-                  : destination;
-              if (!path) {
-                // Never put credentials or arbitrary query parameters in a blocked tab's state.
-                const rejectedAddress = input
-                  .split(/[?#]/)[0]
-                  .replace(/^[^/]*:\/\/[^/]*@/, '')
-                  .replace(/^[^/]*@/, '');
-
-                setTabs((list) =>
-                  list.map((tab) =>
-                    tab.id === id
-                      ? {
-                          ...tab,
-                          forbidden: true,
-                          rejectedAddress,
-                          queuedPath: '',
-                          submittedAddress: '',
-                        }
-                      : tab,
-                  ),
-                );
-                return;
-              }
-              const submittedAddress =
-                path === current.path && input === current.address ? input : address(path, boards);
-
-              setTabs((list) =>
-                list.map((tab) => (tab.id === id ? submitRoute(tab, path, submittedAddress) : tab)),
-              );
-            }}
-          >
+          <div className="pwa-tabs search-bar navbar flex-nowrap gap-2 px-2 py-1">
             <button
               className="btn btn-sm fw-bold"
               type="button"
@@ -774,20 +724,55 @@ function TabStrip({ first }) {
             >
               <i className="fa-solid fa-rotate-right" aria-hidden="true" />
             </button>
-            <input
-              className="form-control form-control-sm flex-grow-1"
-              style={{ minWidth: 0 }}
-              name="address"
-              aria-label="URL"
-              value={draft ?? displayedAddress}
-              onChange={(event) => setDraft(event.currentTarget.value)}
-              onBlur={() => setDraft(null)}
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              inputMode="url"
-              onKeyDown={(event) => {
-                if (event.key === 'Escape') setDraft(null);
+            <PwaAddress
+              key={active}
+              address={displayedAddress}
+              ready={ready}
+              navigate={async (input) => {
+                const id = current.id;
+                await ready.current;
+                const boards = (await getActiveAccounts()).map((a) => a.booruUrl);
+                const destination = boardPath(input, boards, true);
+                const path =
+                  destination &&
+                  input === current.address &&
+                  !current.forbidden &&
+                  (address(current.path, boards) === input ||
+                    /^\/[^/]+\/profiles\//.test(current.path))
+                    ? current.path
+                    : destination;
+                if (!path) {
+                  // Never put credentials or arbitrary query parameters in a blocked tab's state.
+                  const rejectedAddress = input
+                    .split(/[?#]/)[0]
+                    .replace(/^[^/]*:\/\/[^/]*@/, '')
+                    .replace(/^[^/]*@/, '');
+
+                  setTabs((list) =>
+                    list.map((tab) =>
+                      tab.id === id
+                        ? {
+                            ...tab,
+                            forbidden: true,
+                            rejectedAddress,
+                            queuedPath: '',
+                            submittedAddress: '',
+                          }
+                        : tab,
+                    ),
+                  );
+                  return;
+                }
+                const submittedAddress =
+                  path === current.path && input === current.address
+                    ? input
+                    : address(path, boards);
+
+                setTabs((list) =>
+                  list.map((tab) =>
+                    tab.id === id ? submitRoute(tab, path, submittedAddress) : tab,
+                  ),
+                );
               }}
             />
             <button
@@ -862,7 +847,7 @@ function TabStrip({ first }) {
                 }
               />
             </button>
-          </form>
+          </div>
           {menu && <PanelMenu event={menu} close={() => setMenu(null)} />}
           <div
             ref={modal}
@@ -958,7 +943,6 @@ function TabStrip({ first }) {
                       <DownloadRows
                         history={downloadHistory}
                         openLibrary={(path) => {
-                          setDraft(null);
                           setTabs((list) =>
                             list.map((tab) =>
                               tab.id === active
