@@ -1,6 +1,6 @@
 import { readAnonymousTags, saveAnonymousTags } from '../../services/api/anonymousTags.js';
 import { t } from '../../i18n.js';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { alert } from '../../dialogs.js';
 import { logger } from '../../Console.mjs';
 import {
@@ -240,6 +240,51 @@ export const Filters = ({ loadAccounts, accounts, activeTab }) => {
 
   const url = selectedFilterAccount?.booruUrl ?? '';
   const lists = drafts[url] ?? savedTags[url] ?? { hidden: '', watched: '' };
+  const tagFile = useRef(
+    /** Local file picker. @type {HTMLInputElement|null} - Mounted for anonymous boards only. */ (
+      null
+    ),
+  );
+
+  /** Stage both lists for the selected board until the user saves.
+   * @param {{hidden:string, watched:string}} next - Raw exclusion and watch list text.
+   */
+  function editTags(next) {
+    const original = savedTags[url];
+    setDrafts((current) => {
+      const updated = { ...current };
+      if (next.hidden === (original?.hidden ?? '') && next.watched === (original?.watched ?? ''))
+        delete updated[url];
+      else updated[url] = next;
+      return updated;
+    });
+  }
+
+  /** Download the visible fields, including unsaved edits. */
+  function exportTags() {
+    const link = document.createElement('a');
+    link.download = new URL(url).hostname + '-tags.json';
+    link.href = URL.createObjectURL(
+      new Blob([JSON.stringify(lists, null, 2)], { type: 'application/json' }),
+    );
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+
+  /** Validate both fields before replacing either draft.
+   * @param {File} file - Local JSON file selected by the user.
+   */
+  async function importTags(file) {
+    try {
+      const { hidden, watched } = JSON.parse(await file.text());
+      if (typeof hidden !== 'string' || typeof watched !== 'string')
+        throw new Error('Invalid tag lists');
+      editTags({ hidden, watched });
+    } catch {
+      await alert(t('importError'));
+    }
+  }
+
   const system = useFilterPages(selectedFilterAccount, false);
   const user = useFilterPages(selectedFilterAccount, true);
   const systemFilters = system.filters;
@@ -496,22 +541,40 @@ export const Filters = ({ loadAccounts, accounts, activeTab }) => {
                                 className="form-control"
                                 dir="auto"
                                 value={lists[field]}
-                                onChange={(event) => {
-                                  const next = { ...lists, [field]: event.target.value };
-                                  const original = savedTags[url];
-                                  const updated = { ...drafts };
-                                  if (
-                                    next.hidden === (original?.hidden ?? '') &&
-                                    next.watched === (original?.watched ?? '')
-                                  )
-                                    delete updated[url];
-                                  else updated[url] = next;
-                                  setDrafts(updated);
-                                }}
+                                onChange={(event) =>
+                                  editTags({ ...lists, [field]: event.target.value })
+                                }
                               />
                             </label>
                           ))
                         }
+                        <div className="d-flex flex-wrap gap-2">
+                          <button
+                            type="button"
+                            className="btn btn-outline-primary btn-sm"
+                            onClick={() => tagFile.current?.click()}
+                          >
+                            {t('importJSON')}
+                          </button>
+                          <input
+                            hidden
+                            type="file"
+                            ref={tagFile}
+                            accept=".json,application/json"
+                            onChange={(event) => {
+                              const file = event.currentTarget.files?.[0];
+                              event.currentTarget.value = '';
+                              if (file) void importTags(file);
+                            }}
+                          />
+                          <button
+                            type="button"
+                            className="btn btn-outline-secondary btn-sm"
+                            onClick={exportTags}
+                          >
+                            {t('exportJSON')}
+                          </button>
+                        </div>
                       </div>
                     ) : userFilters.length === 0 && user.failed ? null : userFilters.length === 0 &&
                       user.loading ? (

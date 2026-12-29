@@ -2085,6 +2085,23 @@ test('anonymous tag lists persist and only expand on their own board', async (t)
   const hidden = p.getByLabel('Excluded tags');
   await hidden.fill('rain, fog');
   await p.getByLabel('Watched List').fill('blue sky, sun');
+  const download = p.waitForEvent('download');
+  await p.getByRole('button', { name: 'Export JSON' }).click();
+  const path = await (await download).path();
+  assert.deepEqual(JSON.parse(require('node:fs').readFileSync(path, 'utf8')), {
+    hidden: 'rain, fog',
+    watched: 'blue sky, sun',
+  });
+  await hidden.fill('');
+  await p.getByLabel('Watched List').fill('');
+  const picker = p.waitForEvent('filechooser');
+  await p.getByRole('button', { name: 'Import JSON' }).click();
+  await (await picker).setFiles(path);
+  await p.waitForFunction(() =>
+    Array.from(document.querySelectorAll('textarea')).some((field) => field.value === 'rain, fog'),
+  );
+  assert.equal(await p.getByLabel('Watched List').inputValue(), 'blue sky, sun');
+  assert.equal(await p.evaluate(() => localStorage.app_anonymousTags), undefined);
   await p.getByText('Save Changes', { exact: true }).click();
   await p.waitForFunction(() => !!localStorage.app_anonymousTags);
   await open();

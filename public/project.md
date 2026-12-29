@@ -16,7 +16,7 @@ The document language, text direction, Open Graph locale and app manifest follow
 
 Each board determines which content and account features its API makes available. If a search returns fewer results than expected, check the selected boards, filters and account permissions.
 
-In **Settings → Filters**, select an anonymous board to edit **Excluded tags** and **Watched List**. Enter tag names separated by commas or line breaks and choose **Save Changes**. Clear a field and save to reset it. Lists stay in localStorage for that board on this browser. Adding an API key disables both lists for that account. Returning to anonymous access reuses them.
+In **Settings → Filters**, select an anonymous board to edit **Excluded tags** and **Watched List**. Enter tag names separated by commas or line breaks and choose **Save Changes**. **Export JSON** downloads both current fields, including unsaved edits, as strings named `hidden` and `watched`. **Import JSON** replaces both fields for the selected anonymous board. Review them before saving. Clear a field and save to reset it. Lists stay in localStorage for that board on this browser. Adding an API key disables both lists for that account. Returning to anonymous access reuses them.
 
 The app sends exclusions as negative search terms alongside the selected board filter. For Home, searches and notifications, `my:watched` matches any watched tag on that board. An empty anonymous list contributes no watched results. The board receives the applicable tags in the search query and evaluates them using its search syntax and limits. These exclusions apply to image searches only. Direct links, featured images, local favorites and offline files remain accessible.
 
