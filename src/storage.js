@@ -31,11 +31,12 @@ const choices = new Map([
   ['app_notifSearchType', ['default', 'watched', 'custom']],
 ]);
 
-/** Check imported colors and enumerated preferences before use or persistence.
+/** Check imported colors, board URLs and text preferences before use or persistence.
  * @param {string} key - Application preference.
  * @param {string} value - Decoded text.
  */
 function validText(key, value) {
+  if (key === 'app_filterBoard') return validBoards([value]);
   if (colors.has(key)) return /^#(?:[a-f\d]{3}){1,2}$/i.test(value);
   return key === 'app_notifCustomQuery' || choices.get(key)?.includes(value);
 }

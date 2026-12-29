@@ -196,9 +196,9 @@ function useFilterPages(account, personal) {
 
 /**
  * Manages board filters.
- * @param {{loadAccounts:()=>Promise<void>, accounts:Account[], activeTab:string}} props - Accounts and refresh callback.
+ * @param {{loadAccounts:()=>Promise<void>, accounts:Account[]}} props - Accounts and refresh callback.
  */
-export const Filters = ({ loadAccounts, accounts, activeTab }) => {
+export const Filters = ({ loadAccounts, accounts }) => {
   const [pendingFilters, setPendingFilters] = useState(
     /** Draft choices. @type {Record<string, number>} - Unsaved filter IDs by board. */ ({}),
   );
@@ -212,12 +212,14 @@ export const Filters = ({ loadAccounts, accounts, activeTab }) => {
     /** Edited anonymous boards. @type {ReturnType<typeof readAnonymousTags>} - Unsaved lists by URL. */ ({}),
   );
 
-  const [selectedFilterAccount, setSelectedFilterAccount] = useState(
-    /**
-     * Current board.
-     * @type {Account|null} - Account whose filters are displayed.
-     */ (null),
-  );
+  const [preferredBoard, setPreferredBoard] = useState(() => storage.getString('app_filterBoard'));
+  const selectedFilterAccount =
+    accounts.find((account) => account.booruUrl === preferredBoard) ?? accounts[0] ?? null;
+  const url = selectedFilterAccount?.booruUrl ?? '';
+
+  useEffect(() => {
+    if (url) storage.setString('app_filterBoard', url);
+  }, [url]);
 
   useEffect(() => {
     loadAccounts();
@@ -231,16 +233,6 @@ export const Filters = ({ loadAccounts, accounts, activeTab }) => {
     setPendingFilters(currentSavedFilters);
   }, []);
 
-  useEffect(() => {
-    if (accounts.length > 0 && !selectedFilterAccount) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setSelectedFilterAccount(accounts[0]);
-    } else if (accounts.length === 0 && selectedFilterAccount) {
-      setSelectedFilterAccount(null);
-    }
-  }, [activeTab, accounts, selectedFilterAccount]);
-
-  const url = selectedFilterAccount?.booruUrl ?? '';
   const lists = drafts[url] ?? savedTags[url] ?? { hidden: '', watched: '' };
   const [modern, setModern] = useState(() => storage.getBool('app_modernTagEditor') ?? true);
   const tagFile = useRef(
@@ -382,7 +374,7 @@ export const Filters = ({ loadAccounts, accounts, activeTab }) => {
                         }
                   }
                   onClick={() => {
-                    setSelectedFilterAccount(acc);
+                    setPreferredBoard(acc.booruUrl);
                   }}
                 >
                   <span className="text-truncate">{new URL(acc.booruUrl).hostname}</span>

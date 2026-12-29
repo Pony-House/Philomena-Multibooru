@@ -2066,22 +2066,33 @@ test('anonymous tag lists persist and only expand on their own board', async (t)
     return route.fulfill({ json: { total: 0, images: [], interactions: [] } });
   });
   await setupBoards(p, ['https://a.invalid', 'https://b.invalid', 'https://c.invalid']);
-  async function open() {
+  async function open(expected) {
     await p.goto(base + '/settings');
     await p.getByText('Filters', { exact: true }).first().click();
-    await p
-      .locator('button.list-group-item:visible')
-      .filter({ hasText: 'a.invalid' })
-      .first()
-      .click();
-    assert.equal(await p.locator('textarea:visible').count(), 0);
-    await p
-      .locator('button.list-group-item:visible')
-      .filter({ hasText: 'b.invalid' })
-      .first()
-      .click();
+    const active = p
+      .locator('button.list-group-item.active:visible')
+      .filter({ hasText: '.invalid' });
+    assert.ok((await active.innerText()).includes(expected));
   }
-  await open();
+  await open('a.invalid');
+  assert.equal(await p.locator('textarea:visible').count(), 0);
+  const selectSecond = () =>
+    p.locator('button.list-group-item:visible').filter({ hasText: 'b.invalid' }).first().click();
+  await selectSecond();
+  await open('b.invalid');
+  await p.evaluate(() => {
+    localStorage.app_filterBoard = localStorage.app_filterBoard.replace(
+      'b.invalid',
+      'removed.invalid',
+    );
+  });
+  await open('a.invalid');
+  await selectSecond();
+  await p.evaluate(() => {
+    localStorage.app_filterBoard = 'malformed';
+  });
+  await open('a.invalid');
+  await selectSecond();
   const hidden = p.getByLabel('Excluded tags');
   const toggle = p.getByRole('switch', { name: 'Modern tag editor' });
   assert.ok(await toggle.isChecked());
@@ -2113,7 +2124,7 @@ test('anonymous tag lists persist and only expand on their own board', async (t)
   assert.equal(await p.evaluate(() => localStorage.app_anonymousTags), undefined);
   await p.getByText('Save Changes', { exact: true }).click();
   await p.waitForFunction(() => !!localStorage.app_anonymousTags);
-  await open();
+  await open('b.invalid');
   assert.equal(await toggle.isChecked(), false);
   assert.equal(await hidden.inputValue(), 'rain, fog');
   requests.length = 0;

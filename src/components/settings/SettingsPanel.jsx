@@ -153,9 +153,7 @@ export const SettingsPanel = ({ isDark, offlineSearch }) => {
         )}
 
         {/* FILTERS TAB */}
-        {activeTab === 'filters' && (
-          <Filters loadAccounts={loadAccounts} accounts={accounts} activeTab={activeTab} />
-        )}
+        {activeTab === 'filters' && <Filters loadAccounts={loadAccounts} accounts={accounts} />}
 
         {/* RECOMMENDATIONS TAB */}
         {activeTab === 'recs' && <RecommendationsSettings />}
