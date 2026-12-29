@@ -58,7 +58,7 @@ The React app uses **Bootstrap 5** for layout, controls and interactive componen
 | Service worker, caching and offline routes     | [src/sw/AGENTS.md](src/sw/AGENTS.md)                       |
 | Checks and deployment                          | [.github/workflows/AGENTS.md](.github/workflows/AGENTS.md) |
 
-Use [package.json](package.json) for tasks and dependencies, [tsconfig.json](tsconfig.json) for app type checking and [vite.config.js](vite.config.js) for builds. Repository artwork lives in [img/](img/). Vite copies [public/](public/) to the site root, so keep internal guides out of that directory.
+Use [package.json](package.json) for tasks and dependencies, [tsconfig.json](tsconfig.json) for app type checking and [vite.config.js](vite.config.js) for builds. Repository artwork lives in [img/](img/). `yarn dev` and `yarn build` run `yarn icons` to generate `public/icon/` from `img/logo/original/transparent.png`. Keep manifest and generator sizes in [scripts/icon-sizes.mjs](scripts/icon-sizes.mjs). Vite copies [public/](public/) to the site root, so keep internal guides out of that directory.
 
 ## Run and verify
 

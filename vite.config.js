@@ -1,3 +1,5 @@
+import { iconSizes } from './scripts/icon-sizes.mjs';
+import pkg from './package.json' with { type: 'json' };
 import { createHash } from 'node:crypto';
 import {
   defaultLanguage,
@@ -27,16 +29,12 @@ const manifest = {
   theme_color: '#4f46e5',
   orientation: 'any',
   categories: ['entertainment', 'photo', 'utilities', 'philomena'],
-  icons: [
-    { src: '/icon/16.png', type: 'image/png', sizes: '16x16', purpose: 'any maskable' },
-    { src: '/icon/48.png', type: 'image/png', sizes: '48x48', purpose: 'any maskable' },
-    { src: '/icon/72.png', type: 'image/png', sizes: '72x72', purpose: 'any maskable' },
-    { src: '/icon/96.png', type: 'image/png', sizes: '96x96', purpose: 'any maskable' },
-    { src: '/icon/144.png', type: 'image/png', sizes: '144x144', purpose: 'any maskable' },
-    { src: '/icon/168.png', type: 'image/png', sizes: '168x168', purpose: 'any maskable' },
-    { src: '/icon/192.png', type: 'image/png', sizes: '192x192', purpose: 'any maskable' },
-    { src: '/icon/512.png', type: 'image/png', sizes: '512x512', purpose: 'any maskable' },
-  ],
+  icons: iconSizes.map((size) => ({
+    src: `/icon/${size}.png`,
+    type: 'image/png',
+    sizes: `${size}x${size}`,
+    purpose: 'any maskable',
+  })),
 };
 
 // Read catalog descriptions at build time without adding translations to the browser entry.
@@ -59,6 +57,7 @@ for (const code of languages) {
 }
 
 export default defineConfig({
+  define: { 'import.meta.env.APP_VERSION': JSON.stringify(pkg.version) },
   resolve: {
     alias: {
       // JsStore 4 ships the worker beside its main entry without a separate package export.
@@ -96,6 +95,7 @@ export default defineConfig({
           '/index.html',
           '/popup.html',
           ...manifest.icons.map((icon) => icon.src),
+          '/icon/icon.png',
           '/icon/512-alert.png',
         ];
         const catalogs = Object.fromEntries(
